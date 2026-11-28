@@ -1,0 +1,287 @@
+{
+  "official": {
+    "id": "1576299445056831509",
+    "date": "2026-11-28",
+    "title": "BIG QOL — November 28, 2026",
+    "type": "Patch",
+    "text": "Official announcement: new NEL Rin awakening cutscene (old cutscene remains at a lower chance); VIP Seat, Destructive Crash Shot, Ego Stoppage and Center of Gravity fixes; NEL Isagi Adaptation Win rework; Niko, Kurona, King and Shidou bug fixes; Arm Lock and Shuriken Volley changes. Gameplay: reduced awakening/Flow lag spikes, actual characters in match intro rigs, assists retained through kicks for roughly 10s after teammate possession, 10-minute lobby AFK transfer and 1-minute match position removal, most Normal gamepasses available in OG, teleport/awakening bar/white-team scoreboard fixes and cosmetic-related move buffs fixed. New limited Bunny and Sae MVPs; certain SFX may be revised later. Announced behaviour is not independently verified unless listed separately.",
+    "source": "https://discord.com/channels/1304535758899777626/1304576435800899694/1576299445056831509",
+    "sourceLabel": "Official Discord announcement",
+    "styles": [
+      "rin",
+      "isagi",
+      "niko",
+      "kurona",
+      "king",
+      "shidou",
+      "karasu",
+      "otoya",
+      "kaiser",
+      "bunny",
+      "sae"
+    ],
+    "flows": [],
+    "shop": [
+      "Normal: Nagi Celebration Emote",
+      "NEL Nagi Aura Cosmetic",
+      "Kaiser Celebration (Executed.) Playercard",
+      "Blue Rose Petal GE",
+      "OG: Serpent Rider Emote",
+      "Aiku Aura Cosmetic",
+      "Crystal Playercard",
+      "Timestop GE"
+    ],
+    "bundles": [
+      "New bundles announced; names not supplied"
+    ]
+  },
+  "audit": {
+    "id": "1576299445056831509-audit",
+    "date": "2026-11-28",
+    "title": "BIG QOL — verified client changes (v479 → v480)",
+    "type": "Verified comparison",
+    "text": "Independent community audit of November 27 and 28 snapshots from place 92517437168342. These are configuration/client-code differences, not measured range or server-side proof. Kaiser aura fix was gameplay-tested. Some changes were previously announced for OG; they now appear in this client comparison. Adaptation Win, Kurona, lag and assist timing still need runtime/server verification. No FlowBalancing differences detected.",
+    "source": "https://discord.com/channels/1304535758899777626/1304576435800899694/1576299445056831509",
+    "sourceLabel": "Related official announcement (context)",
+    "styles": [
+      "reo",
+      "bunny",
+      "reaper-sae",
+      "king",
+      "aiku",
+      "krampus-barou",
+      "santa-lavinho",
+      "ness",
+      "otoya",
+      "shidou",
+      "zantetsu",
+      "karasu",
+      "subzero-loki",
+      "demon-shidou",
+      "sendou",
+      "rin",
+      "kaiser",
+      "nagi",
+      "mcnagi-fryshiro",
+      "snuffy",
+      "niko"
+    ],
+    "flows": [],
+    "balanceChanges": [
+      {
+        "style": "reo",
+        "move": "Chameleon Defense",
+        "kind": "Nerf",
+        "description": "Ball activation range 40 → 28 studs (−30%); new miss cooldown 55s (normal 40s). Client response and field-side detection revised."
+      },
+      {
+        "style": "reo",
+        "move": "Camouflage",
+        "kind": "Nerf",
+        "description": "Client proximity thresholds 10 → 8 studs; speed boost 10 → 8.7."
+      },
+      {
+        "style": "bunny",
+        "move": "Bunny Hop",
+        "kind": "Nerf",
+        "description": "Cooldown 30 → 40s."
+      },
+      {
+        "style": "reaper-sae",
+        "move": "Graveyard",
+        "kind": "Nerf",
+        "description": "Configured duration 15 → 7s."
+      },
+      {
+        "style": "king",
+        "move": "Feast",
+        "kind": "Buff",
+        "description": "Ball activation range 80 → 90.4 studs; shot power 93 → 105.1."
+      },
+      {
+        "style": "king",
+        "move": "Twisted Path",
+        "kind": "Buff",
+        "description": "Client launch multiplier 255 → 288.2 (about +13%)."
+      },
+      {
+        "style": "king",
+        "move": "Chop Feast / Chop Feint",
+        "kind": "Fix",
+        "description": "Client movement and cleanup logic revised; Chop Feast adds a grounded check."
+      },
+      {
+        "style": "aiku",
+        "move": "Total Clearance",
+        "kind": "Nerf",
+        "description": "Player activation range 27 → 24.6 studs; travel target remains 28 studs."
+      },
+      {
+        "style": "krampus-barou",
+        "move": "Blizzard Fang Shot",
+        "kind": "Nerf / fix",
+        "description": "Configured power 165 → 158.4; now uses its own configuration instead of Elf Impact (42s configured cooldown)."
+      },
+      {
+        "style": "krampus-barou",
+        "move": "Predator Krampus",
+        "kind": "Nerf",
+        "description": "Cooldown 35 → 40s; cannot activate during Flow, and Flow activation clears the speed boost."
+      },
+      {
+        "style": "krampus-barou",
+        "move": "Crash Steal",
+        "kind": "Nerf",
+        "description": "Close loose-ball proximity threshold 5 → 4.7 studs; distinct from the 60-stud configured activation range."
+      },
+      {
+        "style": "santa-lavinho",
+        "move": "Sleigh Ride",
+        "kind": "Buff",
+        "description": "Movement speed parameter 60 → 78; scheduled cleanup delay 1.2 → 0.92s."
+      },
+      {
+        "style": "ness",
+        "move": "Weapon Disabler",
+        "kind": "Nerf",
+        "description": "Player activation range 13 → 12.1 studs."
+      },
+      {
+        "style": "otoya",
+        "move": "Shuriken Volley",
+        "kind": "Nerf",
+        "description": "Configured shot power 155 → 133.3 (−14%); cooldown remains 40s."
+      },
+      {
+        "style": "shidou",
+        "move": "Demon Shot",
+        "kind": "Nerf",
+        "description": "Configured shot power 160 → 136 (−15%)."
+      },
+      {
+        "style": "zantetsu",
+        "move": "Left-Footed Curve",
+        "kind": "Nerf",
+        "description": "Configured shot power 150 → 135 (−10%)."
+      },
+      {
+        "style": "karasu",
+        "move": "Black Wing Curve",
+        "kind": "Nerf",
+        "description": "Configured shot power 160 → 136 (−15%)."
+      },
+      {
+        "style": "karasu",
+        "move": "Arm Lock",
+        "kind": "Nerf / fix",
+        "description": "Travel target 65 → 59 studs; player activation range remains 15 studs. Client target validation moved before cooldown."
+      },
+      {
+        "style": "subzero-loki",
+        "move": "Frost Counter",
+        "kind": "Nerf",
+        "description": "New 1s miss endlag."
+      },
+      {
+        "style": "subzero-loki",
+        "move": "Godspeed Freeze",
+        "kind": "Nerf",
+        "description": "Two client thresholds 30 → 28.2 and 20 → 18.8 (−6%)."
+      },
+      {
+        "style": "demon-shidou",
+        "move": "Demon Header",
+        "kind": "Change",
+        "description": "New configured animation speed multiplier 0.9."
+      },
+      {
+        "style": "sendou",
+        "move": "Ace Shot",
+        "kind": "Nerf",
+        "description": "When aim Y exceeds 0.2, shot power multiplier is 0.85 (180 → 153 in that branch); base configuration remains 180."
+      },
+      {
+        "style": "rin",
+        "move": "VIP Seat / Vip Shot",
+        "kind": "Fix",
+        "description": "New mastery IV awakening C assignment; configured cooldown 90s, power 220, vertical tilt 0.18."
+      },
+      {
+        "style": "rin",
+        "move": "Destructive Crash Shot",
+        "kind": "Fix",
+        "description": "New mastery IV awakening V assignment; configured cooldown 100s, power 220, vertical tilt 0.18."
+      },
+      {
+        "style": "rin",
+        "move": "Ego Stoppage / Center of Gravity",
+        "kind": "Fix",
+        "description": "Mastery IV awakening B selects Ego Stoppage instead of being overwritten by regular Center of Gravity."
+      },
+      {
+        "style": "kaiser",
+        "move": "Kaiser Impact",
+        "kind": "Gameplay confirmed",
+        "description": "Aura-related shot behaviour fixed in a community gameplay retest; core configured shot parameters not shown to have changed."
+      },
+      {
+        "style": "nagi",
+        "move": "NEL Juggling Shot",
+        "kind": "Fix",
+        "description": "Feint counter resets after 1.5s; maximum-use validation revised."
+      },
+      {
+        "style": "mcnagi-fryshiro",
+        "move": "Juggling Shot",
+        "kind": "Fix",
+        "description": "Parent NEL Nagi implementation now resets feint counter after 1.5s and checks maximum uses."
+      },
+      {
+        "style": "snuffy",
+        "move": "Tactical Vision",
+        "kind": "Fix",
+        "description": "Client cleanup on Flow activation added."
+      },
+      {
+        "style": "niko",
+        "move": "Tactical One Two",
+        "kind": "Fix",
+        "description": "Receiver validation revised."
+      },
+      {
+        "style": "shidou",
+        "move": "NEL Dragon Header",
+        "kind": "Fix",
+        "description": "Client anchored/stunned checks and character mass handling revised."
+      }
+    ],
+    "balanceNotice": "Compared client values and logic; numerical power and movement targets are not measured distances. Client changes can be overridden by server or mode.",
+    "verifiedComparison": true
+  },
+  "codes": [
+    {
+      "id": "1576299445056831509",
+      "date": "2026-11-28",
+      "code": "BIGQOL",
+      "reward": "7 lucky spins + 5 lucky flows",
+      "source": "https://discord.com/channels/1304535758899777626/1304576435800899694/1576299445056831509",
+      "status": "Unverified"
+    },
+    {
+      "id": "1576299445056831509",
+      "date": "2026-11-28",
+      "code": "ASSISTREWORK",
+      "reward": "5 lucky flows",
+      "source": "https://discord.com/channels/1304535758899777626/1304576435800899694/1576299445056831509",
+      "status": "Unverified"
+    },
+    {
+      "id": "1576299445056831509",
+      "date": "2026-11-28",
+      "code": "CHRISTMASSOON",
+      "reward": "5 lucky spins",
+      "source": "https://discord.com/channels/1304535758899777626/1304576435800899694/1576299445056831509",
+      "status": "Unverified"
+    }
+  ]
+}
