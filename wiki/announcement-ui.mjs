@@ -4,7 +4,7 @@ const node=(tag,text,cls)=>{const n=document.createElement(tag);if(text!=null)n.
 const link=(text,href)=>{const n=node('a',text);n.href=href;return n;};
 const note='These are dated official announcements, not live-tested current stats. Later patches may change their contents.';
 const source=r=>{const a=link((r.sourceLabel||'Discord source')+' ↗',r.source);a.target='_blank';a.rel='noopener noreferrer';return a;};
-const meta=r=>{const p=node('div',null,'announcement-meta');p.append(node('time',r.date),document.createTextNode(' · '),source(r));return p;};
+const meta=r=>{const p=node('div',null,'announcement-meta');p.append(node('time',r.date));if(r.source)p.append(document.createTextNode(' · '),source(r));return p;};
 const titleFor=(slug,list)=>list.find(x=>x.id===slug)?.name||slug;
 function card(r,showTargets=false){
  const section=node('article',null,'announcement-card');
@@ -51,6 +51,42 @@ function filterList(root,rows,{searchText,types=null,renderItem,unit='entries',q
  q.addEventListener('input',changed);select?.addEventListener('change',changed);more.addEventListener('click',()=>{shown+=pageSize;render(false);});render();
 }
 function renderArchive(root,rows){filterList(root,rows,{searchText:r=>[r.date,r.title,r.type,r.text,...r.styles.map(id=>titleFor(id,STYLES_WIKI)),...r.flows.map(id=>titleFor(id,FLOWS)),...(r.balanceChanges||[]).flatMap(c=>[c.move,c.description])].join(' '),types:rows.map(r=>r.type),renderItem:r=>card(r,true),unit:'updates'});}
+function renderUpdateViews(root,officialRows,audit,observations){
+ const tabs=node('nav',null,'update-view-tabs');tabs.setAttribute('aria-label','Update archive views');
+ const official=link('Official Updates','/updates/'),community=link('Community Findings','/updates/?view=community');
+ tabs.append(official,community);
+ const description=node('p',null,'wiki-muted'),panel=node('div');
+ root.replaceChildren(tabs,description,panel);
+ const auditRows=(audit?.balanceChanges||[]).map((change,i)=>({
+  id:audit.id+'-'+i,date:audit.date,title:titleFor(change.style,STYLES_WIKI)+' — '+change.move,
+  type:change.kind,text:change.description,styles:[change.style],flows:[],
+  evidence:change.kind==='Gameplay confirmed'?'Gameplay retest':'Client comparison · v479 → v480',
+  source:audit.source,sourceLabel:'Related official announcement (context)'
+ }));
+ const findings=[...auditRows,...observations].sort((a,b)=>b.date.localeCompare(a.date));
+ function render(){
+  const showCommunity=new URLSearchParams(location.search).get('view')==='community';
+  for(const [a,active] of [[official,!showCommunity],[community,showCommunity]]){
+   if(active)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');
+  }
+  description.textContent=showCommunity?'Community-discovered balancing, fixes and gameplay observations. Client configuration differences are not measured ranges or server-side confirmation.':'Official announcements are archived as published. Announced changes may not yet match live game values.';
+  if(!showCommunity){renderArchive(panel,officialRows);return;}
+  filterList(panel,findings,{
+   searchText:r=>[r.date,r.title,r.type,r.text,r.evidence,...(r.styles||[]).map(id=>titleFor(id,STYLES_WIKI))].join(' '),
+   types:findings.map(r=>r.type),unit:'findings',queryPlaceholder:'Search styles, abilities or changes…',pageSize:20,
+   renderItem:r=>{const item=card(r,true);item.append(node('p',r.evidence||'Community observation','wiki-muted'));return item;}
+  });
+  if(audit){const summary=node('details',null,'announcement-card');summary.append(node('summary','Comparison scope & verification'),node('p',audit.text),node('p',audit.balanceNotice,'wiki-muted'));if(audit.source)summary.append(source(audit));panel.prepend(summary);}
+ }
+ for(const a of [official,community])a.addEventListener('click',event=>{
+  if(event.defaultPrevented||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
+  event.preventDefault();if(a.hasAttribute('aria-current'))return;
+  const url=new URL(location.href);url.searchParams.delete('q');url.searchParams.delete('type');url.hash='';
+  if(a===community)url.searchParams.set('view','community');else url.searchParams.delete('view');
+  history.pushState(history.state,'',url);render();
+ });
+ window.addEventListener('popstate',render);render();
+}
 function renderCodes(root,rows){filterList(root,rows,{searchText:r=>[r.code,r.reward,r.date].join(' '),unit:'announced codes',queryPlaceholder:'Search code or reward…',renderItem:r=>{const a=node('article',null,'announcement-card code-entry');const heading=node('h3',r.code);const copy=node('button','Copy code','kb-clear-filter');copy.type='button';copy.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(r.code);copy.textContent='Copied';}catch{copy.textContent='Select code to copy';}});a.append(heading,node('p',r.reward),node('p','Redemption status: unverified','wiki-muted'),meta(r),copy);return a;},pageSize:30});}
 function renderAbilityIndex(root,rows){root.replaceChildren();const wrap=node('div',null,'kb-categories');for(const r of rows.sort((a,b)=>titleFor(a.slug,STYLES_WIKI).localeCompare(titleFor(b.slug,STYLES_WIKI)))){const a=link('', '/styles/'+r.slug+'/#announced-abilities');a.className='kb-category';a.append(node('strong',titleFor(r.slug,STYLES_WIKI)),node('span',r.count+' documented abilities · latest '+r.date));wrap.append(a);}root.append(node('p',note,'wiki-muted'),wrap);}
 function updateStyle(root,data){if(!root)return;const count=data.abilities.length+data.facts.length+data.history.length;if(!count)return;
@@ -83,7 +119,7 @@ export async function hydrateAnnouncements(){
   import('./technical-abilities.mjs?v=39').then(m=>m.renderTechnicalAbilities(target,slug)).catch(()=>{});
   import('./tested-ui.mjs?v=6').then(m=>m.renderTestedAbilities(target,slug,history)).catch(()=>{});
  }else if(flow)updateFlow(target,data);
- else if(route==='updates')renderArchive(target,[...(qol?[qol.official,qol.audit]:[]),...(og?[ogPatch(og)]:[]),...data]);
+ else if(route==='updates'){const observations=await fetch('/wiki/community-findings.json?v=1').then(r=>r.ok?r.json():[]).catch(()=>[]);renderUpdateViews(target,[...(qol?[qol.official]:[]),...(og?[ogPatch(og)]:[]),...data],qol?.audit,Array.isArray(observations)?observations:[]);}
  else if(route==='codes'){const fresh=og?og.codes.map(c=>({...c,id:og.id,date:og.date,source:og.source,sourceLabel:og.sourceLabel})):[];renderCodes(target,[...(qol?.codes||[]),...fresh,...data]);}
  else if(route==='abilities')renderAbilityIndex(target,data);
  else if(route==='cosmetics'){
