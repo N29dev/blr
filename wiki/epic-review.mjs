@@ -430,7 +430,7 @@ export const EPIC_REVIEW={
     "chem": [],
     "moves": {
       "Ace Shot": {
-        "summary": "On-ball camera-directed shot using additive vertical tilt.",
+        "summary": "On-ball camera-directed shot with additive vertical tilt. v480: high aim (direction Y > 0.2) reduces power by 15%.",
         "shot": {
           "p": 180,
           "k": 0.1,
@@ -444,7 +444,7 @@ export const EPIC_REVIEW={
           ],
           [
             "Response",
-            "Launch using camera direction plus 0.1 upward component, scaled by configured power."
+            "Launch using camera direction plus 0.1 upward component, scaled by 180 normally or 153 above the high-aim threshold."
           ],
           [
             "2 s",
