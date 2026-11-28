@@ -41,16 +41,51 @@ function ogPatch(og,style=null){
 }
 function block(root,heading,rows){if(!rows?.length)return;const section=node('section',null,'wiki-details-section');section.append(node('h2',heading));for(const row of rows)section.append(card(row));root.append(section);}
 function table(headers,rows){const wrap=node('div',null,'wiki-table-scroll');const t=node('table',null,'wiki-table announcement-table');const head=node('thead'),hr=node('tr');for(const h of headers)hr.append(node('th',h));head.append(hr);t.append(head);const body=node('tbody');for(const r of rows){const tr=node('tr');for(const cell of r){const td=node('td');if(cell instanceof Node)td.append(cell);else td.textContent=cell||'Not specified';tr.append(td);}body.append(tr);}t.append(body);wrap.append(t);return wrap;}
-function filterList(root,rows,{searchText,types=null,renderItem,unit='entries',queryPlaceholder='Search announcements…',pageSize=20}){
+function filterList(root,rows,{searchText,types=null,renderItem,unit='entries',queryPlaceholder='Search announcements…',pageSize=20,groupRows=null}){
  const controls=node('div',null,'wiki-filters'),label=node('label','Search'),q=node('input');q.type='search';q.placeholder=queryPlaceholder;q.value=new URLSearchParams(location.search).get('q')||'';label.append(q);controls.append(label);
  let select=null;if(types){const l=node('label','Category');select=node('select');const all=node('option','All categories');all.value='';select.append(all);for(const type of [...new Set(types)].sort()){const o=node('option',type);o.value=type;select.append(o);}l.append(select);controls.append(l);const v=new URLSearchParams(location.search).get('type');if([...select.options].some(o=>o.value===v))select.value=v;}
  const status=node('p',null,'wiki-muted');status.setAttribute('role','status');const results=node('div',null,'announcement-results');const more=node('button','Load more','kb-clear-filter');more.type='button';
  root.replaceChildren(controls,status,results,more);let shown=pageSize;
- function render(reset=true){if(reset)shown=pageSize;const selected=rows.filter(r=>(!select?.value||r.type===select.value)&&matchesQuery(searchText(r),q.value));results.replaceChildren();for(const r of selected.slice(0,shown))results.append(renderItem(r));status.textContent='Showing '+Math.min(shown,selected.length)+' of '+selected.length+' '+unit+(selected.length===rows.length?'':' ('+rows.length+' total)');more.hidden=shown>=selected.length;if(!selected.length)results.append(node('p','No matching entries. Try another search.','wiki-muted'));}
+ function render(reset=true){if(reset)shown=pageSize;const selected=rows.filter(r=>(!select?.value||r.type===select.value)&&matchesQuery(searchText(r),q.value));const display=groupRows?groupRows(selected):selected;results.replaceChildren();for(const r of display.slice(0,shown))results.append(renderItem(r));status.textContent=groupRows?'Showing '+Math.min(shown,display.length)+' of '+display.length+' groups · '+selected.length+' '+unit+(selected.length===rows.length?'':' ('+rows.length+' total)'):'Showing '+Math.min(shown,selected.length)+' of '+selected.length+' '+unit+(selected.length===rows.length?'':' ('+rows.length+' total)');more.hidden=shown>=display.length;if(!selected.length)results.append(node('p','No matching entries. Try another search.','wiki-muted'));}
  function changed(){const url=new URL(location.href);q.value.trim()?url.searchParams.set('q',q.value.trim()):url.searchParams.delete('q');select?.value?url.searchParams.set('type',select.value):url.searchParams.delete('type');history.replaceState(history.state,'',url);render();}
  q.addEventListener('input',changed);select?.addEventListener('change',changed);more.addEventListener('click',()=>{shown+=pageSize;render(false);});render();
 }
 function renderArchive(root,rows){filterList(root,rows,{searchText:r=>[r.date,r.title,r.type,r.text,...r.styles.map(id=>titleFor(id,STYLES_WIKI)),...r.flows.map(id=>titleFor(id,FLOWS)),...(r.balanceChanges||[]).flatMap(c=>[c.move,c.description])].join(' '),types:rows.map(r=>r.type),renderItem:r=>card(r,true),unit:'updates'});}
+function groupFindings(rows){
+ const groups=new Map();
+ for(const r of rows){
+  const slug=r.styles?.length===1?r.styles[0]:null,key=slug||'general';
+  if(!groups.has(key))groups.set(key,{slug,rows:[]});
+  groups.get(key).rows.push(r);
+ }
+ return [...groups.values()];
+}
+function findingGroup(group){
+ const item=node('article',null,'announcement-card finding-group'),head=node('div',null,'finding-group-head'),h=node('h3');
+ if(group.slug)h.append(link(titleFor(group.slug,STYLES_WIKI),'/styles/'+group.slug+'/'));else h.textContent='General gameplay';
+ head.append(h,node('span',group.rows.length+' '+(group.rows.length===1?'change':'changes'),'wiki-muted'));item.append(head);
+ const batches=new Map();
+ for(const r of group.rows){
+  const key=r.date+'|'+(r.evidence||'Community observation');
+  if(!batches.has(key))batches.set(key,[]);
+  batches.get(key).push(r);
+ }
+ for(const rows of batches.values()){
+  const first=rows[0],meta=node('p',null,'finding-group-meta');
+  meta.append(node('time',first.date),document.createTextNode(' · '+(first.evidence||'Community observation')));item.append(meta);
+  const list=node('ul',null,'finding-group-list');
+  for(const r of rows){
+   const li=node('li'),kind=node('span',r.type,'finding-kind'),label=r.move||r.title;
+   kind.dataset.kind=r.type.toLowerCase();
+   const body=node('div',null,'finding-body');body.append(node('strong',label),node('span',r.text,'finding-description'));
+   li.append(kind,body);
+   if(r.source&&r.sourceLabel!=='Related official announcement (context)')body.append(source(r));
+   list.append(li);
+  }
+  item.append(list);
+ }
+ return item;
+}
 function renderUpdateViews(root,officialRows,audit,observations){
  const tabs=node('nav',null,'update-view-tabs');tabs.setAttribute('aria-label','Update archive views');
  const official=link('Official Updates','/updates/'),community=link('Community Findings','/updates/?view=community');
@@ -59,7 +94,7 @@ function renderUpdateViews(root,officialRows,audit,observations){
  root.replaceChildren(tabs,description,panel);
  const auditRows=(audit?.balanceChanges||[]).map((change,i)=>({
   id:audit.id+'-'+i,date:audit.date,title:titleFor(change.style,STYLES_WIKI)+' — '+change.move,
-  type:change.kind,text:change.description,styles:[change.style],flows:[],
+  type:change.kind,move:change.move,text:change.description,styles:[change.style],flows:[],
   evidence:change.kind==='Gameplay confirmed'?'Gameplay retest':'Client comparison · v479 → v480',
   source:audit.source,sourceLabel:'Related official announcement (context)'
  }));
@@ -73,8 +108,8 @@ function renderUpdateViews(root,officialRows,audit,observations){
   if(!showCommunity){renderArchive(panel,officialRows);return;}
   filterList(panel,findings,{
    searchText:r=>[r.date,r.title,r.type,r.text,r.evidence,...(r.styles||[]).map(id=>titleFor(id,STYLES_WIKI))].join(' '),
-   types:findings.map(r=>r.type),unit:'findings',queryPlaceholder:'Search styles, abilities or changes…',pageSize:20,
-   renderItem:r=>{const item=card(r,true);item.append(node('p',r.evidence||'Community observation','wiki-muted'));return item;}
+   types:findings.map(r=>r.type),unit:'findings',queryPlaceholder:'Search styles, abilities or changes…',pageSize:24,
+   groupRows:groupFindings,renderItem:findingGroup
   });
   if(audit){const summary=node('details',null,'announcement-card');summary.append(node('summary','Comparison scope & verification'),node('p',audit.text),node('p',audit.balanceNotice,'wiki-muted'));if(audit.source)summary.append(source(audit));panel.prepend(summary);}
  }
