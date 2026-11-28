@@ -272,8 +272,8 @@ const embedSlug=value=>String(value??'').normalize('NFKD').toLowerCase().replace
 export function abilityEmbedOptions({style,ability,kit,variant,type}={}){
  const slug=embedSlug(style),key=embedSlug(ability),kitKey=({awk:'awakening',chem:'chemical',chemistry:'chemical'})[embedSlug(kit)]||embedSlug(kit);
  const entries=TECHNICAL_ABILITIES[slug]?.entries||DERIVED_KITS[slug==='easter-kaiser'?'kaiser':slug]?.entries||[];
- const options=[];
- for(const [index,entry] of entries.entries()){
+ const options=[],counts=new Map();
+ for(const entry of entries){
   if(key&&embedSlug(entry.name)!==key||kitKey&&entry.kit!==kitKey||variant&&embedSlug(entry.variant)!==embedSlug(variant))continue;
   let previews=[];
   if(TECHNICAL_ABILITIES[slug]){
@@ -283,9 +283,10 @@ export function abilityEmbedOptions({style,ability,kit,variant,type}={}){
    const {a,fresh}=prepareDerived(entry,slug);
    previews=simulationPreviews({...a,styleSlug:slug},fresh,{split:true});
   }
-  for(const [n,p] of previews.entries()){
+  for(const p of previews){
    if(!p.node||type&&p.kind!==type)continue;
-   options.push({id:slug+'-'+(entry.sourceLine??index)+'-'+index+'-'+n,style:slug,ability:entry.name,kit:entry.kit,variant:entry.variant,kind:p.kind,label:p.node.querySelector('summary')?.textContent||p.kind,branch:entry.implementations?.[p.impIndex]?.label||'',node:p.node});
+   const key=[slug,embedSlug(entry.name),entry.kit,embedSlug(entry.variant),p.kind].join('--'),ordinal=(counts.get(key)||0)+1;counts.set(key,ordinal);
+   options.push({id:key+'--'+ordinal,style:slug,ability:entry.name,kit:entry.kit,variant:entry.variant,kind:p.kind,label:p.node.querySelector('summary')?.textContent||p.kind,branch:entry.implementations?.[p.impIndex]?.label||'',node:p.node});
   }
  }
  return options;
