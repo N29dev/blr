@@ -1,10 +1,10 @@
 import {abilitySequenceInfo} from './ability-sequences.mjs?v=3';
-import {sourcePass,sourceShot,renderGuidedPass,renderSourceShots} from './flight-3d.mjs?v=14';
-import {sourceMovement,sourceCurve,curveStats,sourceMechanics,renderSourceMovement,renderSourceCurve} from './source-motion-review.mjs?v=19';
+import {sourcePass,sourceShot,renderGuidedPass,renderSourceShots} from './flight-3d.mjs?v=15';
+import {sourceMovement,sourceCurve,curveStats,sourceMechanics,renderSourceMovement,renderSourceCurve} from './source-motion-review.mjs?v=20';
 import {MOVEMENT_REVIEW,renderMovementReview} from './movement-review.mjs?v=3';
 import {RARE_LUA_REVIEW,renderRarePass} from './rare-lua-review.mjs?v=2';
-import {EPIC_REVIEW} from './epic-review.mjs?v=1';
-import {DERIVED_KITS} from './derived-kits.mjs?v=6';
+import {EPIC_REVIEW} from './epic-review.mjs?v=2';
+import {DERIVED_KITS} from './derived-kits.mjs?v=7';
 import {renderAbilityMath} from './ability-math.mjs?v=19';
 // Community gameplay reference. Only derived statistics; no original game source.
 // Separate from manually tested values. Do not promote client timers to server-confirmed mechanics.
@@ -328,7 +328,7 @@ function guidedPassPreview(spec,units){
 }
 function renderDerived(root,slug){
  const rare=RARE_LUA_REVIEW[slug];const epic=EPIC_REVIEW[slug];const skin=slug==='easter-kaiser';const data=DERIVED_KITS[skin?'kaiser':slug];if(!data||root.querySelector('#technical-abilities'))return;
- const section=el('section',null,'wiki-details-section');section.id='technical-abilities';const intro=el('div',null,'ta-intro');intro.append(el('h2','Moveset'),el('span',data.entries.length+' slot / branch records','ta-count'));section.append(el('style',css),intro,el('p',skin?'Easter Kaiser is configured as a Kaiser skin; the following is the parent style’s client kit, not independently verified skin behavior.':epic?'Client Lua review · 26 Nov 2026. Includes individually reviewed moves, kit selection, configured parameters and conditional models.':rareReview[slug]?'Rare-tier second-pass Lua audit · 26 Nov 2026 snapshot. Ability-specific logic, guided passes, and movement targets; not new gameplay measurements.':'Client-kit reference · 26 Nov 2026 export; slot and branch selection reviewed 27 Nov. Numerical movement, range and ball-flight previews use the recovered formulas where available. Unresolved server paths are identified; server behavior is not independently gameplay-verified.','ta-subtitle'));
+ const section=el('section',null,'wiki-details-section');section.id='technical-abilities';const intro=el('div',null,'ta-intro');intro.append(el('h2','Moveset'),el('span',data.entries.length+' slot / branch records','ta-count'));section.append(el('style',css),intro,el('p',skin?'Easter Kaiser is configured as a Kaiser skin; the following is the parent style’s client kit, not independently verified skin behavior.':epic?'Client Lua review · 26 Nov 2026, with verified 28 Nov v480 updates where applicable. Includes individually reviewed moves, kit selection, configured parameters and conditional models.':rareReview[slug]?'Rare-tier second-pass Lua audit · 26 Nov 2026 snapshot. Ability-specific logic, guided passes, and movement targets; not new gameplay measurements.':'Client-kit reference · 26 Nov 2026 export, with verified 28 Nov v480 balancing and slot updates. Numerical movement, range and ball-flight previews use the recovered formulas where available. Unresolved server paths are identified; server behavior is not independently gameplay-verified.','ta-subtitle'));
  if(rare){const profile=el('details');profile.append(el('summary','Verified client kit selection'),el('p',rare.kit),el('p','Selector review is from the 26 Nov client export; current server availability may differ.','ta-missing'));section.append(profile);}
  if(epic){const profile=el('details');profile.append(el('summary','Style profile & kit progression'),el('p',epic.profile),el('p',epic.kit));const dl=el('dl',null,'ta-detail-rows');['Shooting','Stealing','Movement','Defense','Support','Difficulty'].forEach((label,i)=>{const row=el('div');row.append(el('dt',label),el('dd',epic.grades[i]));dl.append(row);});profile.append(dl,el('p','Grades are configured labels, not measured ratings.','ta-missing'));section.append(profile);}
  const controls=el('div',null,'ta-controls'),tabs=el('div',null,'ta-tabs');tabs.setAttribute('role','group');tabs.setAttribute('aria-label','Ability kit');const filter=el('div',null,'ta-filter'),variant=el('select'),units=el('select');variant.setAttribute('aria-label','Mastery level');units.setAttribute('aria-label','Distance units');
