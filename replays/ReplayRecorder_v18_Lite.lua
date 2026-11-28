@@ -811,4 +811,4 @@ RunService:BindToRenderStep("ReplayRecorder06",Enum.RenderPriority.Camera.Value+
     end
 end)
 
-print("[Replay] v0.16 Lite ready. F6 start / F7 stop. Local files only.")
+print("[Replay] v0.18 Lite ready. F6 start / F7 stop. Local files only.")
