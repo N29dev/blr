@@ -1,0 +1,12 @@
+[
+  {
+    "id": "assist-observation-2026-11-24",
+    "date": "2026-11-24",
+    "title": "Assist tracking through M1 dribbles",
+    "type": "Bug fix",
+    "text": "Community observation: the last passer remains eligible for an assist when their teammate receives the ball and performs an M1 dribble before scoring. The exact assist time limit was not measured in this observation.",
+    "evidence": "Gameplay observation",
+    "styles": [],
+    "flows": []
+  }
+]
