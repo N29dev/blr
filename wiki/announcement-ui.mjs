@@ -17,7 +17,7 @@ function card(r,showTargets=false){
  }
  if(r.balanceChanges?.length){
   const details=node('details',null,'og-balance-details');
-  details.append(node('summary','Announced balance adjustments ('+r.balanceChanges.length+')'),node('p',r.balanceNotice,'wiki-muted'));
+  details.append(node('summary',(r.verifiedComparison?'Verified client changes (':'Announced balance adjustments (')+r.balanceChanges.length+')'),node('p',r.balanceNotice,'wiki-muted'));
   const groups=new Map();for(const c of r.balanceChanges){if(!groups.has(c.style))groups.set(c.style,[]);groups.get(c.style).push(c);}
   for(const [style,items] of groups){
    const group=node('section',null,'og-balance-group'),h4=node('h4');h4.append(link(titleFor(style,STYLES_WIKI),'/styles/'+style+'/'));group.append(h4);
@@ -71,21 +71,24 @@ export async function hydrateAnnouncements(){
  if(style)target=$('#wiki-style-detail');if(flow)target=$('.kb-article article');if(!target)return;
  const known=['updates','codes','abilities','mechanics','progression','evolutions','cosmetics'];if(!style&&!flow&&!known.includes(route))return;
  try{
- const [response,og]=await Promise.all([fetch('/wiki/records/'+route+'.json?v=1'),fetch('/wiki/og-update.json?v=1').then(r=>r.ok?r.json():null).catch(()=>null)]);
+ const [response,og,qol]=await Promise.all([fetch('/wiki/records/'+route+'.json?v=1'),fetch('/wiki/og-update.json?v=1').then(r=>r.ok?r.json():null).catch(()=>null),fetch('/wiki/qol-2026-11-28.json?v=1').then(r=>r.ok?r.json():null).catch(()=>null)]);
  if(!response.ok)throw Error('Archive unavailable');
  const data=await response.json();
  if(style){
-  const slug=route.split('/')[1],history=og?.changes?.some(c=>c.style===slug)?[ogPatch(og,slug),...data.history]:data.history;
+  const slug=route.split('/')[1],history=og?.changes?.some(c=>c.style===slug)?[ogPatch(og,slug),...data.history]:[...data.history];
+  if(qol?.official?.styles?.includes(slug))history.unshift(qol.official);
+  const changes=qol?.audit?.balanceChanges?.filter(c=>c.style===slug)||[];
+  if(changes.length)history.unshift({...qol.audit,styles:[slug],balanceChanges:changes,text:'November 28 client snapshot comparison. See the current moveset for updated configured values; runtime/server values remain separate.'});
   updateStyle(target,{...data,history});
-  import('./technical-abilities.mjs?v=38').then(m=>m.renderTechnicalAbilities(target,slug)).catch(()=>{});
+  import('./technical-abilities.mjs?v=39').then(m=>m.renderTechnicalAbilities(target,slug)).catch(()=>{});
   import('./tested-ui.mjs?v=6').then(m=>m.renderTestedAbilities(target,slug,history)).catch(()=>{});
  }else if(flow)updateFlow(target,data);
- else if(route==='updates')renderArchive(target,og?[ogPatch(og),...data]:data);
- else if(route==='codes'){const fresh=og?og.codes.map(c=>({...c,id:og.id,date:og.date,source:og.source,sourceLabel:og.sourceLabel})):[];renderCodes(target,[...fresh,...data]);}
+ else if(route==='updates')renderArchive(target,[...(qol?[qol.official,qol.audit]:[]),...(og?[ogPatch(og)]:[]),...data]);
+ else if(route==='codes'){const fresh=og?og.codes.map(c=>({...c,id:og.id,date:og.date,source:og.source,sourceLabel:og.sourceLabel})):[];renderCodes(target,[...(qol?.codes||[]),...fresh,...data]);}
  else if(route==='abilities')renderAbilityIndex(target,data);
  else if(route==='cosmetics'){
   const extra=og?{id:og.id,date:og.date,title:'BL:R OG limited shop and bundle',text:[...og.shop,...og.bundles].join(', ')+'.',source:og.source,sourceLabel:og.sourceLabel,kind:'cosmetics',targets:[]}:null;
-  target.replaceChildren(node('p',note,'wiki-muted'));block(target,'Documented announcements',extra?[extra,...data]:data);
+  target.replaceChildren(node('p',note,'wiki-muted'));block(target,'Documented announcements',[...(qol?[{...qol.official,title:'BIG QOL limited shop',text:qol.official.shop.join(' · ')}]:[]),...(extra?[extra]:[]),...data]);
  }else{target.replaceChildren(node('p',note,'wiki-muted'));block(target,'Documented announcements',data);}
  }catch{if(!style&&!flow)target.replaceChildren(node('p','The announcement archive could not be loaded. Reload to retry.','wiki-muted'));else target.prepend(node('p','Announcement records could not be loaded. Reload to retry.','wiki-muted'));}
  if(style||flow||['mechanics','progression','evolutions'].includes(route))import('./gameplay-reference.mjs?v=4').then(m=>{if(style)m.renderStyleReference(target,route.split('/')[1]);else if(flow)m.renderFlowReference(target,route.split('/')[1]);else m.renderMechanicsReference(target,route);}).catch(console.error);
