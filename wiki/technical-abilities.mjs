@@ -223,8 +223,16 @@ function previewShortcut(card,previews){
  const row=el('div',null,'ta-preview-shortcut');row.style.cssText='display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0';
  const label=el('span',previews.length+' playable preview'+(previews.length===1?'':'s'),'ta-meta'),choose=el('select'),play=el('button','▶ Play preview');play.type='button';play.style.cssText='background:#23384c;border:1px solid #41617c;color:#e5f1ff;white-space:nowrap';choose.setAttribute('aria-label','Choose ability preview');
  previews.forEach((p,i)=>{const opt=el('option',p.querySelector('summary')?.textContent||('Preview '+(i+1)));opt.value=i;choose.append(opt);});
- function start(){const p=previews[+choose.value]||previews[0];const go=()=>{const b=p.querySelector('.preview-playback button');if(b&&b.getAttribute('aria-pressed')!=='true')b.click();};
-  if(p.open)go();else{p.addEventListener('toggle',()=>{if(p.open)go();},{once:true});p.open=true;}
+ function start(event){event.preventDefault();event.stopPropagation();
+  const p=previews[+choose.value]||previews[0],doc=card.ownerDocument,key=Symbol.for('blr.wiki.previewShortcut');
+  const token={};doc[key]=token;
+  const go=()=>{if(doc[key]!==token||!card.isConnected||!p.open||!card.contains(p))return;
+   const b=p.querySelector('.preview-playback button[aria-label="Play or pause preview"]');
+   if(b&&b.getAttribute('aria-pressed')!=='true')b.click();
+  };
+  if(p.open&&p.querySelector('.preview-playback'))go();else{
+   p.addEventListener('toggle',e=>{if(e.target===p&&p.open)go();},{once:true});p.open=true;
+  }
  }
  play.addEventListener('click',start);row.append(play);if(previews.length>1)row.append(choose);row.append(label);
  card.insertBefore(row,previews[0]);
