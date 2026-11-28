@@ -5,7 +5,7 @@ import {MOVEMENT_REVIEW,renderMovementReview} from './movement-review.mjs?v=3';
 import {RARE_LUA_REVIEW,renderRarePass} from './rare-lua-review.mjs?v=2';
 import {EPIC_REVIEW} from './epic-review.mjs?v=1';
 import {DERIVED_KITS} from './derived-kits.mjs?v=6';
-import {renderAbilityMath} from './ability-math.mjs?v=18';
+import {renderAbilityMath} from './ability-math.mjs?v=19';
 // Community gameplay reference. Only derived statistics; no original game source.
 // Separate from manually tested values. Do not promote client timers to server-confirmed mechanics.
 const S='client review · 26 Nov 2026';
@@ -237,13 +237,61 @@ function previewShortcut(card,previews){
  play.addEventListener('click',start);row.append(play);if(previews.length>1)row.append(choose);row.append(label);
  card.insertBefore(row,previews[0]);
 }
-function derivedCard(a,units,expanded,slug){
+function prepareDerived(a,slug){
  const rare=RARE_LUA_REVIEW[slug];const fresh=rare?.moves[[a.name,a.variant,a.kit].join('|')]||rare?.moves[a.name];
  if(fresh){a={...a,implementations:a.implementations.map((imp,i)=>i?imp:{...imp,stats:[...imp.stats,...fresh.stats],phases:fresh.phases.length?fresh.phases:imp.phases,shot:fresh.hideShot?null:fresh.shot||imp.shot,motion:fresh.motion||imp.motion})};}
  const reviewed=EPIC_REVIEW[slug]?.moves[a.name];
  if(reviewed){const extra=(reviewed.stats||[]).map(([label,value,unit])=>({label,value,unit,kind:'Client-derived'}));const implementations=a.implementations.map((imp,i)=>i?imp:{...imp,stats:[...imp.stats,...extra],phases:reviewed.phases?reviewed.phases.map(([at,text])=>({at,text})):imp.phases,shot:reviewed.shot||imp.shot,motion:reviewed.motion||imp.motion});a={...a,selection:[...new Set([...a.selection,...(reviewed.selection||[])])],implementations};}
 
  if(!fresh){a={...a,implementations:a.implementations.map(imp=>({...imp,stats:[...imp.stats,...curveStats(imp.source.from)]}))};}
+ return {a,fresh,reviewed};
+}
+function simulationPreviews(a,fresh,{split=false}={}){
+ const rows=[],add=(node,kind,impIndex=-1)=>{if(node)rows.push({node,kind,impIndex});};
+ const movement=fresh?MOVEMENT_REVIEW[a.name]:null;
+ if(movement?.model)add(renderMovementReview(a.name),'movement');
+ for(const [index,imp] of a.implementations.entries()){
+  const sid=imp.source.from,curve=!fresh&&sourceCurve(sid),chain=!fresh&&sourceMovement(sid),pass=sourcePass(sid),special=a.kit!=='chemical'&&sourceShot(sid);
+  if(curve)add(renderSourceCurve(sid),curve.kind==='pass'?'pass':'shot',index);
+  if(pass)add(renderGuidedPass(sid),'pass',index);
+  if(special)for(const node of renderSourceShots(sid))add(node,'shot',index);
+  if(chain)add(renderSourceMovement(sid),'movement',index);
+  if(sid===53188)add(renderSourceMovement('53188-followup'),'movement',index);
+  if(sid===10201)add(renderSourceMovement('10201-offball'),'movement',index);
+  const shot=curve||special||(a.kit==='chemical'&&a.styleSlug!=='otoya')?null:imp.shot;
+  const motion=fresh&&!movement?imp.motion||[]:[];
+  if(sid!==33269){
+   if(split){if(shot)add(renderAbilityMath(a.name,{shot,motion:[]}),'shot',index);
+    for(const part of motion)add(renderAbilityMath(a.name,{shot:null,motion:[part]}),'movement',index);
+   }else add(renderAbilityMath(a.name,{shot,motion}),shot?'shot':'movement',index);
+  }
+ }
+ return rows;
+}
+const embedSlug=value=>String(value??'').normalize('NFKD').toLowerCase().replace(/['’]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+export function abilityEmbedOptions({style,ability,kit,variant,type}={}){
+ const slug=embedSlug(style),key=embedSlug(ability),kitKey=({awk:'awakening',chem:'chemical',chemistry:'chemical'})[embedSlug(kit)]||embedSlug(kit);
+ const entries=TECHNICAL_ABILITIES[slug]?.entries||DERIVED_KITS[slug==='easter-kaiser'?'kaiser':slug]?.entries||[];
+ const options=[];
+ for(const [index,entry] of entries.entries()){
+  if(key&&embedSlug(entry.name)!==key||kitKey&&entry.kit!==kitKey||variant&&embedSlug(entry.variant)!==embedSlug(variant))continue;
+  let previews=[];
+  if(TECHNICAL_ABILITIES[slug]){
+   if(entry.name==='Dash')previews=[{node:renderSourceMovement('nagi-dash'),kind:'movement'}];
+   else for(const kind of ['shot','movement']){const node=renderAbilityMath(entry.name,null,{kind});if(node)previews.push({node,kind});}
+  }else{
+   const {a,fresh}=prepareDerived(entry,slug);
+   previews=simulationPreviews({...a,styleSlug:slug},fresh,{split:true});
+  }
+  for(const [n,p] of previews.entries()){
+   if(!p.node||type&&p.kind!==type)continue;
+   options.push({id:slug+'-'+(entry.sourceLine??index)+'-'+index+'-'+n,style:slug,ability:entry.name,kit:entry.kit,variant:entry.variant,kind:p.kind,label:p.node.querySelector('summary')?.textContent||p.kind,branch:entry.implementations?.[p.impIndex]?.label||'',node:p.node});
+  }
+ }
+ return options;
+}
+function derivedCard(entry,units,expanded,slug){
+ const {a,fresh,reviewed}=prepareDerived(entry,slug);
  const card=el('article',null,'announcement-card ta-card'),head=el('div',null,'ta-head'),name=el('div',null,'ta-name'),id=[a.name,a.input,a.kit,a.variant,a.sourceLine].join('|');
  const impls=a.implementations.filter(i=>!['4888','18341','18389','18755','19039','19083','19423','32055','27286','9332'].includes(String(i.source.from)));const sequenceImpls=impls.length?impls:a.implementations;
  const types=[...new Set(sequenceImpls.map(i=>abilitySequenceInfo(i.source.from,a.name).title))];
@@ -255,7 +303,13 @@ function derivedCard(a,units,expanded,slug){
  if(quick.length)card.append(statsGrid(quick,units));card.append(el('div','Player i-frames · ability-specific ball i-frames · measured range — not established unless separately tested.','ta-foot'));
  const body=el('details');body.append(el('summary','Activation conditions & movement phases'));body.open=expanded.has(id+'-conditions');body.addEventListener('toggle',()=>{if(body.open)expanded.add(id+'-conditions');else expanded.delete(id+'-conditions');});
  for(const imp of a.implementations){const block=el('div',null,'ta-impl');if(a.implementations.length>1)block.append(el('h4',imp.label,'ta-detail-group'));if(imp.checks.length){const gates=el('div',null,'ta-gates');for(const q of imp.checks)gates.append(el('span',q));block.append(el('p','Checks encountered in this implementation (may belong to different branches).','ta-missing'),gates);}if(!fresh){for(const note of sourceMechanics(imp.source.from))block.append(el('p',note,'ta-short'));}if(imp.phases.length){const phases=el('ol',null,'ta-phases');for(const p of imp.phases){const li=el('li');li.append(el('div',p.at,'ta-phase-time'),el('div',p.text,'ta-phase-text'));phases.append(li);}block.append(phases);}if(!imp.checks.length&&!imp.phases.length)block.append(el('p','Detailed conditions and execution order are not resolved from this implementation.','ta-missing'));body.append(block);}card.append(body);
- const movement=fresh?MOVEMENT_REVIEW[a.name]:null;let previews=0,flightPreviews=0;const playable=[];const addPlayable=p=>{card.append(p);playable.push(p);};if(movement){const p=renderMovementReview(a.name);card.append(p);if(movement.model){previews++;playable.push(p);}}const review=rareReview[slug]||EPIC_REVIEW[slug]?.moves;for(const imp of a.implementations){const sid=imp.source.from,curve=!fresh&&sourceCurve(sid),chain=!fresh&&sourceMovement(sid);const pass=sourcePass(sid),special=a.kit!=='chemical'&&sourceShot(sid);if(curve||pass||special)flightPreviews++;for(const preview of [curve?renderSourceCurve(sid):null,pass?renderGuidedPass(sid):null,...(special?renderSourceShots(sid):[]),chain?renderSourceMovement(sid):null,sid===53188?renderSourceMovement('53188-followup'):null,sid===10201?renderSourceMovement('10201-offball'):null]){if(preview){if(a.implementations.length>1)preview.querySelector('summary').append(el('span',' · '+imp.label));addPlayable(preview);previews++;}}const shot=curve||special||(a.kit==='chemical'&&slug!=='otoya')?null:imp.shot;if(shot)flightPreviews++;const m=sid===33269?null:renderAbilityMath(a.name,{shot,motion:fresh&&!movement?imp.motion:[]});if(m){if(a.implementations.length>1)m.querySelector('summary').append(el('span',' · '+imp.label));addPlayable(m);previews++;}if(review||!fresh){for(const stat of rareRanges(a,imp)){card.append(rangePreview(stat,units));previews++;}}}
+ const movement=fresh?MOVEMENT_REVIEW[a.name]:null;let previews=0,flightPreviews=0;const playable=[],review=rareReview[slug]||EPIC_REVIEW[slug]?.moves;
+ if(movement&&!movement.model)card.append(renderMovementReview(a.name));
+ const sims=simulationPreviews({...a,styleSlug:slug},fresh);
+ const appendPreview=p=>{if(p.impIndex>=0&&a.implementations.length>1)p.node.querySelector('summary').append(el('span',' · '+a.implementations[p.impIndex].label));card.append(p.node);playable.push(p.node);previews++;if(p.kind!=='movement')flightPreviews++;};
+ sims.filter(p=>p.impIndex<0).forEach(appendPreview);
+ for(const [index,imp] of a.implementations.entries()){sims.filter(p=>p.impIndex===index).forEach(appendPreview);if(review||!fresh)for(const stat of rareRanges(a,imp)){card.append(rangePreview(stat,units));previews++;}}
+
  // No guessed projectile sandbox for unresolved branches. Numeric previews are components, not the whole ability.
  if(flightPreviews)card.append(el('p','Flight preview = the identified outgoing-ball component only. It does not establish activation, acquisition, hitbox or successful contact.','ta-missing'));
  previewShortcut(card,playable);
