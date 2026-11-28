@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Separate experimental renderer. Uses RoAvatar-Renderer's documented public API.
-// The existing replay viewer communicates only through a small image message protocol.
+// Static sprites and an isolated, same-origin animated R6 preview service.
 const endpoint='https://glutony.scp343hey.workers.dev/api/replay/asset';
 const version='https://esm.sh/roavatar-renderer@1.10.4?bundle&deps=three@0.185.1';
 // Upstream's documented bundled base rig and compositing assets, pinned to its source revision.
 const baseAssets='https://raw.githubusercontent.com/steinann/RoAvatar/5a055d2eef69c8fa232498729ff107372a4a4984/public/assets/';
 function bundledAsset(input){try{const u=new URL(typeof input==='string'?input:input instanceof URL?input.href:input.url,location.href);if(!u.href.startsWith(baseAssets)||u.search||u.hash)return null;const name=u.href.slice(baseAssets.length);return /^(RigR6\.rbxm|RigR15\.rbxm|rbxasset\/[A-Za-z0-9_./-]+\.(mesh|png))$/.test(name)&&!name.includes('..')?u.href:null}catch{return null}}
 const validId=v=>typeof v==='string'&&/^[1-9][0-9]{0,15}$/.test(v)&&Number.isSafeInteger(Number(v));
-const state={library:null,init:null,active:null,userId:null,queue:Promise.resolve(),cache:new Map(),objectUrls:new Map()};
+const animatedMode=new URLSearchParams(location.search).get('animated')==='1'&&window.parent!==window;
+const state={library:null,init:null,active:null,userId:null,queue:Promise.resolve(),cache:new Map(),objectUrls:new Map(),animated:new Map()};
 const $=id=>document.getElementById(id);
 const failures=[];const deniedAssets=new Set();let stage='Ready';const say=v=>{stage=v;const el=$('status');if(el)el.textContent=v;};
 function note(v){failures.push(String(v).replace(/https:\/\/[a-z0-9-]+\.rbxcdn\.com\/[^\s]+/gi,'[Roblox CDN asset]').slice(0,400));if(failures.length>100)failures.shift();const el=$('diagnostics');if(el)el.textContent=failures.join('\n');}
@@ -48,7 +49,8 @@ async function initialize(){
   FLAGS.ONLINE_ASSETS=false;FLAGS.RIG_PATH=baseAssets;FLAGS.ASSETS_PATH=baseAssets+'rbxasset/';FLAGS.FETCH_FUNC=publicFetch;FLAGS.IMAGE_FUNC=imageFetch;
   FLAGS.INCLUDE_REQUEST_CREDENTIALS_OVERRIDE='omit';FLAGS.API_REQUEST_RETRY=false;
   FLAGS.ENABLE_API_CACHE=true;FLAGS.ENABLE_API_MESH_CACHE=true;FLAGS.ENABLE_API_RBX_CACHE=true;FLAGS.USE_WORKERS=false;FLAGS.GEAR_ENABLED=false;FLAGS.AUDIO_ENABLED=false;FLAGS.BEAMS_ENABLED=false;
-  FLAGS.HIDE_LAYERED_CLOTHING=true;FLAGS.USE_POST_PROCESSING=false;FLAGS.ANIMATE_SKELETON=false;
+  FLAGS.HIDE_LAYERED_CLOTHING=true;FLAGS.USE_POST_PROCESSING=false;FLAGS.ANIMATE_SKELETON=animatedMode;
+  if(animatedMode){FLAGS.AVATAR_JOINT_UPGRADE=false;FLAGS.USE_ASSEMBLY=true;}
   FLAGS.PARTICLES_START_FULL=0;
   say('Initializing WebGL and R6 assets…');if(!await deadline(RBXRenderer.fullSetup(true,false,false),30000,'WebGL setup'))throw Error('WebGL2 unavailable');
   RBXRenderer.getRenderer().setPixelRatio(1);RBXRenderer.setRendererSize(256,256);RBXRenderer.setBackgroundTransparent(true);
@@ -61,7 +63,8 @@ async function initialize(){
 async function renderAccount(id){
  deniedAssets.clear();
  if(!validId(id))throw Error('Invalid Roblox UserId');
- const hit=state.cache.get(id);if(hit&&Date.now()-hit.cachedAt<3600000){state.cache.delete(id);state.cache.set(id,hit);return hit}state.cache.delete(id);
+ if(animatedMode&&state.animated.has(id))return {userId:id,omitted:state.animated.get(id).omitted};
+ const hit=state.cache.get(id);if(!animatedMode&&hit&&Date.now()-hit.cachedAt<3600000){state.cache.delete(id);state.cache.set(id,hit);return hit}state.cache.delete(id);
  const {API,Authentication,OutfitModel,OutfitRenderer,RBXRenderer}=await initialize();
  if(state.active){state.active.destroy();state.active=null}
  state.userId=id;
@@ -152,7 +155,22 @@ async function renderAccount(id){
   }
  }
  if(!outfit){if(deniedAssets.size)note(deniedAssets.size+' dependent asset request(s) denied');throw lastError||Error('R6 rig unavailable');}
- say('Rendering cached camera views…');outfit.stopAnimating();
+ outfit.stopAnimating();
+ if(animatedMode){
+  try{
+   const rig=outfit.currentRig,root=rig?.FindFirstChild('HumanoidRootPart'),joints=new Map();
+   if(!root)throw Error('R6 root missing');
+   for(const joint of rig.GetDescendants())if(joint.className==='Motor6D'&&joint.HasProperty('Transform')){
+    const child=joint.Prop('Part1'),name=child?.Prop('Name');
+    if(PARTS.includes(name))joints.set(name,joint);
+   }
+   if(PARTS.some(name=>!joints.has(name)))throw Error('R6 articulated joints unavailable');
+   state.animated.set(id,{outfit,rig,root,joints,omitted,lastKey:null});
+   state.active=null;
+   return {userId:id,omitted};
+  }catch(e){outfit.destroy();state.active=null;throw e}
+ }
+ say('Rendering cached camera views…');
  const scene=RBXRenderer.firstScene,root=outfit.currentRig?.FindFirstChild('HumanoidRootPart'),p=root?.Prop('Position');
  const cx=Number.isFinite(p?.X)?p.X:0,cy=Number.isFinite(p?.Y)?p.Y:3,cz=Number.isFinite(p?.Z)?p.Z:0;
  const camera=scene.camera;camera.fov=30;camera.near=.1;camera.far=150;camera.updateProjectionMatrix();
@@ -190,6 +208,59 @@ async function renderAccount(id){
  return result;
 }
 function enqueue(id){const job=state.queue.then(()=>renderAccount(id));state.queue=job.catch(()=>{});return job}
+
+// The replay passes only public account identifiers, recorded root transforms
+// and locally sampled animation poses. No gameplay, network feed or input access.
+const PARTS=['Torso','Head','Left Arm','Right Arm','Left Leg','Right Leg'];
+const validVec=(v,n=3)=>Array.isArray(v)&&v.length>=n&&v.slice(0,n).every(x=>Number.isFinite(x)&&Math.abs(x)<=100000);
+function poseCF(a,CFrame){
+ if(!validVec(a,12))return new CFrame();
+ const result=new CFrame(a[0],a[1],a[2]);result.fromRotationMatrix(...a.slice(3,12));
+ // The pinned renderer applies C0 * inverse(C1 * Transform); Roblox
+ // pose data uses C0 * Pose * inverse(C1). Invert the supplied pose.
+ return result.inverse();
+}
+function refreshRig(row,cf,pose,CFrame,RBXRenderer){
+ const key=JSON.stringify([cf,pose]);
+ if(row.lastKey===key)return;
+ const rootCF=CFrame.fromEulerAngles(cf[3]||0,cf[4]||0,cf[5]||0,'YXZ');
+ rootCF.Position=cf.slice(0,3);
+ row.root.setProperty('CFrame',rootCF);
+ for(const [name,joint] of row.joints)joint.setProperty('Transform',poseCF(pose?.[name],CFrame));
+ row.rig.preRender();
+ RBXRenderer.addInstance(row.rig,row.outfit.auth,RBXRenderer.firstScene);
+ row.lastKey=key;
+}
+const hiddenCF=[0,-50000,0,0,0,0];
+function drawAnimated(rows,cam,width,height,fov){
+ if(!animatedMode||!state.library||!Array.isArray(rows)||rows.length>32||!validVec(cam?.pos)||!validVec(cam?.forward)||!validVec(cam?.up)||!Number.isFinite(fov)||fov<1||fov>150)return null;
+ const {CFrame,RBXRenderer}=state.library,scene=RBXRenderer.firstScene;
+ const active=new Map();
+ for(const row of rows)if(validId(row.uid)&&validVec(row.cf,6)&&state.animated.has(row.uid)&&!active.has(row.uid))active.set(row.uid,row);
+ const rendered=[];
+ for(const [id,row] of state.animated){
+  const input=active.get(id);
+  try{refreshRig(row,input?.cf||hiddenCF,input?.pose||null,CFrame,RBXRenderer);if(input)rendered.push(id)}
+  catch(e){note('Animated rig '+id+': '+e.message);row.outfit.destroy();state.animated.delete(id);}
+ }
+ // A partially compiled outfit must not appear in the middle of the pitch.
+ const pending=state.active?.currentRig,root=pending?.FindFirstChild('HumanoidRootPart');
+ if(root){root.setProperty('CFrame',new CFrame(...hiddenCF.slice(0,3)));pending.preRender();RBXRenderer.addInstance(pending,state.active.auth,scene);}
+ if(!rendered.length)return null;
+ const w=Math.max(1,Math.min(1600,Math.round(width))),h=Math.max(1,Math.min(1000,Math.round(height)));
+ if(RBXRenderer.resolution[0]!==w||RBXRenderer.resolution[1]!==h)RBXRenderer.setRendererSize(w,h);
+ const camera=scene.camera;camera.fov=fov;camera.near=.5;camera.far=10000;
+ camera.position.set(...cam.pos);camera.up.set(...cam.up);camera.lookAt(...cam.pos.map((x,i)=>x+cam.forward[i]));camera.updateProjectionMatrix();camera.updateMatrixWorld(true);
+ RBXRenderer.renderScene(scene);
+ return {canvas:RBXRenderer.getRenderer().domElement,rendered};
+}
+if(animatedMode){
+ window.BLRAnimatedOutfits=Object.freeze({
+  async load(id){if(!validId(id))throw Error('Invalid public account ID');if(state.animated.size>=32&&!state.animated.has(id))throw Error('Animated roster limit');return enqueue(id);},
+  render:drawAnimated,
+  retain(ids){const allowed=new Set(ids);for(const [id,row] of state.animated)if(!allowed.has(id)){row.outfit.destroy();state.animated.delete(id);}},
+ });
+}
 function show(result){
  let elevation=2,direction=4;
  const levels=document.createElement('div'),directions=document.createElement('div');
@@ -208,11 +279,11 @@ function show(result){
 }
 $('load').onclick=async()=>{const id=$('uid').value.trim();$('load').disabled=true;failures.length=0;if($('diagnostics'))$('diagnostics').textContent='';say('Loading public outfit, rig, meshes and textures…');try{show(await enqueue(id))}catch(e){const previous=stage;say(previous+' — '+e.message);note(e.stack||e.message)}finally{$('load').disabled=false}};
 window.addEventListener('message',async event=>{
- if(event.origin!==location.origin||event.source!==window.parent||window.parent===window)return;
+ if(animatedMode||event.origin!==location.origin||event.source!==window.parent||window.parent===window)return;
  const data=event.data;if(data?.type!=='blr-r6-render'||!validId(data.userId)||typeof data.requestId!=='string')return;
  try{const result=await enqueue(data.userId);event.source.postMessage({type:'blr-r6-result',requestId:data.requestId,...result},event.origin)}
  catch(e){event.source.postMessage({type:'blr-r6-error',requestId:data.requestId,userId:data.userId,error:String(e.message).slice(0,200)},event.origin)}
 });
 const queryId=new URLSearchParams(location.search).get('userId');if(validId(queryId)&&window.parent===window){$('uid').value=queryId;$('load').click();}
-if(window.parent!==window)window.parent.postMessage({type:'blr-r6-ready'},location.origin);
-window.addEventListener('pagehide',()=>{state.active?.destroy();for(const u of state.objectUrls.values())URL.revokeObjectURL(u)});
+if(window.parent!==window&&!animatedMode)window.parent.postMessage({type:'blr-r6-ready'},location.origin);
+window.addEventListener('pagehide',()=>{state.active?.destroy();for(const row of state.animated.values())row.outfit.destroy();state.animated.clear();for(const u of state.objectUrls.values())URL.revokeObjectURL(u)});
