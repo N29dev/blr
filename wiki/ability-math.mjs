@@ -110,11 +110,12 @@ function genericMotion(root,m,index){
  const play=playback(root,{duration:()=>T,labelText:'Movement target '+(index+1)+' playback progress',draw:u=>{const t=u*T,d=dashTarget(D,T,t);player.setAttribute('cx',40+400*d/D);metrics.replaceChildren();metric(metrics,'Elapsed',fmt(t,3)+' s');metric(metrics,'Target displacement',fmt(d)+' studs');metric(metrics,'Target speed',fmt(2*D/T*(1-u))+' stud/s');}});play.refresh();
  root.append(el('p','This is the moving constraint target, not a measured character path. Selected direction and collisions can alter the result. Stages are shown separately because their execution order may be conditional.','am-caption'));
 }
-export function renderAbilityMath(name,spec=null){
+export function renderAbilityMath(name,spec=null,{kind=null}={}){
  if(spec){const motion=spec.motion||[],shot=spec.shot;if(!shot&&!motion.length)return null;const section=el('details',null,'am-box');section.append(el('summary',shot&&motion.length?'3D shot & movement previews':shot?'3D shot simulation':'Movement target preview'),el('style',css));const body=el('div');section.append(body);let initialized=false;section.addEventListener('toggle',()=>{if(!section.open||initialized)return;initialized=true;motion.forEach((m,i)=>genericMotion(body,m,i));if(shot){if(shot.conditional)body.append(el('p','Model for the identified launch branch; other branches can use a different formula.','am-caption'));shotView(body,shot);}});return section;}
  if(!shots[name]&&!['Zero Reset Turn','Dash'].includes(name))return null;
- const section=el('details',null,'am-box');section.append(el('summary',name==='Zero Reset Turn'?'Mathematical steering path':name==='Dash'?'Movement direction diagram':'3D shot simulation'),el('style',css));
+ if(kind==='shot'&&!shots[name]||kind==='movement'&&!['Zero Reset Turn','Dash','Direct Heel Lift'].includes(name))return null;
+ const section=el('details',null,'am-box');section.append(el('summary',name==='Zero Reset Turn'?'Mathematical steering path':name==='Dash'||kind==='movement'?'Movement direction diagram':'3D shot simulation'),el('style',css));
  const body=el('div');section.append(body);let initialized=false;
- function init(){if(initialized)return;initialized=true;if(name==='Zero Reset Turn')turnView(body);else if(name==='Dash')movementView(body,name);else{if(name==='Direct Heel Lift')movementView(body,name);shotView(body,shots[name]);}}
+ function init(){if(initialized)return;initialized=true;if(name==='Zero Reset Turn')turnView(body);else if(name==='Dash')movementView(body,name);else{if(name==='Direct Heel Lift'&&kind!=='shot')movementView(body,name);if(kind!=='movement')shotView(body,shots[name]);}}
  section.addEventListener('toggle',()=>{if(section.open)init();});return section;
 }
