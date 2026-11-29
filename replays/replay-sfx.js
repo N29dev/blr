@@ -27,28 +27,29 @@ function cutscenes(frames,localId){
   const explicit=f.localStats?.InCutscene===true||f.cutscene===true||f.players?.some(p=>String(p.id)===String(localId)&&p.states?.InCutscene===true);
   const missing=f.ball?.state==="unknown"&&!f.ball?.cf;
   if(run&&f.t-run.last>.25)finish(run.last);
-  if(explicit||missing){if(!run)run={start:f.t,last:f.t,narrow:0,count:0,explicit:false};run.last=f.t;run.count++;if(Number.isFinite(f.camera?.fov)&&f.camera.fov<45)run.narrow++;run.explicit ||= !!explicit;}
+  if(explicit||(f.cutscene!==false&&missing)){if(!run)run={start:f.t,last:f.t,narrow:0,count:0,explicit:false};run.last=f.t;run.count++;if(Number.isFinite(f.camera?.fov)&&f.camera.fov<45)run.narrow++;run.explicit ||= !!explicit;}
   else if(run)finish(f.t);
  }
  if(run)finish(run.last);
  return out;
 }
-function reconstruct(frames,goals,events,{styleAt=()=>"",localId=null,recordedAudio=false}={}){
- const cuts=cutscenes(frames,localId), cues=[], actual=[], observations=[], state=new Map(), lastCd=new Map(), lastSlide=new Map(), lastFlow=new Map();
+function reconstruct(frames,goals,events,{styleAt=()=>"",localId=null,groundY=11.17}={}){
+ const cuts=cutscenes(frames,localId), cues=[], footsteps=[], observations=[], state=new Map(), lastCd=new Map(), lastSlide=new Map(), lastFlow=new Map();
  const base=globalThis.BLRReplayMedia.buildCueTimeline(goals,events);
  const valid=f=>f&&Number.isFinite(f.t);
  for(const f of frames){
   if(!valid(f))continue;
-  for(const a of (Array.isArray(f.audioEvents)?f.audioEvents.slice(0,256):[])){
-   if(!Number.isFinite(a?.t)||Math.abs(a.t-f.t)>.25||typeof a.id!=="string"||!/^\d{1,20}$/.test(a.id))continue;
-   actual.push({t:a.t,type:"recorded_sound",soundId:a.id,sourceSpeed:Number.isFinite(a.speed)?Math.max(.1,Math.min(4,a.speed)):1,sourceVolume:Number.isFinite(a.volume)?Math.max(0,Math.min(2,a.volume)):0.5,sourceOffset:Number.isFinite(a.offset)?Math.max(0,a.offset):0,confidence:"recorded"});
-  }
   for(const p of f.players||[]){
    if(p.kind==="npc")continue;
-   const id=String(p.id),session=String(p.replaySessionId??id),old=state.get(id),same=old?.session===session&&f.t-old.t<.25;
-   if(same&&p.sliding===true&&old.sliding===false&&f.t-(lastSlide.get(id)??-Infinity)>.5){cues.push({t:f.t,type:"tackle",actor:id,confidence:"observed"});lastSlide.set(id,f.t);}
-   if(same&&p.inFlow===true&&old.inFlow===false&&f.t-(lastFlow.get(id)??-Infinity)>2){cues.push({t:f.t,type:"flow",actor:id,confidence:"observed"});lastFlow.set(id,f.t);}
-   state.set(id,{t:f.t,session,sliding:p.sliding??(same?old.sliding:undefined),inFlow:p.inFlow??(same?old.inFlow:undefined),hasBall:p.hasBall});
+   const id=String(p.id),session=String(p.replaySessionId??id),old=state.get(id),same=old?.session===session&&f.t>old.t&&f.t-old.t<.25;
+   const pos=Array.isArray(p.cf)&&p.cf.slice(0,3).every(Number.isFinite)?p.cf.slice(0,3):null;let stepDistance=0;
+   if(same&&pos&&old.pos&&!p.sliding&&!old.sliding&&Math.abs(pos[1]-groundY)<2.5&&Math.abs(old.pos[1]-groundY)<2.5){
+    const d=Math.hypot(pos[0]-old.pos[0],pos[2]-old.pos[2]),speed=d/(f.t-old.t);
+    if(speed>=3&&speed<=45&&Math.abs(pos[1]-old.pos[1])<1){stepDistance=(old.stepDistance||0)+d;const stride= Math.max(4.5,Math.min(10, speed*.26));if(stepDistance>=stride){footsteps.push({t:f.t,type:"footstep",actor:id,pos,confidence:"inferred"});stepDistance%=stride;}}
+   }
+   if(same&&p.sliding===true&&old.sliding===false&&f.t-(lastSlide.get(id)??-Infinity)>.5){cues.push({t:f.t,type:"tackle",actor:id,confidence:"observed",pos});lastSlide.set(id,f.t);}
+   if(same&&p.inFlow===true&&old.inFlow===false&&f.t-(lastFlow.get(id)??-Infinity)>2){cues.push({t:f.t,type:"flow",actor:id,confidence:"observed",pos});lastFlow.set(id,f.t);}
+   state.set(id,{t:f.t,session,sliding:p.sliding??(same?old.sliding:undefined),inFlow:p.inFlow??(same?old.inFlow:undefined),hasBall:p.hasBall,pos,stepDistance});
   }
   for(const e of f.events||[]){
    if(!Number.isFinite(e?.t)||Math.abs(e.t-f.t)>.15||e.playerId==null)continue;
@@ -58,10 +59,11 @@ function reconstruct(frames,goals,events,{styleAt=()=>"",localId=null,recordedAu
    const key=actor+":"+e.slot,prev=lastCd.get(key),raw=e.rawCooldown;
    if(Number.isFinite(raw))lastCd.set(key,raw);
    if(Number.isFinite(e.cdUntil)&&e.cdUntil-e.t<.5)continue;
+   if(Number.isFinite(raw)&&!Number.isFinite(e.cdUntil)&&[e.serverAt,e.tickAt].some(Number.isFinite)&&![e.serverAt,e.tickAt].some(clock=>Number.isFinite(clock)&&raw-clock>.5&&raw-clock<600))continue;
    if(Number.isFinite(raw)&&Number.isFinite(prev)&&raw-prev<.5)continue;
    const name=String(e.name??"").trim();
    if(!name||name==="?"||name.startsWith("≈"))continue;
-   const row={t:e.t,type:"ability",actor,style,name,hasBall,confidence:"candidate"};
+   const row={t:e.t,type:"ability",actor,style,name,hasBall,confidence:"candidate",pos:state.get(actor)?.pos};
    row.soundName=abilitySound(row);observations.push(row);
   }
  }
@@ -81,15 +83,14 @@ function reconstruct(frames,goals,events,{styleAt=()=>"",localId=null,recordedAu
   if(before?.ball?.state==="held"&&b?.state==="free"&&before.ball.owner!=null&&f.t-before.t<.2&&Array.isArray(b.cf)&&!cutAt(f.t)){
    let j=i+1;while(j<frames.length&&frames[j].t-f.t<.16)j++;
    const n=frames[j],owner=String(before.ball.owner);
-   if(n&&n.t-f.t<.3&&n.ball?.state==="free"&&Array.isArray(n.ball.cf)&&Math.hypot(...n.ball.cf.slice(0,3).map((v,k)=>v-b.cf[k]))>=5&&!observations.some(e=>e.actor===owner&&Math.abs(e.t-f.t)<.8)&&!kicks.some(e=>f.t-e.t<.35&&e.actor===owner))kicks.push({t:f.t,type:"shot",actor:owner,confidence:"inferred"});
+   if(n&&n.t-f.t<.3&&n.ball?.state==="free"&&Array.isArray(n.ball.cf)&&Math.hypot(...n.ball.cf.slice(0,3).map((v,k)=>v-b.cf[k]))>=5&&!observations.some(e=>e.actor===owner&&Math.abs(e.t-f.t)<.8)&&!kicks.some(e=>f.t-e.t<.35&&e.actor===owner))kicks.push({t:f.t,type:"shot",actor:owner,pos:b.cf.slice(0,3),confidence:"inferred"});
   }
   before=f;
  }
- const rows=(recordedAudio&&actual.length?actual:[...base,...cues.filter(e=>!cutAt(e.t)),...abilityCues,...kicks]).sort((a,b)=>a.t-b.t);
- return {cuts,rows,observations};
+ const rows=[...base,...cues.filter(e=>!cutAt(e.t)),...abilityCues,...kicks].sort((a,b)=>a.t-b.t);
+ return {cuts,rows,observations,footsteps:footsteps.filter(e=>!cutAt(e.t)).sort((a,b)=>a.t-b.t)};
 }
 function soundIds(e,sounds,cues){
- if(e.soundId)return sounds.has(e.soundId)?[e.soundId]:[];
  if(e.soundName){
   const n=norm(e.soundName),hits=[...sounds.values()].filter(s=>norm(s.name)===n);
   return hits.length===1?[hits[0].id]:[];
