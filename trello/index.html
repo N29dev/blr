@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BL:R Move Simulator · Trello Power-Up</title>
+<link rel="stylesheet" href="https://p.trellocdn.com/power-up.min.css">
+<style>
+:root{color-scheme:light dark}
+*{box-sizing:border-box}
+body{margin:0;background:transparent;color:var(--ds-text,#73849a);font:14px/1.5 system-ui,sans-serif}
+#content{padding:4px;min-width:0}
+#toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+#moves{flex:1 1 160px;min-width:0;max-width:100%;margin:0}
+#open{color:var(--ds-link,#579dff);font-size:13px;white-space:nowrap}
+#frame{display:block;border:0;width:100%;height:640px;border-radius:8px;background:#10141b}
+#message{margin:8px 0}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main id="content">
+<p id="message" role="status">BL:R Move Simulator · attach a specific move link to a Trello card.</p>
+<div id="toolbar" hidden><select id="moves" aria-label="Choose ability simulation"></select><a id="open" target="_blank" rel="noopener noreferrer">Open full simulator</a></div>
+<iframe id="frame" title="Interactive BL:R ability simulation" allow="fullscreen; clipboard-write" allowfullscreen hidden></iframe>
+</main>
+<script src="https://p.trellocdn.com/power-up.min.js"></script>
+<script>
+'use strict';
+const BASE='https://blr.n29.kz';
+function canonical(raw){
+  try {
+    const u=new URL(raw);
+    if(u.origin!=='https://blr.n29.kz'||u.username||u.password||!['/embed','/embed/','/embed/index.html'].includes(u.pathname))return null;
+    const clean=new URL('https://blr.n29.kz/embed/');
+    for(const key of ['style','ability','kit','variant','type','preview']){
+      const v=u.searchParams.get(key);
+      if(v&&v.length<=256)clean.searchParams.set(key,v);
+    }
+    if(!clean.searchParams.get('style')||!clean.searchParams.get('ability'))return null;
+    const type=clean.searchParams.get('type');
+    if(type&&!['shot','pass','movement'].includes(type))return null;
+    return clean.href;
+  }catch{return null;}
+}
+function matching(entries){
+  return (Array.isArray(entries)?entries:[]).filter(a=>a&&canonical(a.url));
+}
+function moveName(url){
+  const p=new URL(url).searchParams;
+  const pretty=s=>String(s||'').split('-').map(w=>w.charAt(0).toUpperCase()+w.slice(1)).join(' ');
+  return [pretty(p.get('style'))+' — '+pretty(p.get('ability')),pretty(p.get('kit')),pretty(p.get('variant')),pretty(p.get('type'))].filter(Boolean).join(' · ');
+}
+const byId=id=>document.getElementById(id);
+const isSection=new URLSearchParams(location.search).get('view')==='section';
+const embedded=window.parent!==window;
+if(!embedded){
+  byId('message').textContent='BL:R Move Simulator Power-Up connector. Enable Attachment sections in the Trello app admin portal, then attach a move URL copied from the BL:R simulator.';
+  const link=document.createElement('a');link.href=BASE+'/embed/';link.textContent='Choose a move and copy its embed link';byId('content').append(link);
+}else if(!window.TrelloPowerUp){
+  byId('message').textContent='The Trello Power-Up SDK could not load. Refresh the card.';
+}else if(!isSection){
+  window.TrelloPowerUp.initialize({
+    'attachment-sections':function(t,options){
+      const claimed=matching(options.entries);
+      if(!claimed.length)return [];
+      return [{
+        id:'blr-move-simulator',
+        claimed:claimed,
+        icon:BASE+'/trello/icon.svg',
+        title:'BL:R Move Simulator',
+        content:{type:'iframe',url:t.signUrl(BASE+'/trello/?view=section'),height:690}
+      }];
+    }
+  });
+}else{
+  const t=window.TrelloPowerUp.iframe();
+  const frame=byId('frame'),select=byId('moves'),toolbar=byId('toolbar'),open=byId('open'),message=byId('message');
+  let active='',observer=null,resizeTimer=null,revision=0;
+  function resize(){
+    clearTimeout(resizeTimer);
+    resizeTimer=setTimeout(()=>{Promise.resolve(t.sizeTo('#content')).catch(()=>{});},80);
+  }
+  function fit(){
+    if(frame.hidden)return;
+    let height=640;
+    try{
+      const doc=frame.contentDocument;
+      const root=doc&&doc.querySelector('main');
+      if(root)height=Math.min(1050,Math.max(330,Math.ceil(root.getBoundingClientRect().height)+4));
+    }catch{}
+    if(frame.style.height!==height+'px')frame.style.height=height+'px';
+    resize();
+  }
+  frame.addEventListener('load',()=>{
+    if(observer)observer.disconnect();
+    try{
+      const doc=frame.contentDocument;
+      const root=doc&&doc.querySelector('main');
+      if(root&&typeof ResizeObserver!=='undefined'){
+        observer=new ResizeObserver(fit);
+        observer.observe(root);
+      }
+    }catch{}
+    fit();
+  });
+  function activate(url){
+    const safe=canonical(url);
+    if(!safe)return;
+    open.href=safe;frame.hidden=false;toolbar.hidden=false;message.hidden=true;
+    if(active!==safe){
+      if(observer)observer.disconnect();
+      active=safe;
+      frame.style.height='640px';
+      frame.src=safe;
+    }
+    resize();
+  }
+  function showMessage(text){
+    active='';if(observer)observer.disconnect();
+    frame.removeAttribute('src');frame.hidden=true;toolbar.hidden=true;
+    message.textContent=text;message.hidden=false;resize();
+  }
+  select.addEventListener('change',()=>activate(select.value));
+  t.render(async()=>{
+    const current=++revision;
+    try{
+      const card=await t.card('attachments');
+      if(current!==revision)return;
+      const urls=[...new Set(matching(card.attachments).map(a=>canonical(a.url)))];
+      if(!urls.length){showMessage('No BL:R move links are attached to this card.');return;}
+      const next=urls.includes(active)?active:urls[0];
+      select.replaceChildren(...urls.map(url=>{
+        const option=document.createElement('option');option.value=url;option.textContent=moveName(url);return option;
+      }));
+      select.value=next;select.hidden=urls.length===1;
+      activate(next);
+    }catch(error){
+      if(current!==revision)return;
+      showMessage('Unable to read the card attachments. Open the original link or refresh the card.');
+      console.error(error);
+    }
+  });
+}
+</script>
+</body>
+</html>
