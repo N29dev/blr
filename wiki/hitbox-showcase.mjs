@@ -24,7 +24,7 @@ function panel(matches){
  const d=el('details'),s=el('summary','Hitbox showcase · observed');d.append(s);d.style.cssText='margin:8px 0';
  const content=el('div');content.style.cssText='padding:10px 0';d.append(content);
  const choose=el('select'),view=el('select');choose.setAttribute('aria-label','Hitbox variant');view.setAttribute('aria-label','View direction');
- matches.forEach((r,i)=>{const o=el('option',r[1]+(r[7]?' · '+r[7]:''));o.value=i;choose.append(o);});
+ matches.forEach((r,i)=>{const o=el('option',(new Set(matches.map(x=>x[0])).size>1?r[0].split('-').map(s=>s.charAt(0).toUpperCase()+s.slice(1)).join(' ')+' · ':'')+r[1]+(r[7]?' · '+r[7]:''));o.value=i;choose.append(o);});
  ['Front','Side','Top'].forEach(v=>{const o=el('option',v);o.value=v;view.append(o);});
  const tools=el('div');tools.style.cssText='display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px';if(matches.length>1)tools.append(choose);tools.append(view);
  const info=el('p'),draw=el('div'),note=el('p','v480 private-test observation. Box presence/lifetime is not the server’s acceptance window. R6 pose is schematic. Relative placement is sampled near creation, not a complete animation.');note.style.cssText='font-size:.8rem;opacity:.8';
