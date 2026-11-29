@@ -12,16 +12,69 @@ if(!styles.some(([id])=>id==='easter-kaiser')&&DERIVED_KITS.kaiser)styles.push([
 styles.sort((a,b)=>a[1].localeCompare(b[1]));
 const styleNames=new Map(styles);
 function option(select,value,label){const node=document.createElement('option');node.value=value;node.textContent=label;select.append(node);}
-function showError(message){stage.replaceChildren();status.textContent=message;status.hidden=false;copy.hidden=true;}
+function showError(message){stage.replaceChildren();status.textContent=message;status.hidden=false;copy.hidden=true;mode.hidden=true;hint.hidden=true;}
 const kindNames={shot:'3D shot',pass:'3D pass',movement:'Movement'};
 const kitNames={base:'Base',awakening:'Awakening',chemical:'Chemistry'};
 let options=[],selected=null;
+
+const mode=$('mode'),hint=$('mode-hint');
+let advanced=params.get('view')==='advanced';
+const controlRules=[["^(?:Camera|Launch|Shot|Aim|Mouse|Look).*elevation|^Elevation|^Aim angle","Aim up / down","Change how high you aim."],["^Launch horizontal yaw|^Camera yaw|^Horizontal aim","Aim left / right","Change your horizontal aim."],["^Receiver separation|^Teammate to Kaiser separation","Teammate distance","Distance between players, in studs."],["^Receiver bearing","Teammate direction","Where your teammate stands relative to the passer."],["^Receiver speed","Teammate running speed","Zero means the teammate stands still."],["^Receiver movement yaw","Teammate running direction","Direction the teammate runs in."],["^Enable auto-track","Follow teammate automatically","Compare the pass with or without guidance."],["^Selected lateral sign|^Selected side","Choose side","Choose left or right."],["^Branch$","Ground / air","Choose the move's available branch."],["^Power branch","Power variant","Choose a configured power variant."],["^Stage 1 body yaw|^Body yaw|^Captured movement direction|^Initial body yaw","Starting facing direction","Rotate the player's initial direction."],["^Final body yaw","Ending facing direction","Change facing at the end of the move."],["^Illustrative steering input","Steer left / right","Choose a sample steering direction."],["^Timing branch","Timing variant","Choose the available timing branch."]].map(([pattern,name,help])=>[new RegExp(pattern,'i'),name,help]);
+const marked=new WeakSet();
+function simplify(root){
+ for(const label of root.querySelectorAll('label')){
+  if(marked.has(label)||label.closest('.preview-playback'))continue;
+  const input=label.querySelector('input,select');
+  if(!input)continue;
+  const name=input.getAttribute('aria-label')||label.textContent.trim();
+  if(/elapsed time|playback progress|flight time/i.test(name))continue;
+  marked.add(label);
+  const rule=controlRules.find(([pattern])=>pattern.test(name));
+  if(!rule||input.disabled){label.classList.add('embed-advanced');continue;}
+  label.classList.add('embed-basic');
+  // Preserve original control nodes and event listeners; only change their presentation.
+  const first=[...label.childNodes].find(n=>n.nodeType===3&&n.textContent.trim()||n.nodeType===1&&n.tagName==='SPAN');
+  if(first){
+   const original=document.createElement('span');
+   original.className='embed-original-label';
+   if(first.nodeType===3){first.replaceWith(original);original.append(first);}
+   else{first.before(original);original.append(first);}
+   const friendly=document.createElement('span');friendly.className='embed-friendly-label';
+   friendly.textContent=rule[1]+(input.type==='range'?' · ':' ');
+   friendly.title=rule[2];original.before(friendly);
+  }
+  label.title=rule[2];
+ }
+ for(const detail of root.querySelectorAll('details')){
+  const summary=detail.querySelector(':scope > summary');
+  if(summary?.textContent==='Simulation settings'){
+   summary.textContent='Adjust the simulation';detail.classList.add('embed-settings');
+   detail.open=advanced||!!detail.querySelector('.embed-basic');
+  }
+ }
+ for(const node of root.querySelectorAll('.am-equations,.am-formula'))node.classList.add('embed-advanced');
+}
+function updateMode(){
+ stage.classList.toggle('embed-simple',!advanced);
+ mode.textContent=advanced?'Simple view':'Advanced settings';
+ mode.setAttribute('aria-pressed',String(advanced));
+ hint.textContent=advanced?'All original technical parameters and model equations are available.':'Press Play, or adjust the main scenario controls. Other parameters keep their original defaults.';
+ if(selected){
+  simplify(selected.node);
+  for(const d of selected.node.querySelectorAll('.embed-settings'))d.open=advanced||!!d.querySelector('.embed-basic');
+ }
+}
+mode.addEventListener('click',()=>{advanced=!advanced;updateMode();});
+
 function linkFor(p){const url=new URL('/embed/',location.origin);url.searchParams.set('style',p.style);url.searchParams.set('ability',slug(p.ability));url.searchParams.set('kit',p.kit);url.searchParams.set('variant',slug(p.variant));url.searchParams.set('type',p.kind);url.searchParams.set('preview',p.id);return url.href;}
 function mount(p){
  if(!p){selected=null;showError('No available simulation matches these parameters.');return;}
- selected=p;stage.replaceChildren(p.node);p.node.open=true;
+ selected=p;stage.replaceChildren(p.node);
+ const present=()=>{if(selected===p&&p.node.isConnected)simplify(p.node);};
+ p.node.addEventListener('toggle',present,{once:true});
+ p.node.open=true;present();
  $('title').textContent=p.ability;$('subtitle').textContent=[styleNames.get(p.style)||p.style,kindNames[p.kind],kitNames[p.kit],p.variant].filter(Boolean).join(' · ');
- status.hidden=true;copy.hidden=false;$('open').href=linkFor(p);
+ status.hidden=true;copy.hidden=false;mode.hidden=false;hint.hidden=false;updateMode();$('open').href=linkFor(p);
 }
 function refreshAbility(initial=false){
  preview.replaceChildren();const rows=options.filter(p=>slug(p.ability)===ability.value);
