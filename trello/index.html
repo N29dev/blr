@@ -46,21 +46,40 @@ function canonical(raw){
 function matching(entries){
   return (Array.isArray(entries)?entries:[]).filter(a=>a&&canonical(a.url));
 }
+function descriptionLinks(desc){
+  // Trello stores smart links as Markdown, including an optional display title.
+  const raw=String(desc||'').match(/https:\/\/blr\.n29\.kz\/embed(?:\/index\.html|\/)?\?[^\s<>"'\]\)]+/gi)||[];
+  return [...new Set(raw.map(url=>canonical(url.replace(/&amp;/g,'&'))).filter(Boolean))];
+}
+function descriptionOnly(card){
+  const attached=new Set(matching(card.attachments).map(a=>canonical(a.url)));
+  return descriptionLinks(card.desc).filter(url=>!attached.has(url));
+}
 function moveName(url){
   const p=new URL(url).searchParams;
   const pretty=s=>String(s||'').split('-').map(w=>w.charAt(0).toUpperCase()+w.slice(1)).join(' ');
   return [pretty(p.get('style'))+' — '+pretty(p.get('ability')),pretty(p.get('kit')),pretty(p.get('variant')),pretty(p.get('type'))].filter(Boolean).join(' · ');
 }
 const byId=id=>document.getElementById(id);
-const isSection=new URLSearchParams(location.search).get('view')==='section';
+const view=new URLSearchParams(location.search).get('view');
+const isSection=view==='section'||view==='description';
 const embedded=window.parent!==window;
 if(!embedded){
-  byId('message').textContent='BL:R Move Simulator Power-Up connector. Enable Attachment sections in the Trello app admin portal, then attach a move URL copied from the BL:R simulator.';
+  byId('message').textContent='BL:R Move Simulator Power-Up connector. Enable Attachment sections and Card back section in the Trello app admin portal, then attach or paste a move URL copied from the BL:R simulator.';
   const link=document.createElement('a');link.href=BASE+'/embed/';link.textContent='Choose a move and copy its embed link';byId('content').append(link);
 }else if(!window.TrelloPowerUp){
   byId('message').textContent='The Trello Power-Up SDK could not load. Refresh the card.';
 }else if(!isSection){
   window.TrelloPowerUp.initialize({
+    'card-back-section':async function(t){
+      const card=await t.card('desc','attachments');
+      if(!descriptionOnly(card).length)return null;
+      return {
+        title:'BL:R Move Simulator',
+        icon:BASE+'/trello/icon.svg',
+        content:{type:'iframe',url:t.signUrl(BASE+'/trello/?view=description'),height:690}
+      };
+    },
     'attachment-sections':function(t,options){
       const claimed=matching(options.entries);
       if(!claimed.length)return [];
@@ -125,10 +144,10 @@ if(!embedded){
   t.render(async()=>{
     const current=++revision;
     try{
-      const card=await t.card('attachments');
+      const card=await t.card('attachments','desc');
       if(current!==revision)return;
-      const urls=[...new Set(matching(card.attachments).map(a=>canonical(a.url)))];
-      if(!urls.length){showMessage('No BL:R move links are attached to this card.');return;}
+      const urls=view==='description'?descriptionOnly(card):[...new Set(matching(card.attachments).map(a=>canonical(a.url)))];
+      if(!urls.length){showMessage('No matching BL:R move links remain in this section.');return;}
       const next=urls.includes(active)?active:urls[0];
       select.replaceChildren(...urls.map(url=>{
         const option=document.createElement('option');option.value=url;option.textContent=moveName(url);return option;
@@ -137,7 +156,7 @@ if(!embedded){
       activate(next);
     }catch(error){
       if(current!==revision)return;
-      showMessage('Unable to read the card attachments. Open the original link or refresh the card.');
+      showMessage('Unable to read the card links. Open the original link or refresh the card.');
       console.error(error);
     }
   });
