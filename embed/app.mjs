@@ -1,4 +1,4 @@
-import {abilityEmbedOptions,TECHNICAL_ABILITIES} from '../wiki/technical-abilities.mjs?v=42';
+import {abilityEmbedOptions,TECHNICAL_ABILITIES} from '../wiki/technical-abilities.mjs?v=43';
 import {DERIVED_KITS} from '../wiki/derived-kits.mjs?v=6';
 const $=id=>document.getElementById(id);
 const slug=s=>String(s??'').normalize('NFKD').toLowerCase().replace(/['’]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
@@ -25,9 +25,6 @@ controlRules.unshift(
  [/^Response frame elevation/i,'Response elevation','Adjust the response frame, not the player camera.'],
  [/^Response frame rotation/i,'Response rotation','Adjust the response frame, not the player camera.'],
  [/^Body pitch/i,'Body pitch (scenario)','Adjust the modeled body pitch, not the camera.'],
- [/^Body rotation \(visual only\)/i,'Body rotation (visual only)','Rotate the avatar without altering the flight model.'],
- [/^Look direction \(visual only\)/i,'Look left / right (visual only)','Change the cyan look arrow only.'],
- [/^Look up \/ down \(visual only\)/i,'Look up / down (visual only)','Change the cyan look arrow only.'],
  [/^(?:Passer )?Body yaw|^Stage 1 body yaw|^Initial body yaw/i,'Body rotation','Change the modeled body facing.'],
  [/^Stage [2-9][0-9]* body yaw/i,'Body rotation for this stage','Change facing for this stage of the move.'],
  [/^Captured movement direction/i,'Captured movement direction','Direction sampled by the move, not necessarily body rotation.'],
@@ -44,8 +41,8 @@ function simplify(root){
   const name=input.getAttribute('aria-label')||label.textContent.trim();
   if(/elapsed time|playback progress|flight time/i.test(name))continue;
   marked.add(label);
-  const rule=controlRules.find(([pattern])=>pattern.test(name));
-  if(!rule||input.disabled){label.classList.add('embed-advanced');continue;}
+  const rule=/scenario|response frame|Enable auto-track/i.test(name)?null:controlRules.find(([pattern])=>pattern.test(name));
+  if(!rule){label.classList.add('embed-advanced');continue;}
   label.classList.add('embed-basic');
   // Preserve original control nodes and event listeners; only change their presentation.
   const first=[...label.childNodes].find(n=>n.nodeType===3&&n.textContent.trim()||n.nodeType===1&&n.tagName==='SPAN');
@@ -73,7 +70,7 @@ function updateMode(){
  stage.classList.toggle('embed-simple',!advanced);
  mode.textContent=advanced?'Simple view':'Advanced settings';
  mode.setAttribute('aria-pressed',String(advanced));
- hint.textContent=advanced?'All original technical parameters and model equations are available.':'Press Play, or adjust the main scenario controls. Other parameters keep their original defaults.';
+ hint.textContent=advanced?'Technical parameters that affect the current model and its equations.':'Press Play, or adjust the main scenario controls. Other parameters keep their original defaults.';
  if(selected){
   simplify(selected.node);
   for(const d of selected.node.querySelectorAll('.embed-settings'))d.open=advanced||!!d.querySelector('.embed-basic');
