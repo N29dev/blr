@@ -3,9 +3,9 @@
 "use strict";
 const norm=s=>String(s??"").toLowerCase().replace(/[^a-z0-9]/g,"");
 const aliases={
- "chigiri:highspeedspeedster":"High-speed speedster","chigiri:parkourshot":"Parkour shot","chigiri:dash":"Speedster","chigiri:pantherillusion":"Panther illusion","chigiri:nobreakdribble":"No-break dribble new",
+ "chigiri:highspeedspeedster":"High-speed speedster","chigiri:parkourshot":"Parkour shot","chigiri:dash":null,"chigiri:pantherillusion":"Panther illusion","chigiri:nobreakdribble":"No-break dribble new",
  "chigiri:44panthersnipe":"44PantherShot","chigiri:machcutin":"MACH CUT IN",
- "nagi:trap":"NELNagiTrapStart","nagi:trapshot":"NELNagiTrapShot","nagi:directheellift":"Direct Heel Lift","nagi:dash":"Zero Reset Turn","nagi:zeroresetturn":"Zero Reset Turn","nagi:skulltrap":"Skull trap",
+ "nagi:trap":"NELNagiTrapStart","nagi:trapshot":"NELNagiTrapShot","nagi:directheellift":"Direct Heel Lift","nagi:dash":null,"nagi:zeroresetturn":"Zero Reset Turn","nagi:skulltrap":"Skull trap",
  "nagi:twostagevolley":"TwoStageNagi","nagi:fivestagevolley":"FiveStageNagi",
  "reo:camouflage":"CamouflageReo","reapersae:scytheslam":"ScytheSlam","reapersae:scythepass":"Scythe pass",
  "snuffy:phoenixdribbling":"PhoenixDribble SK","snuffy:phoenixintercept":"SnuffyPhoenixInterceptSFX","snuffy:rationalperfectdefense":"SnuffyRationalPerfectDefenseSFX","snuffy:rationalinterception":"Rationalintercept SK",
@@ -33,12 +33,16 @@ function cutscenes(frames,localId){
  if(run)finish(run.last);
  return out;
 }
-function reconstruct(frames,goals,events,{styleAt=()=>"",localId=null}={}){
- const cuts=cutscenes(frames,localId), cues=[], observations=[], state=new Map(), lastCd=new Map(), lastSlide=new Map(), lastFlow=new Map();
+function reconstruct(frames,goals,events,{styleAt=()=>"",localId=null,recordedAudio=false}={}){
+ const cuts=cutscenes(frames,localId), cues=[], actual=[], observations=[], state=new Map(), lastCd=new Map(), lastSlide=new Map(), lastFlow=new Map();
  const base=globalThis.BLRReplayMedia.buildCueTimeline(goals,events);
  const valid=f=>f&&Number.isFinite(f.t);
  for(const f of frames){
   if(!valid(f))continue;
+  for(const a of (Array.isArray(f.audioEvents)?f.audioEvents.slice(0,256):[])){
+   if(!Number.isFinite(a?.t)||Math.abs(a.t-f.t)>.25||typeof a.id!=="string"||!/^\d{1,20}$/.test(a.id))continue;
+   actual.push({t:a.t,type:"recorded_sound",soundId:a.id,sourceSpeed:Number.isFinite(a.speed)?Math.max(.1,Math.min(4,a.speed)):1,sourceVolume:Number.isFinite(a.volume)?Math.max(0,Math.min(2,a.volume)):0.5,sourceOffset:Number.isFinite(a.offset)?Math.max(0,a.offset):0,confidence:"recorded"});
+  }
   for(const p of f.players||[]){
    if(p.kind==="npc")continue;
    const id=String(p.id),session=String(p.replaySessionId??id),old=state.get(id),same=old?.session===session&&f.t-old.t<.25;
@@ -81,10 +85,11 @@ function reconstruct(frames,goals,events,{styleAt=()=>"",localId=null}={}){
   }
   before=f;
  }
- const rows=[...base,...cues.filter(e=>!cutAt(e.t)),...abilityCues,...kicks].sort((a,b)=>a.t-b.t);
+ const rows=(recordedAudio&&actual.length?actual:[...base,...cues.filter(e=>!cutAt(e.t)),...abilityCues,...kicks]).sort((a,b)=>a.t-b.t);
  return {cuts,rows,observations};
 }
 function soundIds(e,sounds,cues){
+ if(e.soundId)return sounds.has(e.soundId)?[e.soundId]:[];
  if(e.soundName){
   const n=norm(e.soundName),hits=[...sounds.values()].filter(s=>norm(s.name)===n);
   return hits.length===1?[hits[0].id]:[];
