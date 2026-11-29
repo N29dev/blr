@@ -63,8 +63,8 @@ export function flight3D(initial,{launchY=12,drag=true,postLanding=POST_LANDING_
 
 // Kaiser Impact, regular C: fixed release direction, linear power decay, then shared ball physics.
 export const KAISER_IMPACT=Object.freeze({power:205,tilt:.05,duration:.5,decay:190,minPower:40,maxDisplacement:200,rayLength:10});
-export function kaiserImpactFlight({elevation=45,launchY=12,drag=true,postLanding=POST_LANDING_SECONDS}={}){
- const c=KAISER_IMPACT,a=elevation*Math.PI/180,direction=[0,Math.sin(a)+c.tilt,Math.cos(a)];
+export function kaiserImpactFlight({elevation=45,yaw=0,launchY=12,drag=true,postLanding=POST_LANDING_SECONDS}={}){
+ const c=KAISER_IMPACT,a=elevation*Math.PI/180,direction=[Math.sin(yaw*Math.PI/180)*Math.cos(a),Math.sin(a)+c.tilt,Math.cos(yaw*Math.PI/180)*Math.cos(a)];
  let power=c.power,active=true,controlEnd=null;
  const f=flight3D(direction.map(x=>x*power),{launchY,drag,postLanding,correct:(velocity,t,dt,position)=>{
   if(!active)return;
