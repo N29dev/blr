@@ -1,3 +1,4 @@
+import {renderHitboxShowcase} from './hitbox-showcase.mjs?v=1';
 import {abilitySequenceInfo} from './ability-sequences.mjs?v=3';
 import {sourcePass,sourceShot,renderGuidedPass,renderSourceShots} from './flight-3d.mjs?v=15';
 import {sourceMovement,sourceCurve,curveStats,sourceMechanics,renderSourceMovement,renderSourceCurve} from './source-motion-review.mjs?v=20';
@@ -314,6 +315,7 @@ function derivedCard(entry,units,expanded,slug){
  // No guessed projectile sandbox for unresolved branches. Numeric previews are components, not the whole ability.
  if(flightPreviews)card.append(el('p','Flight preview = the identified outgoing-ball component only. It does not establish activation, acquisition, hitbox or successful contact.','ta-missing'));
  previewShortcut(card,playable);
+ const hitbox=renderHitboxShowcase(slug,a.name);if(hitbox)card.append(hitbox);
  if(review||!fresh){if(!previews)card.append(el('p','Interactive range / movement model unavailable: no resolved formula or distance threshold for this branch.','ta-missing'));card.append(el('p','Review: '+(fresh?'Actual server acceptance, measured movement, protection and timing still need gameplay testing.':typeof review?.[a.name]==='string'?review[a.name]:'Verify branch-specific activation, timing and actual movement before publishing measurements.'),'ta-missing'));}
  const detail=el('details');detail.append(el('summary','Timing, mechanics & verification'));detail.open=expanded.has(id+'-stats');detail.addEventListener('toggle',()=>{if(detail.open)expanded.add(id+'-stats');else expanded.delete(id+'-stats');});
  for(const imp of a.implementations){detail.append(el('h4',imp.label,'ta-detail-group'));const dl=el('dl',null,'ta-detail-rows');for(const x of imp.stats){const row=el('div'),dd=el('dd',valueText(x,units));dd.append(el('span',x.kind,'ta-kind'));row.append(el('dt',x.label),dd);dl.append(row);}if(imp.stats.length)detail.append(dl);else detail.append(el('p','No resolved numeric parameters.','ta-missing'));detail.append(el('p','Review reference: ability export, lines '+imp.source.from+'–'+imp.source.to+'.','ta-missing'));}
