@@ -95,7 +95,7 @@ export function straightFlight({power,tilt,elevation=15,mode='minimum',launchY=1
  return flight3D([0,v.vy,v.vx],{launchY,drag,postLanding,correct:(velocity,t,dt)=>{if(active&&t>=.4){c+=50*dt;velocity[1]-=c*8*dt;if(c>=-37)active=false;}}});
 }
 function at(points,t){let lo=0,hi=points.length-1;while(lo+1<hi){const m=(lo+hi)>>1;if(points[m].t<=t)lo=m;else hi=m;}const a=points[lo],b=points[hi],u=clamp((t-a.t)/(b.t-a.t||1));return {x:a.x+(b.x-a.x)*u,y:a.y+(b.y-a.y)*u,z:a.z+(b.z-a.z)*u,t,receiver:a.receiver&&b.receiver?lerp(a.receiver,b.receiver,u):a.receiver,speed:a.speed==null?null:a.speed+(b.speed-a.speed)*u,rolling:u>=1?b.rolling:a.rolling};}
-export function createFlightView(root){
+export function createFlightView(root,{cameraAim=false}={}){
  const wrap=el('div');wrap.className='flight3d';const style=el('style');style.textContent='.flight3d{margin:8px 0;min-width:0}.flight3d canvas{display:block;width:100%;height:auto;aspect-ratio:16/10;background:#102822;border:1px solid #40564f;border-radius:9px;touch-action:pan-y}.flight3d .fbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:8px 0}.flight3d .fbar input{flex:1;min-width:65px;accent-color:#96e6ad}.flight3d button,.flight3d select{background:#23384c;color:#e5f1ff;border:1px solid #41617c;border-radius:5px;padding:6px 9px;font:inherit}.flight3d .fstat{font-size:.76rem;color:#a9bbce}.flight3d .fbar output{font-size:.78rem;font-variant-numeric:tabular-nums}.flight3d .flegend{font-size:.72rem;color:#a9bbce}';
  const canvas=el('canvas');canvas.width=768;canvas.height=480;canvas.setAttribute('role','img');canvas.setAttribute('aria-label','Rotatable 3D ball flight, with height, lateral bend and landing or receiver marker');const ctx=canvas.getContext('2d');
  const controls=previewControls(),{bar,play,reset,speed,loop}=controls,scrub=el('input'),out=el('output'),views=el('div'),stats=el('div'),legend=el('div','White: ball · green: flight path · dashed: ground shadow / comparison');bar.classList.add('fbar');views.className='fbar';stats.className='fstat';legend.className='flegend';scrub.type='range';scrub.min=0;scrub.max=1;scrub.step='any';scrub.value=0;scrub.setAttribute('aria-label','Flight time');bar.append(scrub,out);
@@ -105,17 +105,19 @@ export function createFlightView(root){
  const embedRig=typeof ReplayAvatars!=='undefined'&&location.pathname.startsWith('/embed/');
  const orientation=el('div');orientation.className='embed-orientation';orientation.hidden=!embedRig;
  const bodyControl=range(orientation,'Body rotation (visual only)',-180,180,0);
- const aimControl=range(orientation,'Look direction (visual only)',-180,180,0);
- const pitchControl=range(orientation,'Look up / down (visual only)',-45,75,0);
- const orientationNote=el('p','Cyan: where the player looks · gold: body facing. Visual-only angles do not change the simulated flight.');
+ const orientationNote=el('p','Gold: body facing.');
  orientation.append(orientationNote);if(embedRig)wrap.append(orientation);
  const external=pattern=>[...root.querySelectorAll('input,select')].find(n=>!orientation.contains(n)&&!wrap.contains(n)&&pattern.test(n.getAttribute('aria-label')||''));
  function facing(){
   const body=external(/^(?:Passer )?Body yaw|^Stage 1 body yaw|^Initial body yaw/i);
   const aim=external(/^Launch horizontal yaw|^Camera yaw|^Horizontal aim/i);
   const elevation=external(/^Camera elevation|^Launch elevation|^Aim angle|^Fixed elevation/i);
-  bodyControl.closest('label').hidden=!!body;aimControl.closest('label').hidden=!!aim&&!aim.disabled;pitchControl.closest('label').hidden=!!elevation&&!elevation.disabled;
-  return {body:+(body||bodyControl).value,aim:+(aim&&!aim.disabled?aim:aimControl).value,pitch:+(elevation&&!elevation.disabled?elevation:pitchControl).value};
+  bodyControl.closest('label').hidden=!!body;
+  const hasAim=cameraAim&&((aim&&!aim.disabled)||(elevation&&!elevation.disabled));
+  const note=hasAim?'Cyan: modeled look direction · gold: body facing.':'Gold: body facing.';
+  if(orientationNote.textContent!==note)orientationNote.textContent=note;
+  // A fixed horizontal aim is the forward axis, not an adjustable cosmetic camera input.
+  return {body:+(body||bodyControl).value,showAim:!!hasAim,aim:aim&&!aim.disabled?+aim.value:0,pitch:elevation&&!elevation.disabled?+elevation.value:0};
  }
  if(embedRig){orientation.addEventListener('input',draw);root.addEventListener('input',e=>{if(!orientation.contains(e.target)&&!wrap.contains(e.target))draw();});}
  function draw(){if(!flight||!ctx)return;const pts=flight.points,ball=at(pts,t),yaw=rad(+orbit.value),e=rad(pitch),cy=Math.cos(yaw),sy=Math.sin(yaw),ce=Math.cos(e),se=Math.sin(e),ground=PHYSICS.landingY;
@@ -152,7 +154,7 @@ export function createFlightView(root){
   }
   rig(caster,bodyYaw,'#74b1ff');
   direction([caster[0],ground+.15,caster[2]],bodyYaw,0,'#f5c477');
-  direction([caster[0],ground+4.5*rigScale,caster[2]],aimYaw,lookPitch,'#74c9ff');
+  if(angles.showAim)direction([caster[0],ground+4.5*rigScale,caster[2]],aimYaw,lookPitch,'#74c9ff');
   if(ball.receiver&&!forced){
    const ry=external(/^Receiver movement yaw/i);
    rig(ball.receiver,ry?rad(+ry.value):Math.atan2(first.x-ball.receiver[0],first.z-ball.receiver[2]),'#ee777c');
@@ -170,7 +172,8 @@ function range(root,label,min,max,value,step=1){const row=el('label'),input=el('
 function toggle(root,label,checked){const row=el('label'),i=el('input');i.type='checkbox';i.checked=checked;row.style.display='block';row.append(i,el('span',' '+label));root.append(row);return i;}
 function parameters(root){const d=el('details');d.append(el('summary','Simulation settings'));root.append(d);return d;}
 export function renderStraight3D(root,shot,{scenario=false}={}){
- const view=createFlightView(root),settings=parameters(root),mode=shot.mode||(shot.confirmed?'additive':'minimum'),p=scenario||shot.p==null?range(settings,'Illustrative power (not verified)',1,300,shot.p||150):null,k=scenario||shot.k==null?range(settings,'Illustrative vertical component',-1,1,shot.k??.2,.01):null,angle=range(settings,shot.horizontalFacing?'Fixed elevation · horizontal aim':shot.aim||'Camera elevation (°)',-45,75,shot.horizontalFacing?0:shot.model==='kaiserImpact'?45:15),h=range(settings,'Launch world Y (studs)',10,60,12,.5),drag=toggle(settings,'Shared drag model',true),post=range(settings,'Extra time after landing (s)',0,3,2,.5);angle.disabled=!!shot.horizontalFacing;
+ const cameraAim=!shot.horizontalFacing&&!shot.aim&&!!(shot.model==='kaiserImpact'||/\bcamera\b|\blookvector\b/i.test(shot.note||''))||!shot.horizontalFacing&&/^camera/i.test(shot.aim||'');
+ const view=createFlightView(root,{cameraAim}),settings=parameters(root),mode=shot.mode||(shot.confirmed?'additive':'minimum'),p=scenario||shot.p==null?range(settings,'Illustrative power (not verified)',1,300,shot.p||150):null,k=scenario||shot.k==null?range(settings,'Illustrative vertical component',-1,1,shot.k??.2,.01):null,angle=range(settings,shot.horizontalFacing?'Fixed elevation · horizontal aim':shot.aim||(cameraAim?'Camera elevation (°)':'Launch elevation (scenario °)'),-45,75,shot.horizontalFacing?0:shot.model==='kaiserImpact'?45:15),h=range(settings,'Launch world Y (studs)',10,60,12,.5),drag=toggle(settings,'Shared drag model',true),post=range(settings,'Extra time after landing (s)',0,3,2,.5);angle.disabled=!!shot.horizontalFacing;
  function update(){view.setFlight(shot.model==='kaiserImpact'?kaiserImpactFlight({elevation:+angle.value,launchY:+h.value,drag:drag.checked,postLanding:+post.value}):straightFlight({power:(p?+p.value:shot.p)*(shot.highAim&&Math.sin(rad(+angle.value))>shot.highAim.threshold?shot.highAim.multiplier:1),tilt:k?+k.value:shot.k,elevation:+angle.value,mode,launchY:+h.value,drag:drag.checked,horizontalFacing:shot.horizontalFacing,verticalSpin:shot.verticalSpin,postLanding:+post.value}));}settings.addEventListener('input',update);settings.append(el('p',scenario?'Unverified example launch only, not an extracted ability trajectory. Adjust the parameters to explore possible flight.':'Launch model: power '+(shot.p??'unresolved')+' · '+mode+' vertical component '+(shot.k??'unresolved')+'. '+(shot.note||'Other branches may use different launch math.')));root.append(el('p','60 Hz numerical model. First contact at world Y=9.5 is recorded separately. The default two-second continuation includes illustrative bounce and rolling (restitution 0.5, ground damping 1.2/s); actual pitch contact coefficients and server correction are unverified.'));update();return view;
 }
 export function renderGuidedPass(id){
