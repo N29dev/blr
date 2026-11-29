@@ -25,10 +25,10 @@ async function decode(id){
  const cache=decoded;const p=f.arrayBuffer().then(data=>context.decodeAudioData(data));
  cache.set(id,p);try{return await p;}catch(e){if(cache.get(id)===p)cache.delete(id);throw e;}
 }
-function playBuffer(buffer,isPreview=false,offset=0,rate=1,maxDuration=null){
+function playBuffer(buffer,isPreview=false,offset=0,rate=1,maxDuration=null,volume=.8){
  if(!context||context.state!=="running")return;
  const s=context.createBufferSource(),gain=context.createGain();
- s.buffer=buffer;s.playbackRate.value=rate;gain.gain.value=.8;s.connect(gain);gain.connect(context.destination);
+ s.buffer=buffer;s.playbackRate.value=rate;gain.gain.value=volume;s.connect(gain);gain.connect(context.destination);
  active.add(s);s.onended=()=>{active.delete(s);if(preview===s)preview=null;s.disconnect();gain.disconnect();};
  if(isPreview){if(preview)try{preview.stop();}catch{}preview=s;}
  if(offset>=buffer.duration){active.delete(s);s.disconnect();gain.disconnect();if(preview===s)preview=null;return;}if(maxDuration!=null&&maxDuration>0)s.start(0,offset,Math.min(buffer.duration-offset,maxDuration));else s.start(0,offset);
@@ -56,7 +56,8 @@ function playLocalCue(e){
   if(late>.35&&!e.cutscene)return;
   const cut=e.cutscene?cutsceneWindows.find(c=>Math.abs(c.start-e.t)<.1):null;
   if(cut&&replayClock>=cut.end)return;
-  playBuffer(b,false,late,replayRate,cut?cut.end-e.t-late:null);
+  const speed=e.sourceSpeed||1;const offset=(e.sourceOffset||0)+late*speed;const volume=e.sourceVolume==null?.8:Math.min(1.2,Math.max(0,e.sourceVolume/.5*.8));
+  playBuffer(b,false,offset,replayRate*speed,cut?(cut.end-e.t-late)*speed:null,volume);
  }).catch(()=>{if(enabled&&generation===loadGeneration&&playback===playbackGeneration&&Math.abs(replayClock-e.t)<.35)tone(e);});
  return true;
 }
@@ -111,7 +112,7 @@ function tone(e){
  notes.forEach((hz,i)=>{const start=context.currentTime+i*.08,osc=context.createOscillator(),gain=context.createGain();osc.type="sine";osc.frequency.value=hz;gain.gain.setValueAtTime(.0001,start);gain.gain.exponentialRampToValueAtTime(.065,start+.012);gain.gain.exponentialRampToValueAtTime(.0001,start+.075);osc.connect(gain);gain.connect(context.destination);osc.start(start);osc.stop(start+.08);osc.onended=()=>{osc.disconnect();gain.disconnect();};});
 }
 function setTimeline(goals,events,frames=[],options={}){stopLocal();const result=globalThis.BLRReplaySfx.reconstruct(frames,goals,events,options);timeline=result.rows;cutsceneWindows=result.cuts;observedMoves=result.observations.length;playedCues=0;lastCue="";cueStatus();void warmTimeline();}
-function advance(from,to,offline,rate=1){if(!enabled||!offline||context?.state!=="running")return;replayClock=to;replayRate=Math.max(.25,Math.min(4,Number(rate)||1));const rows=core.cuesBetween(timeline,from,to);for(const e of rows){if(!playLocalCue(e)){if(!["goal","steal","ankle_break","save"].includes(e.type))continue;tone(e);}playedCues++;lastCue=e.name||e.type.replaceAll("_"," ");}if(rows.length)cueStatus();}
+function advance(from,to,offline,rate=1){if(!enabled||!offline||context?.state!=="running")return;replayClock=to;replayRate=Math.max(.25,Math.min(4,Number(rate)||1));const rows=core.cuesBetween(timeline,from,to);for(const e of rows){if(!playLocalCue(e)){if(!["goal","steal","ankle_break","save"].includes(e.type))continue;tone(e);}playedCues++;lastCue=e.name||localSounds.get(e.soundId)?.name||e.type.replaceAll("_"," ");}if(rows.length)cueStatus();}
 function text(tag,value){const e=document.createElement(tag);e.textContent=String(value??"");return e;}
 function renderAbilities(){
  const list=$("mediaAbilityResults");list.replaceChildren();if(!pack)return;
