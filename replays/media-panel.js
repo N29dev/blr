@@ -5,9 +5,9 @@ const core=globalThis.BLRReplayMedia;
 let context=null, enabled=false, timeline=[], pack=null, observations=[];
 const $=id=>document.getElementById(id);
 
-let localSounds=new Map(), localCues={}, localFiles=new Map(), decoded=new Map(), active=new Set(), preview=null, previewGeneration=0, loadGeneration=0;
+let localSounds=new Map(), localCues={}, localFiles=new Map(), decoded=new Map(), active=new Set(), preview=null, previewGeneration=0, loadGeneration=0, playbackGeneration=0;
 function stopLocal(){
- previewGeneration++;preview?.stop();preview=null;
+ previewGeneration++;playbackGeneration++;if(preview)try{preview.stop();}catch{}preview=null;
  for(const s of active){try{s.stop();}catch{}}
  active.clear();
 }
@@ -19,8 +19,8 @@ async function audioContext(){
 async function decode(id){
  if(decoded.has(id))return decoded.get(id);
  const f=localFiles.get(id);if(!f)throw Error("Audio file not found");
- const p=context.decodeAudioData(await f.arrayBuffer());
- decoded.set(id,p);try{return await p;}catch(e){if(decoded.get(id)===p)decoded.delete(id);throw e;}
+ const cache=decoded;const p=f.arrayBuffer().then(data=>context.decodeAudioData(data));
+ cache.set(id,p);try{return await p;}catch(e){if(cache.get(id)===p)cache.delete(id);throw e;}
 }
 function playBuffer(buffer,isPreview=false){
  if(!context||context.state!=="running")return;
@@ -34,8 +34,8 @@ function playLocalCue(e){
  const ids=localCues[e.type]||[];
  if(!ids.length)return false;
  const id=ids[0],p=decoded.get(id);if(!p)return false;
- const generation=loadGeneration;
- p.then(b=>{if(enabled&&generation===loadGeneration)playBuffer(b);}).catch(()=>tone(e));
+ const generation=loadGeneration, playback=playbackGeneration;
+ p.then(b=>{if(enabled&&generation===loadGeneration&&playback===playbackGeneration)playBuffer(b);}).catch(()=>{if(enabled&&generation===loadGeneration&&playback===playbackGeneration)tone(e);});
  return true;
 }
 function initLocalAudio(){
@@ -75,7 +75,7 @@ function initLocalAudio(){
   finally{picker.value="";}
  });
  search.addEventListener("input",refresh);
- play.addEventListener("click",async()=>{const id=select.value,generation=++previewGeneration;try{await audioContext();const b=await decode(id);if(generation===previewGeneration)playBuffer(b,true);}catch(e){status.textContent=e.message;}});
+ play.addEventListener("click",async()=>{const id=select.value,generation=++previewGeneration;try{await audioContext();const b=await decode(id);if(generation===previewGeneration)playBuffer(b,true);if(!Object.values(localCues).flat().includes(id))decoded.delete(id);}catch(e){status.textContent=e.message;}});
  stop.addEventListener("click",()=>{previewGeneration++;if(preview)try{preview.stop();}catch{}preview=null;});
  clear.addEventListener("click",unload);
  host.append(picker,status,search,select,play,stop,clear);refresh();
