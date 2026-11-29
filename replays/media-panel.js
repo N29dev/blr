@@ -4,8 +4,8 @@
 const core=globalThis.BLRReplayMedia;
 let context=null, enabled=false, timeline=[], pack=null, observations=[];
 const $=id=>document.getElementById(id);
-let playedCues=0, lastCue="";
-function cueStatus(){const el=$("replayCueStatus");if(!el)return;const counts={};for(const e of timeline)counts[e.type]=(counts[e.type]||0)+1;const summary=Object.entries(counts).map(([k,v])=>k.replaceAll("_"," ")+": "+v).join(" · ");el.textContent=(enabled?"Audio enabled":"Audio off")+" · "+(localSounds.size?"Local SFX pack":"Substitute tones")+" · "+timeline.length+" recorded cues"+(summary?" ("+summary+")":"; no supported events in this replay")+(lastCue?" · Last cue: "+lastCue+" ("+playedCues+" played)":"")+". Offline only.";}
+let playedCues=0, lastCue="", cutsceneWindows=[], observedMoves=0, cueSoundIndex=new Map(), replayClock=0, replayRate=1;
+function cueStatus(){const el=$("replayCueStatus");if(!el)return;const counts={};for(const e of timeline)counts[e.type]=(counts[e.type]||0)+1;const summary=Object.entries(counts).map(([k,v])=>k.replaceAll("_"," ")+": "+v).join(" · ");el.textContent=(enabled?"Audio enabled":"Audio off")+" · "+(localSounds.size?"Local SFX pack":"Substitute tones")+" · "+timeline.length+" event cues (includes inferred sounds)"+(summary?" ("+summary+")":"; no supported events in this replay")+(lastCue?" · Last cue: "+lastCue+" ("+playedCues+" played)":"")+" · "+cutsceneWindows.length+" cutscene windows · "+observedMoves+" named ability/awakening observations. Offline only.";}
 async function enableAudio(){const toggle=$("replayCueSound");try{await audioContext();enabled=toggle.checked&&context.state==="running";if(!enabled&&toggle.checked)throw Error("Audio context is not running; click Enable replay audio.");cueStatus();}catch(e){enabled=false;toggle.checked=false;$("replayCueStatus").textContent=e.message;}}
 
 let localSounds=new Map(), localCues={}, localFiles=new Map(), decoded=new Map(), active=new Set(), preview=null, previewGeneration=0, loadGeneration=0, playbackGeneration=0;
@@ -25,20 +25,39 @@ async function decode(id){
  const cache=decoded;const p=f.arrayBuffer().then(data=>context.decodeAudioData(data));
  cache.set(id,p);try{return await p;}catch(e){if(cache.get(id)===p)cache.delete(id);throw e;}
 }
-function playBuffer(buffer,isPreview=false){
+function playBuffer(buffer,isPreview=false,offset=0,rate=1,maxDuration=null){
  if(!context||context.state!=="running")return;
  const s=context.createBufferSource(),gain=context.createGain();
- s.buffer=buffer;gain.gain.value=.8;s.connect(gain);gain.connect(context.destination);
+ s.buffer=buffer;s.playbackRate.value=rate;gain.gain.value=.8;s.connect(gain);gain.connect(context.destination);
  active.add(s);s.onended=()=>{active.delete(s);if(preview===s)preview=null;s.disconnect();gain.disconnect();};
  if(isPreview){if(preview)try{preview.stop();}catch{}preview=s;}
- s.start();
+ if(offset>=buffer.duration){active.delete(s);s.disconnect();gain.disconnect();if(preview===s)preview=null;return;}if(maxDuration!=null&&maxDuration>0)s.start(0,offset,Math.min(buffer.duration-offset,maxDuration));else s.start(0,offset);
+}
+function eventIds(e){
+ if(!e.soundName)return globalThis.BLRReplaySfx.soundIds(e,localSounds,localCues);
+ const key=String(e.soundName).toLowerCase().replace(/[^a-z0-9]/g,"");
+ const ids=cueSoundIndex.get(key)||[];return ids.length===1?ids:[];
+}
+function rebuildSoundIndex(){
+ cueSoundIndex=new Map();for(const s of localSounds.values()){const k=s.name.toLowerCase().replace(/[^a-z0-9]/g,"");if(!cueSoundIndex.has(k))cueSoundIndex.set(k,[]);cueSoundIndex.get(k).push(s.id);}
+}
+async function warmTimeline(){
+ if(!context||!localSounds.size)return;const gen=loadGeneration;
+ const ids=[...new Set([...Object.values(localCues).flat(),...timeline.flatMap(eventIds)])].slice(0,96);
+ for(let i=0;i<ids.length&&gen===loadGeneration;i+=5)await Promise.allSettled(ids.slice(i,i+5).map(decode));
 }
 function playLocalCue(e){
- const ids=localCues[e.type]||[];
- if(!ids.length)return false;
- const id=ids[0],p=decoded.get(id);if(!p)return false;
+ const ids=eventIds(e);if(!ids.length)return false;
+ const id=ids[Math.floor(Math.abs(e.t*1000+(Number(e.actor)||0)))%ids.length];
  const generation=loadGeneration, playback=playbackGeneration;
- p.then(b=>{if(enabled&&generation===loadGeneration&&playback===playbackGeneration)playBuffer(b);}).catch(()=>{if(enabled&&generation===loadGeneration&&playback===playbackGeneration)tone(e);});
+ decode(id).then(b=>{
+  if(!enabled||generation!==loadGeneration||playback!==playbackGeneration)return;
+  const late=Math.max(0,replayClock-e.t);
+  if(late>.35&&!e.cutscene)return;
+  const cut=e.cutscene?cutsceneWindows.find(c=>Math.abs(c.start-e.t)<.1):null;
+  if(cut&&replayClock>=cut.end)return;
+  playBuffer(b,false,late,replayRate,cut?cut.end-e.t-late:null);
+ }).catch(()=>{if(enabled&&generation===loadGeneration&&playback===playbackGeneration&&Math.abs(replayClock-e.t)<.35)tone(e);});
  return true;
 }
 function initLocalAudio(){
@@ -56,7 +75,7 @@ function initLocalAudio(){
   for(const s of matches.slice(0,100)){const o=text("option",s.name+" · "+s.id);o.value=s.id;select.append(o);}
   play.disabled=!matches.length;select.disabled=!matches.length;
  }
- function unload(){loadGeneration++;stopLocal();localSounds=new Map();localCues={};localFiles=new Map();decoded=new Map();refresh();status.textContent="No pack loaded. Original substitute cues remain available.";cueStatus();}
+ function unload(){loadGeneration++;stopLocal();localSounds=new Map();localCues={};localFiles=new Map();decoded=new Map();rebuildSoundIndex();refresh();status.textContent="No pack loaded. Original substitute cues remain available.";cueStatus();}
  picker.addEventListener("change",async()=>{
   unload();const generation=loadGeneration;
   try{
@@ -67,12 +86,12 @@ function initLocalAudio(){
    const sounds=new Map(),assets=new Map(),cues={};
    for(const s of p.sounds){if(typeof s?.id!=="string"||!/^\d{1,20}$/.test(s.id)||typeof s.name!=="string"||typeof s.path!=="string"||s.file!==s.id+".opus"||!names.has(s.file))continue;sounds.set(s.id,s);assets.set(s.id,names.get(s.file));}
    if(!sounds.size)throw Error("No matching local Opus files");
-   for(const key of ["goal","steal","ankle_break","save"]){const ids=p.eventCandidates[key];if(Array.isArray(ids))cues[key]=ids.filter(id=>assets.has(id)).slice(0,4);}
+   for(const key of ["goal","steal","ankle_break","save","shot","tackle","flow","header","wall"]){const ids=p.eventCandidates[key];if(Array.isArray(ids))cues[key]=ids.filter(id=>assets.has(id)).slice(0,4);}
    if(generation!==loadGeneration)return;
-   localSounds=sounds;localFiles=assets;localCues=cues;refresh();
+   localSounds=sounds;localFiles=assets;localCues=cues;rebuildSoundIndex();refresh();
    status.textContent=sounds.size+" local sounds · "+Object.values(cues).filter(a=>a.length).length+" mapped event types. No uploads.";
    await audioContext();if(generation!==loadGeneration)return;
-   await Promise.allSettled(Object.values(cues).flat().map(decode));
+   await warmTimeline();
    if(generation===loadGeneration){const ready=Object.keys(cues).filter(k=>cues[k].some(id=>decoded.has(id)));status.textContent=sounds.size+" local sounds ready · "+ready.length+" mapped event types decoded. Other events use substitute tones.";const toggle=$("replayCueSound");toggle.checked=true;await enableAudio();}
   }catch(e){if(generation===loadGeneration)status.textContent=e.message;}
   finally{picker.value="";}
@@ -91,8 +110,8 @@ function tone(e){
  const notes=specs[e.type]||[];
  notes.forEach((hz,i)=>{const start=context.currentTime+i*.08,osc=context.createOscillator(),gain=context.createGain();osc.type="sine";osc.frequency.value=hz;gain.gain.setValueAtTime(.0001,start);gain.gain.exponentialRampToValueAtTime(.065,start+.012);gain.gain.exponentialRampToValueAtTime(.0001,start+.075);osc.connect(gain);gain.connect(context.destination);osc.start(start);osc.stop(start+.08);osc.onended=()=>{osc.disconnect();gain.disconnect();};});
 }
-function setTimeline(goals,events){stopLocal();timeline=core.buildCueTimeline(goals,events);playedCues=0;lastCue="";cueStatus();}
-function advance(from,to,offline){if(!enabled||!offline||context?.state!=="running")return;const rows=core.cuesBetween(timeline,from,to);for(const e of rows){if(!playLocalCue(e))tone(e);playedCues++;lastCue=e.type.replaceAll("_"," ");}if(rows.length)cueStatus();}
+function setTimeline(goals,events,frames=[],options={}){stopLocal();const result=globalThis.BLRReplaySfx.reconstruct(frames,goals,events,options);timeline=result.rows;cutsceneWindows=result.cuts;observedMoves=result.observations.length;playedCues=0;lastCue="";cueStatus();void warmTimeline();}
+function advance(from,to,offline,rate=1){if(!enabled||!offline||context?.state!=="running")return;replayClock=to;replayRate=Math.max(.25,Math.min(4,Number(rate)||1));const rows=core.cuesBetween(timeline,from,to);for(const e of rows){if(!playLocalCue(e)){if(!["goal","steal","ankle_break","save"].includes(e.type))continue;tone(e);}playedCues++;lastCue=e.name||e.type.replaceAll("_"," ");}if(rows.length)cueStatus();}
 function text(tag,value){const e=document.createElement(tag);e.textContent=String(value??"");return e;}
 function renderAbilities(){
  const list=$("mediaAbilityResults");list.replaceChildren();if(!pack)return;
@@ -118,5 +137,6 @@ function init(){
  $("mediaAbilityQuery").addEventListener("input",renderAbilities);
  $("mediaSignalFile").addEventListener("change",async e=>{try{const raw=await readFile(e.target,2*1024*1024);if(!raw)return;if(!Array.isArray(raw)||raw.length>20000)throw Error("Expected an array of at most 20,000 observations");observations=raw.filter(o=>Number.isFinite(o?.t)&&o.t>=0&&(typeof o.signalId==="string"||Array.isArray(o.signals))).sort((a,b)=>a.t-b.t);$("mediaSignalStatus").textContent=observations.length+" valid observations; "+(pack?"candidate matches only.":"load a technical pack to match.");renderObservations();}catch(error){$("mediaSignalStatus").textContent=error.message;}finally{e.target.value="";}});
 }
-globalThis.ReplayMediaPanel={init,setTimeline,advance};
+function cutsceneAt(time){return cutsceneWindows.find(c=>time>=c.start&&time<c.end)||null;}
+globalThis.ReplayMediaPanel={init,setTimeline,advance,cutsceneAt,stop:stopLocal};
 })();
