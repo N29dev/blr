@@ -101,6 +101,23 @@ export function createFlightView(root){
  const controls=previewControls(),{bar,play,reset,speed,loop}=controls,scrub=el('input'),out=el('output'),views=el('div'),stats=el('div'),legend=el('div','White: ball · green: flight path · dashed: ground shadow / comparison');bar.classList.add('fbar');views.className='fbar';stats.className='fstat';legend.className='flegend';scrub.type='range';scrub.min=0;scrub.max=1;scrub.step='any';scrub.value=0;scrub.setAttribute('aria-label','Flight time');bar.append(scrub,out);
  const orbit=el('input');orbit.type='range';orbit.min=-180;orbit.max=180;orbit.value=35;orbit.setAttribute('aria-label','Rotate 3D camera horizontally');views.append(el('span','Orbit'),orbit);let pitch=28;for(const [n,a,b] of [['3D',35,28],['Side',90,0],['Top',0,90]]){const bt=el('button',n);bt.type='button';bt.addEventListener('click',()=>{orbit.value=a;pitch=b;draw();});views.append(bt);}
  const trackPanel=el('div'),trackStatus=el('div'),trackTimeline=el('div'),trackTimes=el('div'),trackReason=el('div');trackPanel.hidden=true;trackStatus.style.cssText='font-weight:600;font-size:.9rem;margin:6px 0';trackTimeline.style.cssText='height:12px;display:flex;position:relative;overflow:hidden;border-radius:5px;background:#324438;margin:6px 0';trackTimes.className=trackReason.className='fstat';trackPanel.append(trackStatus,trackTimeline,trackTimes,trackReason);wrap.append(style,canvas,bar,views,trackPanel,stats,legend);root.append(wrap);let flight=null,compare=null,t=0,fit=null;
+ // Embed-only scenario rig. Reuse the replay R6 renderer without requesting avatar assets.
+ const embedRig=typeof ReplayAvatars!=='undefined'&&!!root.closest('#stage')||typeof ReplayAvatars!=='undefined'&&location.pathname.startsWith('/embed/');
+ const orientation=el('div');orientation.className='embed-orientation';orientation.hidden=!embedRig;
+ const bodyControl=range(orientation,'Body rotation (visual only)',-180,180,0);
+ const aimControl=range(orientation,'Look direction (visual only)',-180,180,0);
+ const pitchControl=range(orientation,'Look up / down (visual only)',-45,75,0);
+ const orientationNote=el('p','Cyan: where the player looks · gold: body facing. Visual-only angles do not change the simulated flight.');
+ orientation.append(orientationNote);if(embedRig)wrap.append(orientation);
+ const external=pattern=>[...root.querySelectorAll('input,select')].find(n=>!orientation.contains(n)&&!wrap.contains(n)&&pattern.test(n.getAttribute('aria-label')||''));
+ function facing(){
+  const body=external(/^(?:Passer )?Body yaw|^Stage 1 body yaw|^Initial body yaw/i);
+  const aim=external(/^Launch horizontal yaw|^Camera yaw|^Horizontal aim/i);
+  const elevation=external(/^Camera elevation|^Launch elevation|^Aim angle|^Fixed elevation/i);
+  bodyControl.closest('label').hidden=!!body;aimControl.closest('label').hidden=!!aim&&!aim.disabled;pitchControl.closest('label').hidden=!!elevation&&!elevation.disabled;
+  return {body:+(body||bodyControl).value,aim:+(aim&&!aim.disabled?aim:aimControl).value,pitch:+(elevation&&!elevation.disabled?elevation:pitchControl).value};
+ }
+ if(embedRig){orientation.addEventListener('input',draw);root.addEventListener('input',e=>{if(!orientation.contains(e.target)&&!wrap.contains(e.target))draw();});}
  function draw(){if(!flight||!ctx)return;const pts=flight.points,ball=at(pts,t),yaw=rad(+orbit.value),e=rad(pitch),cy=Math.cos(yaw),sy=Math.sin(yaw),ce=Math.cos(e),se=Math.sin(e),ground=PHYSICS.landingY;
  const boxCorners=r=>{const h=flight.hitbox;if(!h||!r)return [];return [-1,1].flatMap(x=>[0,1].flatMap(y=>[-1,1].map(z=>[r[0]+x*h.width/2,r[1]+h.bottom+y*h.height,r[2]+z*h.depth/2])));};
  const raw=p=>{const x=p[0]*cy-p[2]*sy,z=p[0]*sy+p[2]*cy;return [x,-(p[1]-ground)*ce+z*se];};
@@ -115,7 +132,33 @@ export function createFlightView(root){
  if(flight.tracking)coloredPath(pts,1.6,true);const past=pts.filter(p=>p.t<=t);if(past.length)coloredPath([...past,{...ball,phase:past.at(-1).phase}],3.5);
  if(flight.tracking){for(const [when,name,color] of [[flight.guidanceStart,'Track ON','#74c9ff'],[flight.guidanceEnd,'Track OFF','#f5c477']]){if(when!=null&&when<=flight.t){const p=at(pts,when);dot(vec(p),4,color);label(vec(p),name+' '+fmt(when,2)+' s',color);}}if(flight.reposition){line([vec(pts.at(-1)),flight.reposition],'#d9a9ed',1.5,[3,5]);dot(flight.reposition,5,'#d9a9ed');label(flight.reposition,'Requested reposition','#d9a9ed');}}
 
- const first=pts[0],end=pts.at(-1);dot(vec(first),4,'#c0d3c9');label(vec(first),flight.launchLabel||'Launch','#b9d2c5');dot(vec(end),4,'#96e6ad');label(vec(end),flight.caught?'Pickup '+fmt(flight.caught.t,2)+' s':'End','#96e6ad');if(flight.landing){const l=flight.landing;dot(vec(l),5,'#f5c477');label(vec(l),'First landing '+fmt(l.t,2)+' s','#f5c477');}line([shadow(ball),vec(ball)],'#c0d3c9',1,[4,5]);dot(shadow(ball),4,'#527a68');if(ball.receiver){const r=ball.receiver,hit=flight.caught&&t+1e-8>=flight.caught.t,col=hit?'#96e6ad':'#f5c477';if(flight.hitbox?.enabled){const corners=boxCorners(r);for(let i=0;i<8;i++)for(const bit of [1,2,4])if((i&bit)===0)line([corners[i],corners[i|bit]],col,hit?2.5:1.5);label([r[0],r[1]+flight.hitbox.bottom+flight.hitbox.height,r[2]],hit?(flight.receiverLabel||'Receiver')+' possession':(flight.receiverLabel||'Receiver')+' hitbox',col);}else{line([[r[0],ground,r[2]],r],col,3);dot(r,5,col);label(r,flight.receiverLabel||'Receiver',col);}}dot(vec(ball),flight.hitbox?Math.max(2,PHYSICS.ballRadius*scale):7,'#ffffff');if(flight.predicted){dot(flight.predicted,3,'#e0b675');}
+ const first=pts[0],end=pts.at(-1);
+ if(embedRig){
+  const angles=facing(),forced=flight.receiverLabel==='Kaiser'&&flight.launchLabel==='Teammate';
+  const caster=forced&&ball.receiver?ball.receiver:[first.x,ground+2.5,first.z];
+  const bodyYaw=rad(angles.body),aimYaw=rad(angles.aim),lookPitch=rad(angles.pitch);
+  const rigScale=Math.max(1,Math.min(8,23/Math.max(.01,scale))),arrowLength=Math.max(6,38/Math.max(.01,scale));
+  function rig(pos,yaw,color){
+   const base=[pos[0],ground+2.5,pos[2]];
+   const transform=p=>[base[0]+(p[0]-base[0])*rigScale,ground+(p[1]-ground)*rigScale,base[2]+(p[2]-base[2])*rigScale];
+   const poly=(ps,fill,stroke,width)=>{const q=ps.map(p=>project(transform(p)));ctx.beginPath();q.forEach((p,i)=>i?ctx.lineTo(...p):ctx.moveTo(...p));ctx.closePath();ctx.fillStyle=fill;ctx.fill();ctx.strokeStyle=stroke;ctx.lineWidth=width;ctx.stroke();};
+   ReplayAvatars.drawRig({actor:{cf:[...base,0,yaw]},team:color,poly,view:p=>[0,0,-((p[0]*sy+p[2]*cy)*ce+(p[1]-ground)*se)]});
+   const circle=Array.from({length:33},(_,i)=>{const a=i*Math.PI/16;return [base[0]+Math.cos(a)*2.1*rigScale,ground+.03,base[2]+Math.sin(a)*2.1*rigScale];});line(circle,color,1.5);
+  }
+  function direction(origin,yaw,elev,color){
+   const delta=[Math.sin(yaw)*Math.cos(elev),Math.sin(elev),Math.cos(yaw)*Math.cos(elev)];
+   const end=origin.map((v,i)=>v+arrowLength*delta[i]);line([origin,end],color,2.5);
+   const a=project(origin),b=project(end),theta=Math.atan2(b[1]-a[1],b[0]-a[0]);ctx.beginPath();ctx.moveTo(b[0],b[1]);ctx.lineTo(b[0]-8*Math.cos(theta-.5),b[1]-8*Math.sin(theta-.5));ctx.lineTo(b[0]-8*Math.cos(theta+.5),b[1]-8*Math.sin(theta+.5));ctx.closePath();ctx.fillStyle=color;ctx.fill();
+  }
+  rig(caster,bodyYaw,'#74b1ff');
+  direction([caster[0],ground+.15,caster[2]],bodyYaw,0,'#f5c477');
+  direction([caster[0],ground+4.5*rigScale,caster[2]],aimYaw,lookPitch,'#74c9ff');
+  if(ball.receiver&&!forced){
+   const ry=external(/^Receiver movement yaw/i);
+   rig(ball.receiver,ry?rad(+ry.value):Math.atan2(first.x-ball.receiver[0],first.z-ball.receiver[2]),'#ee777c');
+  }else if(forced)rig([first.x,ground+2.5,first.z],Math.atan2(caster[0]-first.x,caster[2]-first.z),'#ee777c');
+ }
+ dot(vec(first),4,'#c0d3c9');label(vec(first),flight.launchLabel||'Launch','#b9d2c5');dot(vec(end),4,'#96e6ad');label(vec(end),flight.caught?'Pickup '+fmt(flight.caught.t,2)+' s':'End','#96e6ad');if(flight.landing){const l=flight.landing;dot(vec(l),5,'#f5c477');label(vec(l),'First landing '+fmt(l.t,2)+' s','#f5c477');}line([shadow(ball),vec(ball)],'#c0d3c9',1,[4,5]);dot(shadow(ball),4,'#527a68');if(ball.receiver){const r=ball.receiver,hit=flight.caught&&t+1e-8>=flight.caught.t,col=hit?'#96e6ad':'#f5c477';if(flight.hitbox?.enabled){const corners=boxCorners(r);for(let i=0;i<8;i++)for(const bit of [1,2,4])if((i&bit)===0)line([corners[i],corners[i|bit]],col,hit?2.5:1.5);label([r[0],r[1]+flight.hitbox.bottom+flight.hitbox.height,r[2]],hit?(flight.receiverLabel||'Receiver')+' possession':(flight.receiverLabel||'Receiver')+' hitbox',col);}else{line([[r[0],ground,r[2]],r],col,3);dot(r,5,col);label(r,flight.receiverLabel||'Receiver',col);}}dot(vec(ball),flight.hitbox?Math.max(2,PHYSICS.ballRadius*scale):7,'#ffffff');if(flight.predicted){dot(flight.predicted,3,'#e0b675');}
  ctx.fillStyle='#9eb6ab';ctx.font='12px system-ui';ctx.fillText('Grid '+step+' studs  ·  '+(pitch===90?'Top':pitch===0?'Side':'3D orbit'),12,20);
  if(flight.tracking){const tr=flight.tracking,off=flight.guidanceEnd,on=flight.guidanceStart;const state=flight.caught&&t+1e-8>=flight.caught.t?'RECEIVER POSSESSION':!tr.enabled?'Tracking disabled':off!=null&&t+1e-9>=off?'AUTO-TRACK OFF':on==null||t+1e-9<on?'INITIAL LAUNCH · waiting for tracking':'AUTO-TRACK ON';trackStatus.textContent=state+(ball.speed==null?'':' · '+fmt(ball.speed)+' studs/s')+(flight.landing&&t>=flight.landing.t?(ball.rolling?' · Rolling':' · Post-landing bounce / flight'):'');trackStatus.style.color=state==='RECEIVER POSSESSION'?'#96e6ad':state==='AUTO-TRACK ON'?'#74c9ff':state.startsWith('INITIAL')?'#f5c477':'#c0c9c6';trackTimeline.replaceChildren();const total=Math.max(.0001,flight.t),launchEnd=tr.enabled?Math.min(flight.t,on??tr.delay):0,trackEnd=tr.enabled&&on!=null?Math.min(flight.t,off??flight.t):launchEnd;for(const [duration,color,name] of [[launchEnd,'#f5c477','Initial launch'],[Math.max(0,trackEnd-launchEnd),'#74c9ff','Tracking active'],[Math.max(0,flight.t-trackEnd),'#c0c9c6','Free flight']]){if(duration<=0)continue;const seg=el('div');seg.style.cssText='width:'+100*duration/total+'%;background:'+color;seg.title=name;trackTimeline.append(seg);}const cursor=el('div');cursor.style.cssText='position:absolute;left:'+clamp(100*t/total,0,99.5)+'%;top:0;bottom:0;width:2px;background:white';if(flight.landing){const mark=el('div');mark.style.cssText='position:absolute;left:'+clamp(100*flight.landing.t/total,0,99.5)+'%;top:0;bottom:0;width:2px;background:#f5c477';mark.title='First landing';trackTimeline.append(mark);}trackTimeline.append(cursor);trackTimes.textContent='Source timer: '+fmt(tr.delay,2)+'–'+fmt(tr.timeout,2)+' s after release · modeled active: '+(on==null?'not reached':fmt(Math.max(0,(off??flight.t)-on),2)+' s');trackReason.textContent=flight.stopReason?'Stop: '+flight.stopReason+(off==null?'':' at '+fmt(off,2)+' s')+'.':tr.activeAtEnd?'Tracking still active at the end of the extended preview; later behavior not simulated.':'Tracking start not reached within modeled flight.';if(flight.caught)trackReason.textContent+=' Pickup at '+fmt(flight.caught.t,2)+' s.';if(tr.cleanup!=null)trackReason.textContent+=' Scheduled cleanup scenario: '+fmt(tr.cleanup,2)+' s after release.';}
  out.value=fmt(t,2)+' / '+fmt(flight.t,2)+' s';scrub.value=flight.t?t/flight.t:0;stats.textContent=(flight.landing?'First landing: '+fmt(Math.hypot(flight.landing.x-first.x,flight.landing.z-first.z))+' studs at '+fmt(flight.landing.t,2)+' s · extended end: ':'End: ')+fmt(Math.hypot(end.x-first.x,end.z-first.z))+' studs net horizontal displacement'+(flight.landing?' · '+fmt(flight.postLanding,2)+' s after first landing':'')+' · peak '+fmt(Math.max(...pts.map(p=>p.y))-ground)+' studs above landing plane · gravity 142 stud/s². '+(flight.end||'');}
