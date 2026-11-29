@@ -1,4 +1,4 @@
-import {abilityEmbedOptions,TECHNICAL_ABILITIES} from '../wiki/technical-abilities.mjs?v=39';
+import {abilityEmbedOptions,TECHNICAL_ABILITIES} from '../wiki/technical-abilities.mjs?v=40';
 import {DERIVED_KITS} from '../wiki/derived-kits.mjs?v=6';
 const $=id=>document.getElementById(id);
 const slug=s=>String(s??'').normalize('NFKD').toLowerCase().replace(/['’]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
@@ -20,6 +20,17 @@ let options=[],selected=null;
 const mode=$('mode'),hint=$('mode-hint');
 let advanced=params.get('view')==='advanced';
 const controlRules=[["^(?:Camera|Launch|Shot|Aim|Mouse|Look).*elevation|^Elevation|^Aim angle","Aim up / down","Change how high you aim."],["^Launch horizontal yaw|^Camera yaw|^Horizontal aim","Aim left / right","Change your horizontal aim."],["^Receiver separation|^Teammate to Kaiser separation","Teammate distance","Distance between players, in studs."],["^Receiver bearing","Teammate direction","Where your teammate stands relative to the passer."],["^Receiver speed","Teammate running speed","Zero means the teammate stands still."],["^Receiver movement yaw","Teammate running direction","Direction the teammate runs in."],["^Enable auto-track","Follow teammate automatically","Compare the pass with or without guidance."],["^Selected lateral sign|^Selected side","Choose side","Choose left or right."],["^Branch$","Ground / air","Choose the move's available branch."],["^Power branch","Power variant","Choose a configured power variant."],["^Stage 1 body yaw|^Body yaw|^Captured movement direction|^Initial body yaw","Starting facing direction","Rotate the player's initial direction."],["^Final body yaw","Ending facing direction","Change facing at the end of the move."],["^Illustrative steering input","Steer left / right","Choose a sample steering direction."],["^Timing branch","Timing variant","Choose the available timing branch."]].map(([pattern,name,help])=>[new RegExp(pattern,'i'),name,help]);
+controlRules.unshift(
+ [/^Body rotation \(visual only\)/i,'Body rotation (visual only)','Rotate the avatar without altering the flight model.'],
+ [/^Look direction \(visual only\)/i,'Look left / right (visual only)','Change the cyan look arrow only.'],
+ [/^Look up \/ down \(visual only\)/i,'Look up / down (visual only)','Change the cyan look arrow only.'],
+ [/^(?:Passer )?Body yaw|^Stage 1 body yaw|^Initial body yaw/i,'Body rotation','Change the modeled body facing.'],
+ [/^Stage [2-9][0-9]* body yaw/i,'Body rotation for this stage','Change facing for this stage of the move.'],
+ [/^Captured movement direction/i,'Captured movement direction','Direction sampled by the move, not necessarily body rotation.'],
+ [/^Target elevation/i,'Target up / down','Change the target elevation, not necessarily camera pitch.'],
+ [/^Initial camera yaw/i,'Starting look direction','Set the initial camera direction.'],
+ [/^Final camera yaw/i,'Ending look direction','Set the final camera direction.']
+);
 const marked=new WeakSet();
 function simplify(root){
  for(const label of root.querySelectorAll('label')){
