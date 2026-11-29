@@ -4,6 +4,9 @@
 const core=globalThis.BLRReplayMedia;
 let context=null, enabled=false, timeline=[], pack=null, observations=[];
 const $=id=>document.getElementById(id);
+let playedCues=0, lastCue="";
+function cueStatus(){const el=$("replayCueStatus");if(!el)return;const counts={};for(const e of timeline)counts[e.type]=(counts[e.type]||0)+1;const summary=Object.entries(counts).map(([k,v])=>k.replaceAll("_"," ")+": "+v).join(" · ");el.textContent=(enabled?"Audio enabled":"Audio off")+" · "+(localSounds.size?"Local SFX pack":"Substitute tones")+" · "+timeline.length+" recorded cues"+(summary?" ("+summary+")":"; no supported events in this replay")+(lastCue?" · Last cue: "+lastCue+" ("+playedCues+" played)":"")+". Offline only.";}
+async function enableAudio(){const toggle=$("replayCueSound");try{await audioContext();enabled=toggle.checked&&context.state==="running";if(!enabled&&toggle.checked)throw Error("Audio context is not running; click Enable replay audio.");cueStatus();}catch(e){enabled=false;toggle.checked=false;$("replayCueStatus").textContent=e.message;}}
 
 let localSounds=new Map(), localCues={}, localFiles=new Map(), decoded=new Map(), active=new Set(), preview=null, previewGeneration=0, loadGeneration=0, playbackGeneration=0;
 function stopLocal(){
@@ -53,7 +56,7 @@ function initLocalAudio(){
   for(const s of matches.slice(0,100)){const o=text("option",s.name+" · "+s.id);o.value=s.id;select.append(o);}
   play.disabled=!matches.length;select.disabled=!matches.length;
  }
- function unload(){loadGeneration++;stopLocal();localSounds=new Map();localCues={};localFiles=new Map();decoded=new Map();refresh();status.textContent="No pack loaded. Original substitute cues remain available.";}
+ function unload(){loadGeneration++;stopLocal();localSounds=new Map();localCues={};localFiles=new Map();decoded=new Map();refresh();status.textContent="No pack loaded. Original substitute cues remain available.";cueStatus();}
  picker.addEventListener("change",async()=>{
   unload();const generation=loadGeneration;
   try{
@@ -70,7 +73,7 @@ function initLocalAudio(){
    status.textContent=sounds.size+" local sounds · "+Object.values(cues).filter(a=>a.length).length+" mapped event types. No uploads.";
    await audioContext();if(generation!==loadGeneration)return;
    await Promise.allSettled(Object.values(cues).flat().map(decode));
-   if(generation===loadGeneration)status.textContent=sounds.size+" local sounds ready · save uses substitute cue if no mapped sound.";
+   if(generation===loadGeneration){const ready=Object.keys(cues).filter(k=>cues[k].some(id=>decoded.has(id)));status.textContent=sounds.size+" local sounds ready · "+ready.length+" mapped event types decoded. Other events use substitute tones.";const toggle=$("replayCueSound");toggle.checked=true;await enableAudio();}
   }catch(e){if(generation===loadGeneration)status.textContent=e.message;}
   finally{picker.value="";}
  });
@@ -88,8 +91,8 @@ function tone(e){
  const notes=specs[e.type]||[];
  notes.forEach((hz,i)=>{const start=context.currentTime+i*.08,osc=context.createOscillator(),gain=context.createGain();osc.type="sine";osc.frequency.value=hz;gain.gain.setValueAtTime(.0001,start);gain.gain.exponentialRampToValueAtTime(.065,start+.012);gain.gain.exponentialRampToValueAtTime(.0001,start+.075);osc.connect(gain);gain.connect(context.destination);osc.start(start);osc.stop(start+.08);osc.onended=()=>{osc.disconnect();gain.disconnect();};});
 }
-function setTimeline(goals,events){stopLocal();timeline=core.buildCueTimeline(goals,events); }
-function advance(from,to,offline){if(enabled&&offline)for(const e of core.cuesBetween(timeline,from,to))if(!playLocalCue(e))tone(e);}
+function setTimeline(goals,events){stopLocal();timeline=core.buildCueTimeline(goals,events);playedCues=0;lastCue="";cueStatus();}
+function advance(from,to,offline){if(!enabled||!offline||context?.state!=="running")return;const rows=core.cuesBetween(timeline,from,to);for(const e of rows){if(!playLocalCue(e))tone(e);playedCues++;lastCue=e.type.replaceAll("_"," ");}if(rows.length)cueStatus();}
 function text(tag,value){const e=document.createElement(tag);e.textContent=String(value??"");return e;}
 function renderAbilities(){
  const list=$("mediaAbilityResults");list.replaceChildren();if(!pack)return;
@@ -108,7 +111,9 @@ async function readFile(input,limit){const f=input.files?.[0];if(!f)return null;
 function init(){
  initLocalAudio();
  const toggle=$("replayCueSound");
- toggle.addEventListener("change",async()=>{enabled=false;if(!toggle.checked){stopLocal();return;}try{const C=window.AudioContext||window.webkitAudioContext;if(!C)throw Error("Web Audio unsupported");context ||= new C();await context.resume();enabled=toggle.checked;$("replayCueStatus").textContent="Optional local pack cues; substitute tones when unavailable.";}catch(e){toggle.checked=false;$("replayCueStatus").textContent=e.message;}});
+ const label=toggle.closest("label");if(label){for(const node of label.childNodes)if(node.nodeType===3)node.textContent=" Enable replay audio";}
+ toggle.addEventListener("change",async()=>{enabled=false;if(!toggle.checked){stopLocal();cueStatus();return;}await enableAudio();});
+ $("play")?.addEventListener("click",()=>{if(toggle.checked&&context?.state!=="running")void enableAudio();});cueStatus();
  $("mediaPackFile").addEventListener("change",async e=>{try{const raw=await readFile(e.target,8*1024*1024);if(!raw)return;pack=core.validatePack(raw);$("mediaPackStatus").textContent="Snapshot "+pack.snapshotVersion+" · "+pack.styles.size+" styles · "+pack.abilities.size+" ability records. Local reference only.";renderAbilities();renderObservations();}catch(error){$("mediaPackStatus").textContent=error.message;}finally{e.target.value="";}});
  $("mediaAbilityQuery").addEventListener("input",renderAbilities);
  $("mediaSignalFile").addEventListener("change",async e=>{try{const raw=await readFile(e.target,2*1024*1024);if(!raw)return;if(!Array.isArray(raw)||raw.length>20000)throw Error("Expected an array of at most 20,000 observations");observations=raw.filter(o=>Number.isFinite(o?.t)&&o.t>=0&&(typeof o.signalId==="string"||Array.isArray(o.signals))).sort((a,b)=>a.t-b.t);$("mediaSignalStatus").textContent=observations.length+" valid observations; "+(pack?"candidate matches only.":"load a technical pack to match.");renderObservations();}catch(error){$("mediaSignalStatus").textContent=error.message;}finally{e.target.value="";}});
