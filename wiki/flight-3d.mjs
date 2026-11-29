@@ -102,7 +102,7 @@ export function createFlightView(root){
  const orbit=el('input');orbit.type='range';orbit.min=-180;orbit.max=180;orbit.value=35;orbit.setAttribute('aria-label','Rotate 3D camera horizontally');views.append(el('span','Orbit'),orbit);let pitch=28;for(const [n,a,b] of [['3D',35,28],['Side',90,0],['Top',0,90]]){const bt=el('button',n);bt.type='button';bt.addEventListener('click',()=>{orbit.value=a;pitch=b;draw();});views.append(bt);}
  const trackPanel=el('div'),trackStatus=el('div'),trackTimeline=el('div'),trackTimes=el('div'),trackReason=el('div');trackPanel.hidden=true;trackStatus.style.cssText='font-weight:600;font-size:.9rem;margin:6px 0';trackTimeline.style.cssText='height:12px;display:flex;position:relative;overflow:hidden;border-radius:5px;background:#324438;margin:6px 0';trackTimes.className=trackReason.className='fstat';trackPanel.append(trackStatus,trackTimeline,trackTimes,trackReason);wrap.append(style,canvas,bar,views,trackPanel,stats,legend);root.append(wrap);let flight=null,compare=null,t=0,fit=null;
  // Embed-only scenario rig. Reuse the replay R6 renderer without requesting avatar assets.
- const embedRig=typeof ReplayAvatars!=='undefined'&&!!root.closest('#stage')||typeof ReplayAvatars!=='undefined'&&location.pathname.startsWith('/embed/');
+ const embedRig=typeof ReplayAvatars!=='undefined'&&location.pathname.startsWith('/embed/');
  const orientation=el('div');orientation.className='embed-orientation';orientation.hidden=!embedRig;
  const bodyControl=range(orientation,'Body rotation (visual only)',-180,180,0);
  const aimControl=range(orientation,'Look direction (visual only)',-180,180,0);
@@ -137,7 +137,7 @@ export function createFlightView(root){
   const angles=facing(),forced=flight.receiverLabel==='Kaiser'&&flight.launchLabel==='Teammate';
   const caster=forced&&ball.receiver?ball.receiver:[first.x,ground+2.5,first.z];
   const bodyYaw=rad(angles.body),aimYaw=rad(angles.aim),lookPitch=rad(angles.pitch);
-  const rigScale=Math.max(1,Math.min(8,23/Math.max(.01,scale))),arrowLength=Math.max(6,38/Math.max(.01,scale));
+  const rigScale=Math.max(1,Math.min(8,6/Math.max(.01,scale))),arrowLength=Math.max(6,38/Math.max(.01,scale));
   function rig(pos,yaw,color){
    const base=[pos[0],ground+2.5,pos[2]];
    const transform=p=>[base[0]+(p[0]-base[0])*rigScale,ground+(p[1]-ground)*rigScale,base[2]+(p[2]-base[2])*rigScale];
