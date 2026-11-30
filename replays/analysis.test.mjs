@@ -187,3 +187,30 @@ test('per-five-minute ranks use observed metric time, with a minimum time filter
  const r=context.replayLeaderboardRows(groups,'rate','Goals')[0];close(r.metrics.Goals,2);close(r.metrics.Receptions,8);close(r.metrics.distance,600);
  assert.equal(context.replayLeaderboardRows(groups,'rate','Goals',1,'',601).length,0);
 });
+
+test('rating v2 is role-relative, rewards sustained defense, and shrinks tiny samples',()=>{
+ const actor=(seconds,role,counters)=>({seconds,role,roleSeconds:seconds,counters,metricSeconds:{}});
+ const group=(...rows)=>({rows:new Map(rows.map((v,i)=>[i,v]))});
+ const baseline=context.replayRatingDetails(group(actor(600,'GK',{Saves:4,CompletedTransfers:6,Steals:0.9})));
+ close(baseline.rating,6);
+ const defender=context.replayRatingDetails(group(actor(1200,'CB',{Goals:0,Assists:1,Steals:16,CompletedTransfers:32,ProgressivePasses:12})));
+ const striker=context.replayRatingDetails(group(actor(1200,'ST',{Goals:4,Assists:2,Steals:2,CompletedTransfers:12,ProgressivePasses:2})));
+ assert.ok(defender.rating>striker.rating);
+ const short=context.replayRatingDetails(group(actor(120,'GK',{Saves:4,Steals:1,CompletedTransfers:2})));
+ const long=context.replayRatingDetails(group(actor(1200,'GK',{Saves:40,Steals:10,CompletedTransfers:20})));
+ assert.ok(long.rating>short.rating);
+ assert.equal(context.replayRatingDetails(group(actor(60,'ST',{Goals:9,Assists:2}))).rating,null);
+});
+test('rating pools same-role observations and does not use missing or duplicated metrics as zero',()=>{
+ const actor=(seconds,counters)=>({seconds,role:'CM',roleSeconds:seconds,counters,metricSeconds:{}});
+ const group=(...rows)=>({rows:new Map(rows.map((v,i)=>[i,v]))});
+ const c={Goals:2,Assists:4,Steals:6,CompletedTransfers:20,ProgressivePasses:8};
+ const whole=context.replayRatingDetails(group(actor(600,c)));
+ const half=Object.fromEntries(Object.entries(c).map(([k,v])=>[k,v/2]));
+ const split=context.replayRatingDetails(group(actor(300,half),actor(300,half)));
+ close(whole.rating,split.rating);
+ const noisy=context.replayRatingDetails(group(actor(600,{...c,Points:99999,Interceptions:9999,AbilityUses:9999,AerialWins:9999})));
+ close(whole.rating,noisy.rating);
+ const missing=context.replayRatingDetails(group(actor(600,{Goals:0})));
+ assert.equal(missing.rating,null);
+});

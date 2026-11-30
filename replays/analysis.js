@@ -399,32 +399,90 @@ function replayTacticalEvents(frames,geometry,options={}){
    a.counters[k]=c[k]||0;a.metricSeconds[k]=sample;
   }
   a.role=[...(roles.get(who)||[])].sort((x,y)=>y[1]-x[1])[0]?.[0]||null;
+  a.roleSeconds=roles.get(who)?.get(a.role)||0;
   a.abilityCounts=ability.get(who)||new Map();
  }
  return {events,byPlayer};
 }
-/* Experimental role-aware contribution rating, not a calibrated skill rating.
- * Confirmed counters plus a small capped inferred contribution; no reward for spam. */
-function replayGroupRating(group){
- const rows=[...group.rows.values()];let weighted=0,time=0;
- for(const a of rows){
-  if(a.seconds<60||!a.role)continue;
-  const role=a.role.toUpperCase(),gk=role==='GK',def=/^(CB|LB|RB|LWB|RWB|DF|DEF|SW)$/.test(role),mid=/^(CM|CDM|CAM|LM|RM|MF|MID|DM|AM)$/.test(role);
-  if(!gk&&!def&&!mid&&!/^(ST|CF|LW|RW|FW|FWD|SS)$/.test(role))continue;
-  const c=a.counters,core=gk?['Saves']:def?['Steals']:mid?['Assists','Steals']:['Goals','Assists'];
-  if(!core.every(k=>Number.isFinite(c[k])))continue;
-  const rate=k=>Number.isFinite(c[k])?c[k]*300/(a.metricSeconds?.[k]||a.seconds):0;
-  const cap=(v,max)=>Math.min(max,v);
-  let contribution=0;
-  if(gk)contribution=cap(rate('Saves')*.5,3)+cap(rate('Steals')*.18,1)+cap(rate('CompletedTransfers')*.06,.7);
-  else if(def)contribution=cap(rate('Steals')*.55,2.5)+cap(rate('Interceptions')*.35,1.3)+cap(rate('ProgressivePasses')*.16,.8)+cap(rate('Goals')*.35+rate('Assists')*.4,.8);
-  else if(mid)contribution=cap(rate('Assists')*.8,2)+cap(rate('ProgressivePasses')*.2,1)+cap(rate('CompletedTransfers')*.08,.8)+cap(rate('Steals')*.25+rate('Interceptions')*.22,1)+cap(rate('Goals')*.4,.8);
-  else contribution=cap(rate('Goals')*.95,3)+cap(rate('Assists')*.6,1.5)+cap(rate('ProgressivePasses')*.12,.7)+cap(rate('Steals')*.15,.5);
-  const rating=Math.max(0,Math.min(10,6+contribution-cap(rate('Turnovers')*.09,1.5)));
-  weighted+=rating*a.seconds;time+=a.seconds;
- }
- return time?weighted/time:null;
+/* Replay Rating v2: fixed provisional per-5-minute role references, not cohort
+ * percentiles. Compare across loaded selections without changing the benchmark.
+ * Each metric is pooled across matches in its role bucket, shrunk toward a
+ * reference using 10 minutes of prior exposure, then mapped to bounded utility.
+ * Missing data stays neutral and reduces evidence; no double reward for
+ * nested passing counts, steals/interceptions, Points, or ability usage. */
+const replayRatingModel=Object.freeze({
+ ST:[['Goals',.9,.42],['Assists',.45,.23],['PassQuality',3.5,.20],['Steals',.6,.15]],
+ MID:[['Goals',.35,.12],['Assists',.7,.25],['PassQuality',7,.38],['Steals',1.25,.25]],
+ DEF:[['Goals',.15,.07],['Assists',.3,.13],['PassQuality',5,.30],['Steals',1.8,.50]],
+ GK:[['Saves',2.0,.65],['PassQuality',3,.25],['Steals',.45,.10]],
+ GENERAL:[['Goals',.45,.25],['Assists',.5,.25],['PassQuality',5,.25],['Steals',1.0,.25]]
+});
+function replayRatingRole(a){
+ const role=String(a.role||'').toUpperCase();
+ if(a.roleSeconds!=null&&a.roleSeconds<a.seconds*.65)return 'GENERAL';
+ if(role==='GK')return 'GK';
+ if(/^(CB|LB|RB|LWB|RWB|DF|DEF|SW|LCB|RCB)$/.test(role))return 'DEF';
+ if(/^(CM|CDM|CAM|LM|RM|MF|MID|DM|AM|LCM|RCM)$/.test(role))return 'MID';
+ if(/^(ST|CF|LW|RW|FW|FWD|SS|LS|RS)$/.test(role))return 'ST';
+ return 'GENERAL';
 }
+function replayRatingMetric(a,key){
+ const c=a.counters||{},observed=k=>Number.isFinite(c[k])&&c[k]>=0;
+ const seconds=k=>Math.min(a.seconds,Math.max(0,a.metricSeconds?.[k]??a.seconds));
+ if(key==='PassQuality'){
+  if(!observed('CompletedTransfers'))return null;
+  const duration=seconds('CompletedTransfers');if(!duration)return null;
+  // Progressive transfers are a subset of completed transfers, not an
+  // independent full credit. They receive at most a 50% additional premium.
+  const progressive=observed('ProgressivePasses')?Math.min(c.CompletedTransfers,c.ProgressivePasses):0;
+  return {count:c.CompletedTransfers+.5*progressive,seconds:duration,reliability:.75};
+ }
+ if(!observed(key))return null;
+ const duration=seconds(key);return duration?{count:c[key],seconds:duration,reliability:1}:null;
+}
+function replayRatingDetails(group){
+ const rows=[...(group?.rows.values()||[])],totalSeconds=rows.reduce((s,a)=>s+(Number.isFinite(a.seconds)?Math.max(0,a.seconds):0),0),buckets=new Map();
+ for(const a of rows){
+  if(!(a.seconds>0))continue;
+  const role=replayRatingRole(a);
+  if(!buckets.has(role))buckets.set(role,{role,seconds:0,metrics:new Map()});
+  const bucket=buckets.get(role);bucket.seconds+=a.seconds;
+  for(const [key] of replayRatingModel[role]){
+   const sample=replayRatingMetric(a,key);if(!sample)continue;
+   const x=bucket.metrics.get(key)||{count:0,seconds:0,effective:0};
+   x.count+=sample.count;x.seconds+=sample.seconds;x.effective+=sample.seconds*sample.reliability;bucket.metrics.set(key,x);
+  }
+ }
+ let weightedUtility=0,ratedSeconds=0,evidenceSeconds=0;const roles=[];
+ for(const bucket of buckets.values()){
+  let utility=0,coverage=0;const metrics=[];
+  for(const [key,target,weight] of replayRatingModel[bucket.role]){
+   const x=bucket.metrics.get(key);
+   if(!x||!x.seconds){metrics.push({key,target,weight,rate:null,adjusted:null,utility:0,coverage:0});continue}
+   const reliability=x.effective/x.seconds,rate=x.count*300/x.seconds;
+   // Gamma-Poisson-style prior mean with 600 seconds of reference exposure.
+   const adjusted=(x.count*reliability+target*2)/(x.effective/300+2);
+   const covered=Math.min(1,x.seconds/bucket.seconds);
+   const u=Math.tanh(Math.log((adjusted+.15)/(target+.15))/Math.log(2));
+   utility+=weight*covered*reliability*u;
+   coverage+=weight*covered*reliability;
+   metrics.push({key,target,weight,rate,adjusted,utility:u,coverage:covered*reliability});
+  }
+  const roleReliability=bucket.role==='GENERAL'?.75:1;
+  const evidence=coverage*roleReliability;
+  const eligible=bucket.seconds>=60&&coverage>=.5;
+  roles.push({role:bucket.role,seconds:bucket.seconds,evidence,eligible,metrics});
+  if(!eligible)continue;
+  ratedSeconds+=bucket.seconds;evidenceSeconds+=evidence*bucket.seconds;weightedUtility+=utility*roleReliability*bucket.seconds;
+ }
+ const eligible=ratedSeconds>=120&&ratedSeconds>=totalSeconds*.5;
+ const u=ratedSeconds?weightedUtility/ratedSeconds:0;
+ // At the reference rates, rating=6. Values below/above the reference
+ // can approach 0/10 but cannot grow without bound.
+ const rating=eligible?Math.max(0,Math.min(10,6+(u>=0?4:6)*u)):null;
+ return {rating,totalSeconds,ratedSeconds,evidence:totalSeconds?evidenceSeconds/totalSeconds:0,roles};
+}
+function replayGroupRating(group){return replayRatingDetails(group).rating}
 
 /* Ranking uses the same observed data and identity grouping as Overall Stats.
  * Missing counter coverage is not a zero and cannot receive a rank. */
@@ -438,13 +496,13 @@ function replayLeaderboardRows(groups,mode='total',sort='Goals',minMatches=1,sea
   metrics.matches=n;metrics.seconds=mode==='average'?stats.seconds/n:stats.seconds;
   metrics.distance=mode==='average'?stats.distance/n:mode==='rate'?stats.seconds?stats.distance/stats.seconds*300:null:stats.distance;
   metrics.held=mode==='average'?stats.held/n:mode==='rate'?stats.seconds?stats.held/stats.seconds*300:null:stats.held;
-  metrics.rating=replayGroupRating(g);
+  const ratingDetails=replayRatingDetails(g);metrics.rating=ratingDetails.rating;
   metrics.possession=stats.seconds>0?100*stats.held/stats.seconds:null;
   metrics.speed=stats.moveSeconds>0?stats.distance/stats.moveSeconds:null;
   for(const k of replayLeaderboardCounters){
    const c=stats.stats[k];metrics[k]=c?(mode==='average'?c.total/c.observed:mode==='rate'?c.seconds>0?c.total/c.seconds*300:null:c.total):null;coverage[k]=c?.observed||0;
   }
-  rows.push({key:g.key,label:g.label,metrics,coverage,matches:n});
+  rows.push({key:g.key,label:g.label,metrics,coverage,matches:n,ratingDetails});
  }
  const valid=v=>Number.isFinite(v);
  rows.sort((a,b)=>{
