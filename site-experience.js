@@ -10,7 +10,6 @@
     { group:'Wiki', icon:'📚', title:'BL:R Wiki', detail:'Game knowledge, abilities, progression and mechanics', url:'/' },
     { group:'Wiki', icon:'👥', title:'Style directory', detail:'Search styles, kits and mastery', url:'/styles/' },
     { group:'Wiki', icon:'✦', title:'Flows', detail:'Browse flow profiles', url:'/flows/' },
-    { group:'Wiki', icon:'📏', title:'Field Lab', detail:'Measure field distances and visualize ability ranges', url:'/field/' },
     { group:'Wiki', icon:'📅', title:'Patch history', detail:'Documented game changes', url:'/updates/' },
     { group:'Wiki', icon:'🎯', title:'Mastery and counterplay', detail:'Practice, advanced usage and defensive guides', url:'/mastery/' },
     { group:'Play', icon:'⚽', title:'8v8 matches', detail:'Browse public 8v8 servers', url:'/servers/?mode=8v8' },
@@ -424,15 +423,14 @@
     const links=document.querySelector('.n29-nav .n29-nav-links');
     if(links){
       const before=links.querySelector('a[href="/tech/"]')||links.querySelector('.n29-nav-support');
-      add(links,'/field/','Field Lab',links.querySelector('a[href="/replays/"]')||before);
       add(links,'/replays/','Replays',before);
     }
     for(const menu of document.querySelectorAll('.kb-sidebar nav,.kb-mobile-nav nav')){
       const mechanics=menu.querySelector('a[href="/mechanics/"]');
-      add(menu,'/field/','Field Lab',mechanics?.nextElementSibling);
       add(menu,'/replays/','Replay Studio',menu.querySelector('a[href="/tech/#support"]'));
     }
   }
+  document.querySelectorAll('a[href="/field/"],a[href="/simulator/"],a[href="/field"],a[href="/simulator"]').forEach(a=>a.remove());
   initToolNav();
   document.querySelectorAll('.site-command-inline kbd').forEach(kbd=>{ kbd.textContent=navigator.platform?.includes('Mac')?'⌘ K':'Ctrl K'; });
   try { if(page!=='replays')initRobloxAccountNav(); } catch(error) { console.warn('Roblox account menu unavailable',error); }
