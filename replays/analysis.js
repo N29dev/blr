@@ -90,7 +90,8 @@ function analyzeReplay(frames,geometry,options={}){
   for(const [k,v] of Object.entries(counters))actor.counters[k]=Math.max(actor.counters[k]??0,v);
  }
  for(const a of actors.values()){if(!a.styles.size&&identity.get(a.id)?.style)a.styles.add(identity.get(a.id).style);if(!a.flows.size&&identity.get(a.id)?.flow)a.flows.add(identity.get(a.id).flow);a.average=a.seconds?[a.x/a.seconds,a.z/a.seconds]:null;a.team=a.teamSeconds.Home&&a.teamSeconds.Away?'Mixed':a.teamSeconds.Home?'Home':'Away'}
- return {actors,teams,covered,gapSeconds,celebrationSeconds,goalFallbackCount:goalWindows.fallbackCount||0,ballHeat,ballSeconds,nx,nz,start,end,actorLimit};
+ const tactical=replayTacticalEvents(frames,geometry,{...options,start,end,goalWindows,actors});
+ return {tactical,actors,teams,covered,gapSeconds,celebrationSeconds,goalFallbackCount:goalWindows.fallbackCount||0,ballHeat,ballSeconds,nx,nz,start,end,actorLimit};
 }
 
 /* Offline import repair: merge only non-overlapping sessions with the same recorded username.
@@ -223,7 +224,7 @@ function replayOverallAggregate(group,mode='all',weight='time'){
   const bins=mode==='held'?a.heldHeat:mode==='without'?a.withoutHeat:a.heat;
   const duration=bins.reduce((sum,n)=>sum+n,0);
   if(duration>0){out.heatMatches++;const scale=weight==='match'?1/duration:1;for(let i=0;i<heat.length;i++)heat[i]+=bins[i]*scale}
-  for(const [k,v] of Object.entries(a.counters)){if(!Number.isFinite(v))continue;const c=stats[k]??(stats[k]={total:0,observed:0});c.total+=v;c.observed++}
+  for(const [k,v] of Object.entries(a.counters)){if(!Number.isFinite(v))continue;const c=stats[k]??(stats[k]={total:0,observed:0,seconds:0});c.total+=v;c.observed++;c.seconds+=a.metricSeconds?.[k]??a.seconds}
  }
  return out;
 }
@@ -244,7 +245,8 @@ const replayMomentTypes=Object.freeze({
  shot:{label:'Shot state',category:'attempt',source:'state'},
  dribble:{label:'Dribble state',category:'attempt',source:'state'},
  bicycle:{label:'Bicycle state',category:'attempt',source:'state'},
- stunned:{label:'Stunned',category:'other',source:'state'}
+ stunned:{label:'Stunned',category:'other',source:'state'},
+ completed_transfer:{label:'Completed pass candidate',category:'passing',source:'inferred'},reception:{label:'Teammate reception',category:'passing',source:'inferred'},interception:{label:'Interception candidate',category:'defense',source:'inferred'},recovery:{label:'Loose-ball recovery',category:'defense',source:'inferred'},acquisition:{label:'Ball acquisition',category:'other',source:'inferred'},pre_assist:{label:'Secondary assist candidate',category:'attack',source:'inferred'},aerial_win:{label:'Aerial win candidate',category:'defense',source:'inferred'},ability_use:{label:'Estimated ability use',category:'other',source:'inferred'}
 });
 function replayPlayerMoments(frames,options={}){
  const byPlayer=new Map(),last=new Map(),explicit=new Set(),baseline=Object.create(null),fallback=[];
@@ -267,7 +269,7 @@ function replayPlayerMoments(frames,options={}){
   for(const e of f.events.slice(0,64)){
    if(!e||!Object.hasOwn(replayMomentTypes,e.type)||e.playerId==null||!Number.isFinite(e.t)||Math.abs(e.t-f.t)>.1)continue;
    const spec=replayMomentTypes[e.type],id=String(e.playerId);
-   if(e.source!==spec.source||roster[id]?.kind==='npc'||(f.players||[]).some(p=>String(p.id)===id&&p.kind==='npc'))continue;
+   if(spec.source==='inferred'||e.source!==spec.source||roster[id]?.kind==='npc'||(f.players||[]).some(p=>String(p.id)===id&&p.kind==='npc'))continue;
    const delta=e.source==='counter'?e.delta:1;
    if(!Number.isSafeInteger(delta)||delta<1)continue;
    const key=id+'|'+e.type,signature=e.t+'|'+delta;
@@ -298,21 +300,149 @@ function replayOverallEligibility(recording,geometry){
 }
 
 
+
+/* Inferred football analytics. Ownership observations are not explicit kick inputs.
+ * Only continuous, known ball histories can yield attributed transfers. */
+const replayTacticalLabels={
+ Receptions:'Teammate receptions',Acquisitions:'Ball acquisitions',CompletedTransfers:'Completed pass candidates',ForwardPasses:'Forward passes',BackwardPasses:'Backward passes',LateralPasses:'Lateral passes',ProgressivePasses:'Progressive passes',Recoveries:'Loose-ball recoveries',Interceptions:'Interception candidates',Turnovers:'Opponent takeovers',PreAssists:'Secondary assist candidates',AbilityUses:'Estimated ability uses',AerialWins:'Aerial win candidates',AerialContests:'Aerial contest candidates'
+};
+function replayTacticalEvents(frames,geometry,options={}){
+ const actors=options.actors||new Map(),roster=options.roster||{},start=options.start??-Infinity,end=options.end??Infinity,windows=options.goalWindows||replayGoalWindows(frames),bounds=geometry.bounds,ground=geometry.characterRestYApprox??geometry.illustrativeGroundY??7;
+ const flip=geometry.penaltyAreas?.find(p=>p.x>(bounds.minX+bounds.maxX)/2)?.name||'Home';
+ const width=bounds.maxX-bounds.minX,events=[],byPlayer=new Map(),counts=new Map(),coverage=new Map(),roles=new Map(),ability=new Map(),abilityCoverage=new Map(),slots=new Map(),roleState=new Map(),recentPasses=[];
+ const coords=cf=>Array.isArray(cf)&&cf.slice(0,3).length===3&&cf.slice(0,3).every(Number.isFinite)&&cf[0]>=bounds.minX&&cf[0]<=bounds.maxX&&cf[2]>=bounds.minZ&&cf[2]<=bounds.maxZ;
+ const human=p=>p&&!replayNpc(p,roster)&&(p.team==='Home'||p.team==='Away')&&coords(p.cf)&&Math.abs(p.cf[1]-ground)<80;
+ const id=p=>String(p.id);
+ const bump=(who,key,n=1)=>{if(!actors.has(who))return;let c=counts.get(who);if(!c){c=Object.create(null);counts.set(who,c)}c[key]=(c[key]||0)+n};
+ const add=(who,type,t,extra={})=>{if(!actors.has(who)||t<start||t>end||events.length>=50000)return;const e={id:who,type,t,source:'inferred',delta:1,...extra};events.push(e);if(!byPlayer.has(who))byPlayer.set(who,[]);byPlayer.get(who).push(e)};
+ let last=null,flight=null,prevTime=null,windowIndex=0,aerial=null,prevGoal=null,segment=0,lastAssistCredits=[];
+ const reset=()=>{last=null;flight=null;aerial=null;recentPasses.length=0;slots.clear();segment++};
+ const pos=cf=>[cf[0],cf[2]];
+ for(const f of frames){
+  if(!Number.isFinite(f.t)||f.t>end)break;
+  const dt=prevTime===null?0:f.t-prevTime;prevTime=f.t;
+  while(windowIndex<windows.length&&windows[windowIndex][1]<=f.t)windowIndex++;
+  const paused=windowIndex<windows.length&&windows[windowIndex][0]<=f.t;
+  const players=(f.players||[]).filter(human),present=new Map(players.map(p=>[id(p),p]));
+  // Roles are recorded by the scoreboard, not inferred from heatmap position.
+  if(Array.isArray(f.playerScoreboard))for(const r of f.playerScoreboard){if(r&&typeof r.position==='string'&&r.id!=null)roleState.set(String(r.id),{position:r.position,team:r.team,t:f.t})}
+  const score=[f.scoreboard?.home,f.scoreboard?.away].map(v=>v==null||v===''?NaN:Number(v));
+  const goal=score.every(Number.isFinite)&&prevGoal&&score.every((v,i)=>v>=prevGoal[i])&&score.some((v,i)=>v>prevGoal[i]);
+  if(score.every(Number.isFinite))prevGoal=score;
+  // Match a credited assist to the most recent same-team pass into the assister before a goal.
+  if(Array.isArray(f.events))for(const e of f.events){
+   if(e?.source==='counter'&&e.type==='assist'&&Number.isFinite(e.t)&&Math.abs(e.t-f.t)<=.1&&e.delta===1){
+    const who=String(e.playerId),p=recentPasses.findLast(v=>v.to===who&&e.t-v.t>=0&&e.t-v.t<=10);
+    if(p&&!p.preAssist&&p.from!==who){p.preAssist=true;if(e.t>=start){bump(p.from,'PreAssists');add(p.from,'pre_assist',e.t,{other:who,segment})}}
+   }
+  }
+  if(paused||dt>.25||dt<0||f.localStats?.InCutscene===true){reset();continue}
+  const inRange=f.t>=start;
+  const known=f.ball?.state==='free'||f.ball?.state==='held';
+  const holders=players.filter(p=>p.hasBall===true);
+  const owner=f.ball?.state==='held'?(present.get(String(f.ball.owner))||(f.ball.owner==null&&holders.length===1?holders[0]:null)):null;
+  const validBall=known&&coords(f.ball?.cf)&&(f.ball.state==='free'||owner);
+  if(!validBall){last=null;flight=null;aerial=null;recentPasses.length=0}
+  else {
+   if(inRange&&dt>0)for(const p of players){const who=id(p);coverage.set(who,(coverage.get(who)||0)+dt);const role=roleState.get(who);if(role&&role.team===p.team){let rs=roles.get(who);if(!rs){rs=new Map();roles.set(who,rs)}rs.set(role.position,(rs.get(role.position)||0)+dt)}}
+   if(!owner&&last&&!flight){flight={from:last,t:f.t,point:last.point};}
+   if(f.ball.state==='free'&&f.ball.cf[1]>ground+5){
+    const contenders=players.filter(p=>Math.hypot(p.cf[0]-f.ball.cf[0],p.cf[2]-f.ball.cf[2])<=12&&Math.abs(p.cf[1]-f.ball.cf[1])<=12);
+    if(contenders.some(p=>p.team==='Home')&&contenders.some(p=>p.team==='Away'))aerial={t:f.t,ids:contenders.map(id)};
+   }
+   if(owner){
+    const who=id(owner),current={id:who,team:owner.team,point:pos(f.ball.cf),t:f.t,session:owner.replaySessionId};
+    const prior=flight?.from||last,freeDuration=flight?f.t-flight.t:0;
+    if(prior&&prior.id!==who&&inRange){
+     bump(who,'Acquisitions');
+     if(prior.team===owner.team&&freeDuration<=8){
+      const delta=(current.point[0]-prior.point[0])*(owner.team===flip?-1:1),threshold=width*.025,direction=delta>threshold?'forward':delta<-threshold?'backward':'lateral';
+      const pass={from:prior.id,to:who,team:owner.team,t:f.t,release:flight?.t??prior.t,fromPoint:prior.point,toPoint:current.point,direction,progressive:delta>=width*.15};
+      bump(who,'Receptions');bump(prior.id,'CompletedTransfers');bump(prior.id,direction==='forward'?'ForwardPasses':direction==='backward'?'BackwardPasses':'LateralPasses');if(pass.progressive)bump(prior.id,'ProgressivePasses');
+      add(prior.id,'completed_transfer',f.t,{...pass,other:who});add(who,'reception',f.t,{other:prior.id});recentPasses.push(pass);if(recentPasses.length>20)recentPasses.shift();
+     }else if(prior.team!==owner.team){
+      bump(prior.id,'Turnovers');recentPasses.length=0;
+      if(flight&&freeDuration<=4){bump(who,'Interceptions');add(who,'interception',f.t,{other:prior.id})}
+      else if(flight){bump(who,'Recoveries');add(who,'recovery',f.t,{other:prior.id})}
+      else add(who,'acquisition',f.t,{other:prior.id});
+     }else{bump(who,'Recoveries');add(who,'recovery',f.t)}
+    }else if(!prior&&flight&&inRange){bump(who,'Acquisitions');bump(who,'Recoveries');add(who,'recovery',f.t)}
+    if(aerial&&f.t-aerial.t<=.6&&aerial.ids.includes(who)&&inRange){for(const p of aerial.ids)bump(p,'AerialContests');bump(who,'AerialWins');add(who,'aerial_win',f.t)}
+    aerial=null;last=current;flight=null;
+   }else if(!flight&&!last){flight={from:null,t:f.t,point:pos(f.ball.cf)}}
+   if(flight&&f.t-flight.t>12){flight={from:null,t:f.t,point:pos(f.ball.cf)};last=null;recentPasses.length=0}
+  }
+  // Cooldown-start estimates: known ready baseline -> future expiry, single-slot update.
+  for(const p of players){
+   const who=id(p);if(Array.isArray(p.abilitySlots))for(const s of p.abilitySlots){
+    const slot=Number(s?.slot),until=s?.cdUntil;
+    if([1,2,3].includes(slot)&&Number.isFinite(until))slots.set(who+'|'+slot,{until,name:s.name});
+   }
+   if(inRange&&[1,2,3].some(slot=>slots.has(who+'|'+slot)))abilityCoverage.set(who,(abilityCoverage.get(who)||0)+Math.max(0,dt));
+  }
+  if(Array.isArray(f.events))for(const e of f.events){
+   if(e?.type!=='ability_slot'||e.source!=='replicated'||!Number.isFinite(e.t)||Math.abs(e.t-f.t)>.1||![1,2,3].includes(e.slot)||!Number.isFinite(e.cdUntil))continue;
+   const who=String(e.playerId),key=who+'|'+e.slot,old=slots.get(key),name=typeof e.name==='string'&&e.name!=='?'?e.name:null;
+   if(inRange&&present.has(who)&&e.cooldownChanged&&e.batchSize===1&&!e.nameChanged&&old&&old.until<=e.t+.15&&e.cdUntil>e.t+.5&&name&&old.name===name){
+    bump(who,'AbilityUses');if(!ability.has(who))ability.set(who,new Map());const m=ability.get(who);m.set(name,(m.get(name)||0)+1);add(who,'ability_use',e.t,{abilityName:name});
+   }
+   slots.set(key,{until:e.cdUntil,name});
+  }
+ }
+ for(const [who,a] of actors){
+  const c=counts.get(who)||{},seconds=Math.min(a.seconds,coverage.get(who)||0),abilitySeconds=Math.min(a.seconds,abilityCoverage.get(who)||0);
+  a.metricSeconds=Object.create(null);
+  for(const k of Object.keys(replayTacticalLabels)){
+   const sample=k==='AbilityUses'?abilitySeconds:seconds;
+   // No zero for sparse assist/aerial signals without any positive evidence.
+   if(sample<=0||(['PreAssists','AerialWins','AerialContests','AbilityUses'].includes(k)&&c[k]==null))continue;
+   a.counters[k]=c[k]||0;a.metricSeconds[k]=sample;
+  }
+  a.role=[...(roles.get(who)||[])].sort((x,y)=>y[1]-x[1])[0]?.[0]||null;
+  a.abilityCounts=ability.get(who)||new Map();
+ }
+ return {events,byPlayer};
+}
+/* Experimental role-aware contribution rating, not a calibrated skill rating.
+ * Confirmed counters plus a small capped inferred contribution; no reward for spam. */
+function replayGroupRating(group){
+ const rows=[...group.rows.values()];let weighted=0,time=0;
+ for(const a of rows){
+  if(a.seconds<60||!a.role)continue;
+  const role=a.role.toUpperCase(),gk=role==='GK',def=/^(CB|LB|RB|LWB|RWB|DF|DEF|SW)$/.test(role),mid=/^(CM|CDM|CAM|LM|RM|MF|MID|DM|AM)$/.test(role);
+  if(!gk&&!def&&!mid&&!/^(ST|CF|LW|RW|FW|FWD|SS)$/.test(role))continue;
+  const c=a.counters,core=gk?['Saves']:def?['Steals']:mid?['Assists','Steals']:['Goals','Assists'];
+  if(!core.every(k=>Number.isFinite(c[k])))continue;
+  const rate=k=>Number.isFinite(c[k])?c[k]*300/(a.metricSeconds?.[k]||a.seconds):0;
+  const cap=(v,max)=>Math.min(max,v);
+  let contribution=0;
+  if(gk)contribution=cap(rate('Saves')*.5,3)+cap(rate('Steals')*.18,1)+cap(rate('CompletedTransfers')*.06,.7);
+  else if(def)contribution=cap(rate('Steals')*.55,2.5)+cap(rate('Interceptions')*.35,1.3)+cap(rate('ProgressivePasses')*.16,.8)+cap(rate('Goals')*.35+rate('Assists')*.4,.8);
+  else if(mid)contribution=cap(rate('Assists')*.8,2)+cap(rate('ProgressivePasses')*.2,1)+cap(rate('CompletedTransfers')*.08,.8)+cap(rate('Steals')*.25+rate('Interceptions')*.22,1)+cap(rate('Goals')*.4,.8);
+  else contribution=cap(rate('Goals')*.95,3)+cap(rate('Assists')*.6,1.5)+cap(rate('ProgressivePasses')*.12,.7)+cap(rate('Steals')*.15,.5);
+  const rating=Math.max(0,Math.min(10,6+contribution-cap(rate('Turnovers')*.09,1.5)));
+  weighted+=rating*a.seconds;time+=a.seconds;
+ }
+ return time?weighted/time:null;
+}
+
 /* Ranking uses the same observed data and identity grouping as Overall Stats.
  * Missing counter coverage is not a zero and cannot receive a rank. */
-const replayLeaderboardCounters=['Goals','Assists','Saves','Steals','AnkleBreakers','FilteredPasses','Points'];
-function replayLeaderboardRows(groups,mode='total',sort='Goals',minMatches=1,search=''){
+const replayLeaderboardCounters=['Goals','Assists','Saves','Steals','AnkleBreakers','FilteredPasses','Points',...Object.keys(replayTacticalLabels)];
+function replayLeaderboardRows(groups,mode='total',sort='Goals',minMatches=1,search='',minSeconds=0){
  const rows=[],query=search.trim().toLowerCase();
  for(const g of groups.values()){
   if(g.rows.size<minMatches||query&&!g.label.toLowerCase().includes(query))continue;
   const stats=replayOverallAggregate(g),n=stats.matches,metrics=Object.create(null),coverage=Object.create(null);
+  if(stats.seconds<minSeconds)continue;
   metrics.matches=n;metrics.seconds=mode==='average'?stats.seconds/n:stats.seconds;
-  metrics.distance=mode==='average'?stats.distance/n:stats.distance;
-  metrics.held=mode==='average'?stats.held/n:stats.held;
+  metrics.distance=mode==='average'?stats.distance/n:mode==='rate'?stats.seconds?stats.distance/stats.seconds*300:null:stats.distance;
+  metrics.held=mode==='average'?stats.held/n:mode==='rate'?stats.seconds?stats.held/stats.seconds*300:null:stats.held;
+  metrics.rating=replayGroupRating(g);
   metrics.possession=stats.seconds>0?100*stats.held/stats.seconds:null;
   metrics.speed=stats.moveSeconds>0?stats.distance/stats.moveSeconds:null;
   for(const k of replayLeaderboardCounters){
-   const c=stats.stats[k];metrics[k]=c?(mode==='average'?c.total/c.observed:c.total):null;coverage[k]=c?.observed||0;
+   const c=stats.stats[k];metrics[k]=c?(mode==='average'?c.total/c.observed:mode==='rate'?c.seconds>0?c.total/c.seconds*300:null:c.total):null;coverage[k]=c?.observed||0;
   }
   rows.push({key:g.key,label:g.label,metrics,coverage,matches:n});
  }

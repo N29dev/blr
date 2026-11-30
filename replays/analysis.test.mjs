@@ -170,3 +170,20 @@ test('scoreboard counter resets, reconnects and selected time ranges preserve ob
  const single=context.replayBoardCounterDeltas([row(0,200,'b')],0,1);
  assert.equal(single.has('2'),false);
 });
+
+test('ownership transfers count teammate receptions, not repeated same-player M1',()=>{
+ const geom={bounds:{minX:0,maxX:100,minZ:0,maxZ:75},characterRestYApprox:0};
+ const p=(id,team,x)=>({id,team,cf:[x,0,25]});
+ const players=[p(1,'Away',10),p(2,'Away',40),p(3,'Home',55)];
+ const row=(t,owner,x)=>({t,players,ball:{state:owner==null?'free':'held',owner,cf:[x,0,25]}});
+ const rows=[row(0,1,10),row(.1,null,15),row(.2,1,20),row(.3,null,25),row(.4,2,40),row(.5,null,45),row(.6,3,55),row(.7,3,55)];
+ const m=analyze(rows,geom),a=m.actors.get('1'),b=m.actors.get('2'),c=m.actors.get('3');
+ assert.equal(a.counters.CompletedTransfers,1);assert.equal(a.counters.Acquisitions,0);assert.equal(a.counters.ForwardPasses,1);
+ assert.equal(b.counters.Receptions,1);assert.equal(c.counters.Interceptions,1);assert.equal(b.counters.Turnovers,1);
+});
+test('per-five-minute ranks use observed metric time, with a minimum time filter',()=>{
+ const actor={seconds:600,held:60,distance:1200,moveSeconds:600,excluded:0,maxSpeed:10,styles:new Set(),counters:{Goals:4,Receptions:8},metricSeconds:{Receptions:300},heat:new Float64Array(972),heldHeat:new Float64Array(972),withoutHeat:new Float64Array(972)};
+ const groups=new Map([['a',{key:'a',label:'A',rows:new Map([[0,actor]])}]]);
+ const r=context.replayLeaderboardRows(groups,'rate','Goals')[0];close(r.metrics.Goals,2);close(r.metrics.Receptions,8);close(r.metrics.distance,600);
+ assert.equal(context.replayLeaderboardRows(groups,'rate','Goals',1,'',601).length,0);
+});
