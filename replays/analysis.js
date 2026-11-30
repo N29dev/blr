@@ -82,6 +82,13 @@ function analyzeReplay(frames,geometry,options={}){
    const key=remoteCounters[e.type];a.counters[key]=(a.counters[key]??0)+e.delta;
   }
  }
+ // Scoreboard snapshots record remote Points as well as common match counters.
+ // Keep sources separate: a scoreboard increase and a sparse credit may describe the same action.
+ const board=replayBoardCounterDeltas(frames,start,end,options.roster||{});
+ for(const [id,counters] of board){
+  const actor=actors.get(id);if(!actor)continue;
+  for(const [k,v] of Object.entries(counters))actor.counters[k]=Math.max(actor.counters[k]??0,v);
+ }
  for(const a of actors.values()){if(!a.styles.size&&identity.get(a.id)?.style)a.styles.add(identity.get(a.id).style);if(!a.flows.size&&identity.get(a.id)?.flow)a.flows.add(identity.get(a.id).flow);a.average=a.seconds?[a.x/a.seconds,a.z/a.seconds]:null;a.team=a.teamSeconds.Home&&a.teamSeconds.Away?'Mixed':a.teamSeconds.Home?'Home':'Away'}
  return {actors,teams,covered,gapSeconds,celebrationSeconds,goalFallbackCount:goalWindows.fallbackCount||0,ballHeat,ballSeconds,nx,nz,start,end,actorLimit};
 }
@@ -322,4 +329,34 @@ function replayLeaderboardRows(groups,mode='total',sort='Goals',minMatches=1,sea
   row.rank=rank;last=v;
  }
  return rows;
+}
+
+
+/* Sparse scoreboard changes: accumulate increases within a session and range,
+ * never treat a nonzero first observation or a reset as newly earned points. */
+function replayBoardCounterDeltas(frames,start,end,roster={}){
+ const totals=new Map(),baselines=new Map(),keys=['Points','Goals','Assists','Saves','Steals'];
+ for(const f of frames){
+  if(f.t>end)break;
+  if(!Number.isFinite(f.t)||!Array.isArray(f.playerScoreboard)||f.playerScoreboard.length>64)continue;
+  const seen=new Set();
+  for(const row of f.playerScoreboard){
+   if(!row||row.id==null||!['Home','Away'].includes(row.team))continue;
+   const id=String(row.id),session=JSON.stringify([id,String(row.replaySessionId??id)]);
+   if(seen.has(id)||roster[id]?.kind==='npc')continue;seen.add(id);
+   if(!baselines.has(session))baselines.set(session,Object.create(null));
+   const prev=baselines.get(session);
+   for(const k of keys){
+    const v=row[k];if(!Number.isSafeInteger(v)||v<0||v>=1e12)continue;
+    const old=prev[k];prev[k]=v;
+    if(f.t<start)continue;
+    // A recorded zero is evidence; an initial positive value alone is not a delta.
+    if(old==null&&v!==0)continue;
+    if(!totals.has(id))totals.set(id,Object.create(null));
+    const total=totals.get(id);
+    total[k]=(total[k]??0)+(old!=null&&v>=old?v-old:0);
+   }
+  }
+ }
+ return totals;
 }

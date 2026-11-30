@@ -148,3 +148,25 @@ test('loaded match leaderboard ranks totals and averages without ranking missing
  assert.equal(context.replayLeaderboardRows(groups,'total','Goals',2,'ALP')[0].key,'a');
  assert.equal(context.replayLeaderboardRows(groups,'total','distance')[0].metrics.distance,100);
 });
+
+test('remote scoreboard points and zero counters are available without double counting sparse credits',()=>{
+ const rows=[
+ {...f(0,10,{state:'free'},{Points:0}),playerScoreboard:[{id:1,team:'Home',Points:0},{id:2,team:'Away',Points:0,Goals:0,Saves:0}]},
+ {...f(.1,11,{state:'free'},{Points:30}),playerScoreboard:[{id:1,team:'Home',Points:30},{id:2,team:'Away',Points:150,Goals:1,Saves:0}],events:[{source:'counter',type:'goal_credit',playerId:2,t:.1,delta:1}]},
+ {...f(.2,12,{state:'free'},{Points:40}),playerScoreboard:[{id:1,team:'Home',Points:40},{id:2,team:'Away',Points:200,Goals:1,Saves:0}]}
+ ];
+ const m=analyze(rows,geometry,{localId:1});
+ assert.equal(m.actors.get('1').counters.Points,40);
+ assert.equal(m.actors.get('2').counters.Points,200);
+ assert.equal(m.actors.get('2').counters.Goals,1);
+ assert.equal(m.actors.get('2').counters.Saves,0);
+ assert.equal(m.actors.get('2').counters.Steals,undefined);
+});
+test('scoreboard counter resets, reconnects and selected time ranges preserve observed deltas',()=>{
+ const row=(t,points,session)=>({t,playerScoreboard:[{id:2,team:'Away',Points:points,replaySessionId:session}]});
+ const rows=[row(0,100,'a'),row(1,120,'a'),row(2,130,'a'),row(3,0,'a'),row(4,50,'a'),row(5,200,'b'),row(6,230,'b')];
+ const m=context.replayBoardCounterDeltas(rows,1.5,6);
+ assert.equal(m.get('2').Points,90);
+ const single=context.replayBoardCounterDeltas([row(0,200,'b')],0,1);
+ assert.equal(single.has('2'),false);
+});
