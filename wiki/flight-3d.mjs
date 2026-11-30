@@ -1,5 +1,5 @@
 import {previewControls,bindPreviewPlayback} from './preview-playback.mjs?v=1';
-import {PHYSICS,shotVelocity,advanceBall,flight3D,POST_LANDING_SECONDS,kaiserImpactFlight} from './physics-model.mjs?v=5';
+import {PHYSICS,shotVelocity,advanceBall,flight3D,POST_LANDING_SECONDS,kaiserImpactFlight} from './physics-model.mjs?v=6';
 // Independent visual reconstruction. World coordinates x right, y up, z forward.
 // Rendering is a lightweight orthographic 3D projection of numerical world-space points.
 const el=(tag,txt)=>{const n=document.createElement(tag);if(txt!=null)n.textContent=txt;return n;};
@@ -42,7 +42,7 @@ export function withReceiver(flight,options={}){
  const t=caught?.t??flight.t,landing=flight.landing&&flight.landing.t<=t?flight.landing:null;
  return {...flight,points,t,caught,hitbox,landing,landed:!!landing,postLanding:landing?Math.max(0,t-landing.t):0,end:caught?'Receiver picked up ball':flight.end};
 }
-export function guidedFlight(s,{distance=70,bearing=0,receiverSpeed=0,receiverYaw=90,receiverY=RECEIVER_SCENARIO.rootY,bodyYaw=0,sideInput=1,launchY=12,daisy=false,awakened=false,drag=s.drag,tracking=true,releaseDelay=null,possessAt=null,postLanding=POST_LANDING_SECONDS,pickup=true,pickupWidth=4,pickupDepth=4,pickupHeight=6}={}){
+export function guidedFlight(s,{distance=70,bearing=0,receiverSpeed=0,receiverYaw=90,receiverY=RECEIVER_SCENARIO.rootY,bodyYaw=0,sideInput=1,launchY=12,daisy=false,awakened=false,drag=s.drag,tracking=true,releaseDelay=null,possessAt=null,postLanding=POST_LANDING_SECONDS,pickup=true,pickupWidth=4,pickupDepth=4,pickupHeight=6,contactModel}={}){
  const dt=PHYSICS.dt,g=PHYSICS.gravity,ground=PHYSICS.landingY;
  const origin=[0,12,0],start=[0,launchY,0],{target,tv,receiver,hitbox}=receiverScenario({distance,bearing,receiverSpeed,receiverYaw,receiverY,pickup,pickupWidth,pickupDepth,pickupHeight});
  const initial=s.monk&&awakened?3.75:s.initial,guided=s.monk&&awakened?3.75:s.guided,duration=s.monk&&awakened?6:s.duration,tilt=daisy&&s.daisy?.2:s.tilt,side=(s.side||0)*(s.sideInput?sideInput:1),right=[Math.cos(rad(bodyYaw)),0,-Math.sin(rad(bodyYaw))],aimOrigin=s.initialFromBall?start:origin;
@@ -72,7 +72,7 @@ export function guidedFlight(s,{distance=70,bearing=0,receiverSpeed=0,receiverYa
   if(dragging&&len(v)<=10)dragging=false;
   if(dragging&&pos[1]<=18){k-=1/3000;v[0]*=k;v[2]*=k;}
   if(dragging&&pos[1]>8&&pos[1]<27)v[1]+=1.3666666746139526;
-  const a=advanceBall(pos,v,step);
+  const a=advanceBall(pos,v,step,{contact:contactModel});
   // Split at pitch contact so a bounce cannot tunnel through the receiver.
   const split=a.impact?Math.max(0,Math.min(step,a.impact.at)):null,parts=split==null?[[0,pos,step,a.position]]:[[0,pos,split,a.impact.position],[split,a.impact.position,step,a.position]];
   let contact=null;
@@ -90,9 +90,9 @@ export function guidedFlight(s,{distance=70,bearing=0,receiverSpeed=0,receiverYa
  const activeAtEnd=guiding&&t+1e-9>=s.delay;
  return {points,t,end,caught,hitbox,landed:!!landing,landing,postLanding:landing?Math.max(0,t-landing.t):0,guidanceStart,guidanceEnd,stopReason,predicted,reposition,tracking:{enabled:tracking,delay:s.delay,timeout:duration,cleanup:Number.isFinite(cleanup)?cleanup:null,activeAtEnd,lowY:s.lowY,near:s.near,nearVertical:s.nearVertical??null,multiplierStop:s.multiplierStop??null,timeoutReposition:!!s.timeoutReposition}};
 }
-export function straightFlight({power,tilt,elevation=15,yaw=0,mode='minimum',launchY=12,drag=true,horizontalFacing=false,verticalSpin=false,postLanding=POST_LANDING_SECONDS}){
+export function straightFlight({power,tilt,elevation=15,yaw=0,mode='minimum',launchY=12,drag=true,horizontalFacing=false,verticalSpin=false,postLanding=POST_LANDING_SECONDS,contact}){
  const v=shotVelocity(power,tilt,horizontalFacing?0:elevation,mode);let c=-43,active=verticalSpin;
- return flight3D([Math.sin(rad(yaw))*v.vx,v.vy,Math.cos(rad(yaw))*v.vx],{launchY,drag,postLanding,correct:(velocity,t,dt)=>{if(active&&t>=.4){c+=50*dt;velocity[1]-=c*8*dt;if(c>=-37)active=false;}}});
+ return flight3D([Math.sin(rad(yaw))*v.vx,v.vy,Math.cos(rad(yaw))*v.vx],{launchY,drag,postLanding,contact,correct:(velocity,t,dt)=>{if(active&&t>=.4){c+=50*dt;velocity[1]-=c*8*dt;if(c>=-37)active=false;}}});
 }
 function at(points,t){let lo=0,hi=points.length-1;while(lo+1<hi){const m=(lo+hi)>>1;if(points[m].t<=t)lo=m;else hi=m;}const a=points[lo],b=points[hi],u=clamp((t-a.t)/(b.t-a.t||1));return {x:a.x+(b.x-a.x)*u,y:a.y+(b.y-a.y)*u,z:a.z+(b.z-a.z)*u,t,receiver:a.receiver&&b.receiver?lerp(a.receiver,b.receiver,u):a.receiver,speed:a.speed==null?null:a.speed+(b.speed-a.speed)*u,rolling:u>=1?b.rolling:a.rolling};}
 export function createFlightView(root,{cameraAim=false}={}){
