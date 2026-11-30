@@ -133,7 +133,7 @@ function renderObservations(){
 }
 async function readFile(input,limit){const f=input.files?.[0];if(!f)return null;if(f.size>limit)throw Error("File exceeds local size limit");return JSON.parse(await f.text());}
 function init(){
- initLocalAudio();
+ // Local sound-pack importer intentionally disabled; substitute cues remain.
  const toggle=$("replayCueSound");
  const label=toggle.closest("label");if(label){for(const node of label.childNodes)if(node.nodeType===3)node.textContent=" Enable replay audio";}
  toggle.addEventListener("change",async()=>{enabled=false;if(!toggle.checked){stopLocal();cueStatus();return;}await enableAudio();});
