@@ -42,7 +42,7 @@ test('explicit cutscene removes interval',()=>{
 
 test('goal explosion window excludes movement but preserves counter credits',()=>{
  const rows=Array.from({length:81},(_,i)=>({...f(i/10,i<10?10:i<60?90:20,{state:'free'},{Goals:i<10?0:1}),scoreboard:{home:i<10?0:1,away:0}}));
- const m=analyze(rows,geometry,{localId:1}),a=m.actors.get('1');
+ const m=analyze(rows,geometry,{localId:1,goalPause:5}),a=m.actors.get('1');
  assert.ok(m.celebrationSeconds>=5);assert.ok(m.celebrationSeconds<5.5);
  assert.equal(a.counters.Goals,1);assert.ok(a.heat.reduce((x,y)=>x+y,0)<3);
  const raw=analyze(rows,geometry,{goalPause:0});close(raw.celebrationSeconds,0);
@@ -115,4 +115,24 @@ test('ZIP containing multiple match folders imports separate matches with repeat
  assert.equal(matches.length,2);assert.equal(matches[0].name,'batch/match-a');assert.equal(matches[1].name,'batch/match-b');
  assert.equal(matches[0].chunks.length,2);assert.equal(matches[1].m.placeId,2);assert.notEqual(matches[0].fp,matches[1].fp);
  for(const match of matches)assert.equal(context.replayOverallEligibility({meta:match.m,frames:match.chunks},{placeId:3}).eligible,true);
+});
+
+test('post-goal movement resumes on actual countdown, not a fixed delay',()=>{
+ const rows=Array.from({length:151},(_,i)=>({...f(i/10,i<10?10:i<120?80:20,{state:'free'},{Goals:i<10?0:1}),scoreboard:{home:i<10?0:1,away:0,timer:i<10?'4:31':i<120?'4:30':'4:29'}}));
+ const m=analyze(rows,geometry,{localId:1}),a=m.actors.get('1');
+ close(m.celebrationSeconds,11);close(m.covered,4);assert.equal(a.counters.Goals,1);assert.equal(m.goalFallbackCount,0);
+ // The restart teleport and explosion movement do not count.
+ close(a.distance,0);close(a.heat.reduce((x,y)=>x+y,0),4);
+});
+test('short celebrations resume promptly and final goals stay excluded until recording ends',()=>{
+ const row=(t,home,timer)=>({t,scoreboard:{home,away:0,timer}});
+ const windows=context.replayGoalWindows([row(0,0,'2:01'),row(1,1,'2:00'),row(2,1,'2:00'),row(3,1,'1:59'),row(4,2,'1:58'),row(20,2,'1:58')]);
+ assert.equal(JSON.stringify(windows),'[[1,3],[4,20]]');assert.equal(windows.fallbackCount,0);
+});
+test('missing timer uses explicit fallback and countdown zero never resumes without a tick',()=>{
+ const row=(t,home,timer)=>({t,scoreboard:{home,away:0,timer}});
+ const missing=context.replayGoalWindows([row(0,0,null),row(1,1,null),row(20,1,null)]);
+ assert.equal(JSON.stringify(missing),'[[1,6]]');assert.equal(missing.fallbackCount,1);
+ const final=context.replayGoalWindows([row(0,0,'0:01'),row(1,1,'0:00'),row(20,1,'0:00')]);
+ assert.equal(JSON.stringify(final),'[[1,20]]');
 });

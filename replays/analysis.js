@@ -30,7 +30,7 @@ function analyzeReplay(frames,geometry,options={}){
  function get(p){const id=idFor(p);if(!actors.has(id)&&actors.size>=128){actorLimit=true;return null}if(!actors.has(id))actors.set(id,{id,team:p.team,kind:p.kind,seconds:0,held:0,distance:0,moveSeconds:0,excluded:0,maxSpeed:0,x:0,z:0,heat:new Float64Array(nx*nz),heldHeat:new Float64Array(nx*nz),withoutHeat:new Float64Array(nx*nz),teamSeconds:{Home:0,Away:0},counters:Object.create(null),styles:new Set(),flows:new Set()});return actors.get(id)}
  const statKeys=['Goals','Assists','Saves','Steals','AnkleBreakers','FilteredPasses','Points'];
  const baselines=new Map();let covered=0,gapSeconds=0,celebrationSeconds=0,ballSeconds=0,actorLimit=false,goalIndex=0;
- const goalWindows=replayGoalWindows(frames,options.goalPause??5);
+ const goalWindows=replayGoalWindows(frames,options.goalPause??'clock');
  for(let i=0;i<frames.length-1;i++){
   const f=frames[i],next=frames[i+1],raw=next.t-f.t,dt=Math.min(end,next.t)-Math.max(start,f.t);
   if(!(dt>0))continue;
@@ -83,7 +83,7 @@ function analyzeReplay(frames,geometry,options={}){
   }
  }
  for(const a of actors.values()){if(!a.styles.size&&identity.get(a.id)?.style)a.styles.add(identity.get(a.id).style);if(!a.flows.size&&identity.get(a.id)?.flow)a.flows.add(identity.get(a.id).flow);a.average=a.seconds?[a.x/a.seconds,a.z/a.seconds]:null;a.team=a.teamSeconds.Home&&a.teamSeconds.Away?'Mixed':a.teamSeconds.Home?'Home':'Away'}
- return {actors,teams,covered,gapSeconds,celebrationSeconds,ballHeat,ballSeconds,nx,nz,start,end,actorLimit};
+ return {actors,teams,covered,gapSeconds,celebrationSeconds,goalFallbackCount:goalWindows.fallbackCount||0,ballHeat,ballSeconds,nx,nz,start,end,actorLimit};
 }
 
 /* Offline import repair: merge only non-overlapping sessions with the same recorded username.
@@ -142,21 +142,47 @@ function replayPositionHistory(frames){
 }
 
 
-/* Exclude scoreboard-triggered celebrations from positional analytics, not score credits.
- * Scoreboard time is approximate; allow 250 ms before the update. */
-function replayGoalWindows(frames,pause=5){
- if(!(pause>0))return [];
- const windows=[];let prev=null;
+/* Match-clock-aware celebration filter. Resume only at an observed countdown
+ * tick after the goal. Never bridge the position interval crossing the restart. */
+function replayClockSeconds(value){
+ if(typeof value==='number')return Number.isFinite(value)&&value>=0?value:null;
+ if(typeof value!=='string')return null;
+ const s=value.trim(),m=/^(\d+):([0-5]\d(?:\.\d+)?)$/.exec(s);
+ if(m){const n=Number(m[1])*60+Number(m[2]);return Number.isFinite(n)?n:null}
+ if(/^\d+(?:\.\d+)?$/.test(s)){const n=Number(s);return Number.isFinite(n)?n:null}
+ return null;
+}
+function replayGoalWindows(frames,pause='clock'){
+ if(pause!=='clock'&&!(pause>0))return [];
+ const windows=[];let prev=null,pending=null,fallbackCount=0;
  const score=v=>typeof v==='number'&&Number.isSafeInteger(v)&&v>=0?v:typeof v==='string'&&/^\d+$/.test(v.trim())?Number(v):null;
- for(const f of frames){
-  const h=score(f.scoreboard?.home),a=score(f.scoreboard?.away);
-  if(h===null||a===null||!Number.isFinite(f.t))continue;
-  if(prev&&h>=prev[0]&&a>=prev[1]&&(h>prev[0]||a>prev[1])){
-   const start=f.t-.25,end=f.t+pause,last=windows.at(-1);
-   if(last&&start<=last[1])last[1]=Math.max(last[1],end);else windows.push([start,end]);
-  }
-  prev=[h,a];
+ const push=(start,end)=>{
+  if(!(end>start))return;
+  const last=windows.at(-1);
+  if(last&&start<=last[1])last[1]=Math.max(last[1],end);else windows.push([start,end]);
+ };
+ function closePending(end){
+  if(!pending)return;
+  if(pending.clock===null){end=Math.min(end,pending.goal+5);fallbackCount++}
+  push(pending.start,end);pending=null;
  }
+ for(const f of frames){
+  if(!Number.isFinite(f.t))continue;
+  const h=score(f.scoreboard?.home),a=score(f.scoreboard?.away),clock=replayClockSeconds(f.scoreboard?.timer);
+  const goal=h!==null&&a!==null&&prev&&h>=prev[0]&&a>=prev[1]&&(h>prev[0]||a>prev[1]);
+  if(goal){
+   if(pause==='clock'){
+    if(!pending)pending={start:f.t,goal:f.t,clock};
+    else{pending.goal=f.t;if(clock!==null)pending.clock=clock}
+   }else push(f.t-.25,f.t+Number(pause));
+  }else if(pending&&clock!==null){
+   if(pending.clock!==null&&clock<pending.clock)closePending(f.t);
+   else if(pending.clock===null||clock>pending.clock)pending.clock=clock;
+  }
+  if(h!==null&&a!==null)prev=[h,a];
+ }
+ if(pending)closePending(frames.at(-1)?.t??pending.goal);
+ windows.fallbackCount=fallbackCount;
  return windows;
 }
 /* Never merge unrelated anonymous replay-local IDs or nonunique display names. */
