@@ -29,10 +29,12 @@ function analyzeReplay(frames,geometry,options={}){
  const idFor=p=>String(p.id);
  function get(p){const id=idFor(p);if(!actors.has(id)&&actors.size>=128){actorLimit=true;return null}if(!actors.has(id))actors.set(id,{id,team:p.team,kind:p.kind,seconds:0,held:0,distance:0,moveSeconds:0,excluded:0,maxSpeed:0,x:0,z:0,heat:new Float64Array(nx*nz),heldHeat:new Float64Array(nx*nz),withoutHeat:new Float64Array(nx*nz),teamSeconds:{Home:0,Away:0},counters:Object.create(null),styles:new Set(),flows:new Set()});return actors.get(id)}
  const statKeys=['Goals','Assists','Saves','Steals','AnkleBreakers','FilteredPasses','Points'];
- const baselines=new Map();let covered=0,gapSeconds=0,ballSeconds=0,actorLimit=false;
+ const baselines=new Map();let covered=0,gapSeconds=0,celebrationSeconds=0,ballSeconds=0,actorLimit=false,goalIndex=0;
+ const goalWindows=replayGoalWindows(frames,options.goalPause??5);
  for(let i=0;i<frames.length-1;i++){
   const f=frames[i],next=frames[i+1],raw=next.t-f.t,dt=Math.min(end,next.t)-Math.max(start,f.t);
   if(!(dt>0))continue;
+  while(goalIndex<goalWindows.length&&goalWindows[goalIndex][1]<=f.t)goalIndex++;if(goalIndex<goalWindows.length&&goalWindows[goalIndex][0]<next.t){celebrationSeconds+=dt;continue}
   if(raw>.25||cut(f)||cut(next)){gapSeconds+=dt;continue}
   covered+=dt;
   const present=new Map((f.players||[]).filter(active).map(p=>[idFor(p),p])),after=new Map((next.players||[]).filter(active).map(p=>[idFor(p),p]));
@@ -41,7 +43,7 @@ function analyzeReplay(frames,geometry,options={}){
   const phase=possessor?possessor.team:f.ball?.state==='free'?'free':'unknown';teams[phase]+=dt;
   if(onField(f.ball?.cf)){ballHeat[bin(f.ball.cf)]+=dt;ballSeconds+=dt}
   for(const p of present.values()){
-   const a=get(p);if(!a)continue;const k=bin(p.cf);a.seconds+=dt;a.teamSeconds[p.team]+=dt;a.x+=p.cf[0]*dt;a.z+=p.cf[2]*dt;a.heat[k]+=dt;
+   const a=get(p);if(!a)continue;const k=options.alignAttack&&p.team===(options.flipTeam||'Home')?nx*nz-1-bin(p.cf):bin(p.cf);a.seconds+=dt;a.teamSeconds[p.team]+=dt;a.x+=p.cf[0]*dt;a.z+=p.cf[2]*dt;a.heat[k]+=dt;
    if(possessor&&idFor(possessor)===a.id){a.held+=dt;a.heldHeat[k]+=dt}else if(phase!=='unknown')a.withoutHeat[k]+=dt;
    const q=after.get(a.id);if(!q||q.team!==p.team||q.replaySessionId!==p.replaySessionId){a.excluded+=dt;continue}
    const distance=Math.hypot(q.cf[0]-p.cf[0],q.cf[2]-p.cf[2]),speed=distance/raw;
@@ -81,7 +83,7 @@ function analyzeReplay(frames,geometry,options={}){
   }
  }
  for(const a of actors.values()){if(!a.styles.size&&identity.get(a.id)?.style)a.styles.add(identity.get(a.id).style);if(!a.flows.size&&identity.get(a.id)?.flow)a.flows.add(identity.get(a.id).flow);a.average=a.seconds?[a.x/a.seconds,a.z/a.seconds]:null;a.team=a.teamSeconds.Home&&a.teamSeconds.Away?'Mixed':a.teamSeconds.Home?'Home':'Away'}
- return {actors,teams,covered,gapSeconds,ballHeat,ballSeconds,nx,nz,start,end,actorLimit};
+ return {actors,teams,covered,gapSeconds,celebrationSeconds,ballHeat,ballSeconds,nx,nz,start,end,actorLimit};
 }
 
 /* Offline import repair: merge only non-overlapping sessions with the same recorded username.
@@ -135,6 +137,60 @@ function replayPositionHistory(frames){
    return last&&f.t-last.t<=10?{...p,position:last.position,positionCarried:true}:p;
   });
   out.push({t:f.t,rows});
+ }
+ return out;
+}
+
+
+/* Exclude scoreboard-triggered celebrations from positional analytics, not score credits.
+ * Scoreboard time is approximate; allow 250 ms before the update. */
+function replayGoalWindows(frames,pause=5){
+ if(!(pause>0))return [];
+ const windows=[];let prev=null;
+ const score=v=>typeof v==='number'&&Number.isSafeInteger(v)&&v>=0?v:typeof v==='string'&&/^\d+$/.test(v.trim())?Number(v):null;
+ for(const f of frames){
+  const h=score(f.scoreboard?.home),a=score(f.scoreboard?.away);
+  if(h===null||a===null||!Number.isFinite(f.t))continue;
+  if(prev&&h>=prev[0]&&a>=prev[1]&&(h>prev[0]||a>prev[1])){
+   const start=f.t-.25,end=f.t+pause,last=windows.at(-1);
+   if(last&&start<=last[1])last[1]=Math.max(last[1],end);else windows.push([start,end]);
+  }
+  prev=[h,a];
+ }
+ return windows;
+}
+/* Never merge unrelated anonymous replay-local IDs or nonunique display names. */
+function replayOverallGroups(matches){
+ const names=new Map();
+ const account=p=>/^[1-9][0-9]{0,15}$/.test(String(p?.userId??''))?String(p.userId):null;
+ const username=p=>typeof p?.username==='string'&&p.username.trim()?p.username.trim().toLowerCase():null;
+ for(const m of matches)for(const p of Object.values(m.roster)){
+  const u=username(p),id=account(p);if(p.kind==='npc'||!u||!id)continue;
+  if(!names.has(u))names.set(u,new Set());names.get(u).add(id);
+ }
+ const groups=new Map();
+ for(const m of matches)for(const a of m.analysis.actors.values()){
+  const p=m.roster[a.id]||{};if(a.kind==='npc'||p.kind==='npc')continue;
+  const u=username(p),id=account(p),known=names.get(u);
+  const key=id?'id:'+id:u&&known?.size===1?'id:'+([...known][0]):u&&!(known?.size>1)?'name:'+u:'match:'+m.index+':'+a.id;
+  const label=p.username||p.displayName||p.label||p.name||'Player '+a.id;
+  if(!groups.has(key))groups.set(key,{key,label:key.startsWith('match:')?label+' · '+m.name:label,rows:new Map()});
+  const group=groups.get(key);if(p.username&&!key.startsWith('match:'))group.label=p.username;
+  const old=group.rows.get(m.index);if(!old||old.seconds<a.seconds)group.rows.set(m.index,a);
+ }
+ return groups;
+}
+function replayOverallAggregate(group,mode='all',weight='time'){
+ const rows=[...(group?.rows.values()||[])],heat=new Float64Array(36*27),stats=Object.create(null);
+ const out={matches:rows.length,seconds:0,held:0,distance:0,moveSeconds:0,excluded:0,maxSpeed:0,heat,stats,heatMatches:0,styles:new Set()};
+ for(const a of rows){
+  for(const k of ['seconds','held','distance','moveSeconds','excluded'])out[k]+=a[k];
+  out.maxSpeed=Math.max(out.maxSpeed,a.maxSpeed);
+  for(const s of a.styles)out.styles.add(s);
+  const bins=mode==='held'?a.heldHeat:mode==='without'?a.withoutHeat:a.heat;
+  const duration=bins.reduce((sum,n)=>sum+n,0);
+  if(duration>0){out.heatMatches++;const scale=weight==='match'?1/duration:1;for(let i=0;i<heat.length;i++)heat[i]+=bins[i]*scale}
+  for(const [k,v] of Object.entries(a.counters)){if(!Number.isFinite(v))continue;const c=stats[k]??(stats[k]={total:0,observed:0});c.total+=v;c.observed++}
  }
  return out;
 }

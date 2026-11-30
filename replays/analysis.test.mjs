@@ -39,3 +39,27 @@ test('explicit cutscene removes interval',()=>{
  const m=analyze([f(0,10,{state:'free'},{InCutscene:true}),f(.1,11,{state:'free'})],geometry,{localId:1});
  close(m.covered,0);close(m.gapSeconds,.1);
 });
+
+test('goal explosion window excludes movement but preserves counter credits',()=>{
+ const rows=Array.from({length:81},(_,i)=>({...f(i/10,i<10?10:i<60?90:20,{state:'free'},{Goals:i<10?0:1}),scoreboard:{home:i<10?0:1,away:0}}));
+ const m=analyze(rows,geometry,{localId:1}),a=m.actors.get('1');
+ assert.ok(m.celebrationSeconds>=5);assert.ok(m.celebrationSeconds<5.5);
+ assert.equal(a.counters.Goals,1);assert.ok(a.heat.reduce((x,y)=>x+y,0)<3);
+ const raw=analyze(rows,geometry,{goalPause:0});close(raw.celebrationSeconds,0);
+});
+test('attack alignment rotates the home heatmap by 180 degrees',()=>{
+ const raw=analyze(data,geometry).actors.get('1').heat;
+ const aligned=analyze(data,geometry,{alignAttack:true}).actors.get('1').heat;
+ for(let i=0;i<raw.length;i++)close(raw[i],aligned[raw.length-1-i]);
+});
+test('overall uses account identity, keeps anonymous identities apart, and preserves missing counters',()=>{
+ const one=analyze(data,geometry,{localId:1}),two=analyze(data,geometry);
+ const groups=context.replayOverallGroups([
+ {index:0,name:'A',roster:{1:{userId:'99',username:'Test'},2:{displayName:'Anonymous'}},analysis:one},
+ {index:1,name:'B',roster:{1:{username:'TEST'},2:{displayName:'Anonymous'}},analysis:two}
+ ]);
+ assert.equal(groups.size,3);
+ const group=groups.get('id:99'),agg=context.replayOverallAggregate(group);
+ assert.equal(agg.matches,2);close(agg.seconds,.8);assert.equal(agg.stats.Goals.total,1);assert.equal(agg.stats.Goals.observed,1);
+ close(context.replayOverallAggregate(group,'all','match').heat.reduce((x,y)=>x+y,0),2);
+});
