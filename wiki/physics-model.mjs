@@ -44,7 +44,7 @@ export function advanceBall(pos,velocity,dt,{ground=PHYSICS.landingY,gravity=PHY
  }else{x+=vx*dt;z+=vz*dt;y=nextY;vy-=gravity*dt;}
  return {position:[x,y,z],velocity:[vx,vy,vz],impact,rolling:false};
 }
-export function flight3D(initial,{launchY=12,drag=true,postLanding=POST_LANDING_SECONDS,correct=null}={}){
+export function flight3D(initial,{launchY=12,drag=true,postLanding=POST_LANDING_SECONDS,correct=null,contact=CONTACT_MODEL}={}){
  const dt=PHYSICS.dt;let position=[0,launchY,0],velocity=initial.slice(),t=0,k=.999,dragging=drag,landing=null,rolling=false;const points=[];
  const sample=()=>({x:position[0],y:position[1],z:position[2],t,speed:Math.hypot(...velocity),rolling});
  points.push(sample());
@@ -54,7 +54,7 @@ export function flight3D(initial,{launchY=12,drag=true,postLanding=POST_LANDING_
   if(dragging&&Math.hypot(...velocity)<=10)dragging=false;
   if(dragging&&position[1]<=18){k-=step/dt/3000;velocity[0]*=k;velocity[2]*=k;}
   if(dragging&&position[1]>8&&position[1]<27)velocity[1]+=1.3666666746139526*step/dt;
-  const a=advanceBall(position,velocity,step);
+  const a=advanceBall(position,velocity,step,{contact});
   if(!landing&&a.impact){const [x,y,z]=a.impact.position;landing={x,y,z,t:t+a.impact.at};points.push({...landing,speed:Math.hypot(...velocity),rolling:false});if(postLanding<=0){t=landing.t;break;}}
   position=a.position;velocity=a.velocity;rolling=a.rolling;t+=step;points.push(sample());
  }
@@ -63,10 +63,10 @@ export function flight3D(initial,{launchY=12,drag=true,postLanding=POST_LANDING_
 
 // Kaiser Impact, regular C: fixed release direction, linear power decay, then shared ball physics.
 export const KAISER_IMPACT=Object.freeze({power:205,tilt:.05,duration:.5,decay:190,minPower:40,maxDisplacement:200,rayLength:10});
-export function kaiserImpactFlight({elevation=45,yaw=0,launchY=12,drag=true,postLanding=POST_LANDING_SECONDS}={}){
+export function kaiserImpactFlight({elevation=45,yaw=0,launchY=12,drag=true,postLanding=POST_LANDING_SECONDS,contact=CONTACT_MODEL}={}){
  const c=KAISER_IMPACT,a=elevation*Math.PI/180,direction=[Math.sin(yaw*Math.PI/180)*Math.cos(a),Math.sin(a)+c.tilt,Math.cos(yaw*Math.PI/180)*Math.cos(a)];
  let power=c.power,active=true,controlEnd=null;
- const f=flight3D(direction.map(x=>x*power),{launchY,drag,postLanding,correct:(velocity,t,dt,position)=>{
+ const f=flight3D(direction.map(x=>x*power),{launchY,drag,postLanding,contact,correct:(velocity,t,dt,position)=>{
   if(!active)return;
   // In-game collision ray and possession can end control early; this empty-field scenario has only the landing plane.
   const displacement=Math.hypot(position[0],position[1]-launchY,position[2]);
