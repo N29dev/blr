@@ -48,6 +48,7 @@ function viewer(container,primary,secondary,settings,state){
   const p=project([0,0,0]);add('circle',{cx:p[0],cy:p[1],r:3,fill:'#ffe083'});label([0,-3.7,0],'Root origin','#ffe083');
   boxes.forEach((r,i)=>{const o=r[4]||[0,0,0];label([o[0],o[1]+r[3][1]/2+.7,o[2]],r[3].map(num).join(' × ')+' studs',palettes[i].edge);});
  }
+ const ruler=5*scale;add('line',{x1:16,y1:H-22,x2:16+ruler,y2:H-22,stroke:'#aec2d6','stroke-width':2});for(const x of [16,16+ruler])add('line',{x1:x,y1:H-26,x2:x,y2:H-18,stroke:'#aec2d6','stroke-width':1});add('text',{x:16+ruler/2,y:H-30,fill:'#aec2d6','font-size':10,'text-anchor':'middle'},'5 studs');
  const a=project([0,0,0]),origin=[W-44,H-42];
  for(const [axis,v,color] of [['X',[1,0,0],'#ff8585'],['Y',[0,1,0],'#94df9d'],['Z',[0,0,1],'#8fbbff']]){const p=project(v),x=origin[0]+(p[0]-a[0])/scale*22,y=origin[1]+(p[1]-a[1])/scale*22;add('line',{x1:origin[0],y1:origin[1],x2:x,y2:y,stroke:color,'stroke-width':2});add('text',{x,y:y-3,fill:color,'font-size':10},axis);}
  add('text',{x:12,y:19,fill:'#aec2d6','font-size':11},'3D · drag to orbit');
@@ -62,6 +63,8 @@ function panel(matches,{compare=false}={}){
  choose.setAttribute('aria-label','Primary hitbox');other.setAttribute('aria-label','Compare with');view.setAttribute('aria-label','Camera preset');
  const option=(parent,value,label)=>{const o=el('option',label);o.value=value;parent.append(o);};
  matches.forEach((r,i)=>option(choose,i,titleFor(r)));
+ // Prefer the goalkeeper observation when a Gagamaru move has multiple role variants.
+ const preferred=matches.findIndex(r=>r[0]==="gagamaru"&&r[7]==="Goalkeeper");if(!compare&&preferred>=0)choose.value=String(preferred);
  option(other,'none','No comparison');if(compare)matches.forEach((r,i)=>option(other,i,titleFor(r)));
  ['Orbit','Front','Side','Top'].forEach(v=>option(view,v,v));
  zoom.type='range';zoom.min='.55';zoom.max='2';zoom.step='.05';zoom.value='1';zoom.setAttribute('aria-label','Zoom');zoom.style.cssText='width:110px;max-width:100%';
@@ -75,7 +78,7 @@ function panel(matches,{compare=false}={}){
  const compared=()=>compare&&other.value!=='none'&&other.value!==choose.value?matches[Number(other.value)]:null;
  let drag=null;
  function paint(){viewer(draw,selected(),compared(),settings,state);}
- function describe(){info.replaceChildren();[selected(),compared()].filter(Boolean).forEach((r,i)=>{const p=el('p');p.style.cssText='margin:5px 0;font-size:.87rem';const name=el('strong',titleFor(r));name.style.color=palettes[i].edge;p.append(name,document.createTextNode(' · '+r[2]+' · '+r[3].map(num).join(' × ')+' studs · '+lifetime(r)+(r[6]?' · '+r[6]+' sample'+(r[6]===1?'':'s'):'')+(r[4]?' · centre ['+r[4].map(num).join(', ')+']':' · centre unknown')));info.append(p);});paint();}
+ function describe(){info.replaceChildren();if(matches.some(r=>r[0]==='gagamaru'&&r[7]==='Goalkeeper')){const hint=el('p','Goalkeeper and outfield samples are different. Select the role above when available. The 45 × 20 × 11-stud goalkeeper observation is a part size, not a measured swept reach or guarantee of server acceptance. The camera auto-fits the selected volume.');hint.style.cssText='font-size:.8rem;opacity:.85;margin:5px 0';info.append(hint);}[selected(),compared()].filter(Boolean).forEach((r,i)=>{const p=el('p');p.style.cssText='margin:5px 0;font-size:.87rem';const name=el('strong',titleFor(r));name.style.color=palettes[i].edge;p.append(name,document.createTextNode(' · '+r[2]+' · '+r[3].map(num).join(' × ')+' studs · '+lifetime(r)+(r[6]?' · '+r[6]+' sample'+(r[6]===1?'':'s'):'')+(r[4]?' · centre ['+r[4].map(num).join(', ')+']':' · centre unknown')));info.append(p);});paint();}
  function preset(){const p={Orbit:[.7,.34],Front:[0,0],Side:[Math.PI/2,0],Top:[0,Math.PI/2]}[view.value]||[.7,.34];[state.yaw,state.pitch]=p;paint();}
  // Pointer capture stays on the stable wrapper while the SVG is redrawn.
  draw.style.touchAction='none';
