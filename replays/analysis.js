@@ -175,7 +175,7 @@ function replayMatchClockBounds(frames){
    if(first===null)first={clock,score:s};
    if(previous!==null&&clock!==previous){
     if(first.clock<=30&&first.score?.every(x=>x===0)&&previous<=30&&clock>=120&&s?.every(x=>x===0)&&lastGoal===null)start=f.t;
-    else if(clock===30&&previous!==31&&f.t>start+30&&(previous<30&&lastScore?.some(x=>x>0)||previous>31&&lastGoal!==null&&f.t-lastGoal<30)){
+    else if(clock===30&&previous!==31&&f.t>start+30&&(previous<30&&lastScore?.some(x=>x>0)||previous>34&&lastGoal!==null&&f.t-lastGoal>.25&&f.t-lastGoal<30&&s&&Math.abs(s[0]-s[1])>=5)){
      end=f.t;break;
     }
    }
