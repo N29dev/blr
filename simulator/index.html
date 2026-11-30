@@ -23,7 +23,7 @@ const inputVector=()=>{const a=rad(+$("yaw").value),f=Number(keys.has("w")||keys
 function lateralInput(){if($("side").value!=="auto")return Number($("side").value)||0;const [x,z]=inputVector(),a=rad(bodyYaw);return clamp(x*Math.cos(a)-z*Math.sin(a),-1,1);}
 const lateralSign=x=>Math.sign(x)*Math.round(Math.abs(x))||1;
 const movementHeading=()=>{const [x,z]=inputVector();return Math.hypot(x,z)>.01?deg(Math.atan2(x,z)):bodyYaw;};
-const clipsReady=R6&&Promise.all(Array.from({length:10},(_,i)=>fetch("../replays/motion-library/part-"+i+".txt?v=1",{credentials:"omit"}).then(r=>{if(!r.ok)throw Error("HTTP "+r.status);return r.text()}))).then(parts=>{R6.load(JSON.parse(parts.join("")));$("rigstatus").textContent="R6 motion references loaded";}).catch(()=>{$("rigstatus").textContent="R6 reference clips unavailable; using default rig";});
+const clipsReady=R6&&Promise.all(Array.from({length:10},(_,i)=>fetch("../replays/motion-library/part-"+i+".txt?v=1",{credentials:"omit"}).then(r=>{if(!r.ok)throw Error("HTTP "+r.status);return r.text()}))).then(parts=>{R6.load(JSON.parse(parts.join("")));$("rigstatus").textContent="R6 motion references loaded · ability-specific clips not included";}).catch(()=>{$("rigstatus").textContent="R6 reference clips unavailable; using default rig";});
 const manualIds={'Dash':'nagi-dash','Zero Reset Turn':34188,'Direct Heel Lift':33975,'Trap Shot':33533,'Breakdance Shot':33896,'I Am Nagi':33723};
 const manualShots={'Trap Shot':{p:130,k:.35,mode:'additive'},'Breakdance Shot':{p:170,k:.1},'Direct Heel Lift':{p:160,k:.15},'I Am Nagi':{p:161.5,k:.2,mode:'additive'}};
 const tell=s=>{$('status').textContent=s;message=s};
@@ -55,7 +55,7 @@ $('assign').onclick=()=>assign(people.find(p=>p.id===$('holder').value)||null);$
 function playFlight(result,origin,shooter){if(!result?.points?.length)throw Error('No flight points');owner=null;trail=[];ignoreUntil=clock+.22;previous=null;flight={result,origin,shooter,t:0,i:0,v:null};ball={x:origin.x,y:result.points[0].y,z:origin.z};}
 function launch(s,kind,origin=ball,shooter=player,activation={}){const yaw=+$('yaw').value,elev=+$('elev').value,launchY=Math.max(PHYSICS.landingY,origin.y),side=activation.lateral??lateralInput(),pitchContact=contact();let r;
  if(kind==='kaiser')r=kaiserImpactFlight({yaw,elevation:elev,launchY,postLanding:5,contact:pitchContact});
- else if(kind==='curve'){const body=s.aim==='body',captured=/captured/.test(s.aim),response=s.aim==='rotated response frame',launchYaw=body?bodyYaw:captured?(activation.yaw??yaw):response?bodyYaw+Number($('curveoffset').value):yaw,launchElev=body?0:captured?(activation.elev??elev):elev,vectorYaw=s.side==='right'?bodyYaw+90:s.side==='body'?bodyYaw+90*lateralSign(side):bodyYaw+Number($('curveoffset').value);r=curveFlight(s,{power:s.p??s.powers[0],tilt:s.tilt,elevation:launchElev,yaw:launchYaw,vectorYaw,height:launchY,air:!!s.air&&player.y>.05,postLanding:5,contact:pitchContact});}
+ else if(kind==='curve'){const body=s.aim==='body',captured=/captured/.test(s.aim),response=s.aim==='rotated response frame',launchYaw=body?bodyYaw:captured?(activation.yaw??yaw):response?bodyYaw-(Number(s.note?.match(/rotated \+(\d+)°/)?.[1])||0):yaw,launchElev=body?0:captured?(activation.elev??elev):elev,vectorYaw=s.side==='right'?bodyYaw+90:s.side==='body'?bodyYaw+90*lateralSign(side):bodyYaw+Number($('curveoffset').value);r=curveFlight(s,{power:s.p??s.powers[0],tilt:s.tilt,elevation:launchElev,yaw:launchYaw,vectorYaw,height:launchY,air:!!s.air&&player.y>.05,postLanding:5,contact:pitchContact});}
  else if(kind==='pass'){const p=activation.target||people.find(p=>p.id===$('target').value&&p.role==='team');if(!p)throw Error('Select a teammate');r=guidedFlight(s,{distance:Math.hypot(p.x-origin.x,p.z-origin.z),bearing:deg(Math.atan2(p.x-origin.x,p.z-origin.z)),receiverSpeed:0,bodyYaw,sideInput:side,releaseDelay:activation.delay,launchY,awakened:$('kit').value==='awakening',pickup:false,postLanding:5,contactModel:pitchContact});}
  else r=straightFlight({power:s.p,tilt:s.k,elevation:elev,yaw:s.horizontalFacing?bodyYaw:yaw,mode:s.mode,horizontalFacing:s.horizontalFacing,verticalSpin:s.verticalSpin,launchY,postLanding:5,contact:pitchContact});
  playFlight(r,origin,shooter);
@@ -84,7 +84,7 @@ function releaseAbility(){
  try{
   if(a.kind==='movement'){
    const m=a.spec,desc=m.description||'',h=/camera yaw|camera direction/i.test(desc)?+$('yaw').value:/captur(?:es|ed) movement|selected movement|sampled movement/i.test(desc)?activation.moveHeading:bodyYaw;
-   motion={spec:m,start:{...player},t:0,last:{x:0,z:0},sampled:new Set(),opts:{angles:Array(Math.max(2,m.stages?.length||0)).fill(h),params:m.params.map(p=>p.value),mirror:lateralSign(activation.lateral)}};
+   motion={spec:m,start:{...player},t:0,last:{x:0,z:0},sampled:new Set(),opts:{angles:Array(Math.max(2,m.stages?.length||0)).fill(h),params:m.params.map(p=>p.value),mirror:m.mirror?lateralSign(activation.lateral):1,steerOffset:m.steerOffset?lateralSign(activation.lateral)*m.steerOffset:0}};
   }else{
    if(owner!==player)return tell('Ability canceled: possession lost during startup.');
    launch(a.spec,a.kind,ball,player,activation);playSound('kick');
@@ -214,7 +214,7 @@ function step(){
  }
  bound(player);if(player.x===1||player.x===L-1)vx=0;if(player.z===1||player.z===D-1)vz=0;
  renderSpeed=Math.hypot(player.x-oldX,player.z-oldZ)/dt;visualYaw=bodyYaw;updateAnimation();const grounded=player.y<=.001;if(grounded&&!lastGrounded)playSound('land');lastGrounded=grounded;if(grounded&&!slideState&&renderSpeed>3){stepDistance+=renderSpeed*dt;if(stepDistance>=6){stepDistance%=6;playSound('step');}}
- if(pendingAbility)releaseAbility();
+ if(pendingAbility){if(owner===player)syncBall();releaseAbility();}
  if(charging){if(!charging.onBall&&owner===player)finishCharge(true);else if(clock-charging.start>=SHOT.hold-1e-8)finishCharge();}
  if(owner){const old=ball;syncBall();if(owner===player)ballSpin+=Math.hypot(ball.x-old.x,ball.z-old.z)/PHYSICS.ballRadius;releaseM1();releasePass();releaseFlick();return;}
  releaseM1();
@@ -295,11 +295,11 @@ const PUBLIC_SFX={kick:['9119330018','9119328220','9119325512','9119328727'],sli
 const WIKI_SFX={'isagi:direct shot':'Audio_directShotnew.ogg','isagi:fadeaway':'BLR_ISAGI_DASH_FINAL.ogg','kaiser:kaiser volley':'Kaiser_move_1.ogg','bachira:steal':'Audio_StealDash.ogg','bachira:heel pass':'Sae_Heel_Flick.ogg'};
 const soundPool=new Map(),assetURL=id=>'https://assetdelivery.roblox.com/v1/asset/?id='+id,wikiURL=file=>'https://bluelockrivals-roblox.fandom.com/wiki/Special:FilePath/'+encodeURIComponent(file);
 function prepareSound(url){if(typeof Audio==='undefined')return null;if(!soundPool.has(url)){const a=new Audio();a.preload='auto';a.src=url;a.volume=.35;a.addEventListener('error',()=>{a.dataset.failed='1';},{once:true});soundPool.set(url,a);}return soundPool.get(url);}
-function publicSound(url){const a=prepareSound(url);if(!a||a.dataset.failed||a.readyState<2)return false;try{const b=a.cloneNode();b.volume=.35;b.play().catch(()=>{});return true;}catch{return false;}}
+function publicSound(url,onFailure){const a=prepareSound(url);if(!a||a.dataset.failed||a.readyState<2)return false;try{const b=a.cloneNode();b.volume=.35;b.play().catch(()=>{onFailure?.();});return true;}catch{return false;}}
 function playAbilitySound(a){if(!$('sound').checked)return;const file=WIKI_SFX[$('style').value+':'+a.e.name.toLowerCase()];if(file)publicSound(wikiURL(file));}
-function unlockSound(){if(!$('sound').checked)return;for(const ids of Object.values(PUBLIC_SFX))for(const id of ids)prepareSound(assetURL(id));try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;if(!audio)audio=new C();if(audio.state==='suspended')audio.resume().catch(()=>{});}catch{}}
-function playSound(kind){
- if(!$('sound').checked)return;const ids=PUBLIC_SFX[kind];if(ids){const start=Math.floor(Math.random()*ids.length);for(let i=0;i<ids.length;i++)if(publicSound(assetURL(ids[(start+i)%ids.length])))return;}if(!audio||audio.state!=='running')return;
+function unlockSound(){if(!$('sound').checked)return;for(const ids of Object.values(PUBLIC_SFX))for(const id of ids)prepareSound(assetURL(id));for(const [k,file] of Object.entries(WIKI_SFX))if(k.startsWith($('style').value+':'))prepareSound(wikiURL(file));try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;if(!audio)audio=new C();if(audio.state==='suspended')audio.resume().catch(()=>{});}catch{}}
+function playSound(kind,skipPublic=false){
+ if(!$('sound').checked)return;const ids=skipPublic?null:PUBLIC_SFX[kind];if(ids){const start=Math.floor(Math.random()*ids.length);for(let i=0;i<ids.length;i++)if(publicSound(assetURL(ids[(start+i)%ids.length]),()=>playSound(kind,true)))return;}if(!audio||audio.state!=='running')return;
  const defs={kick:[.17,145,50,.18,850],slide:[.42,250,85,.09,1700],dribble:[.12,180,80,.10,1200],jump:[.10,210,100,.07,900],land:[.10,120,45,.09,750],step:[.075,190,75,.035,1250]};
  const [dur,hz,end,vol,filter]=defs[kind]||defs.kick,t=audio.currentTime;
  try{if(!noiseBuffer){noiseBuffer=audio.createBuffer(1,Math.ceil(audio.sampleRate*.5),audio.sampleRate);const a=noiseBuffer.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=Math.random()*2-1;}
