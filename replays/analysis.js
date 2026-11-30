@@ -252,3 +252,14 @@ function replayPlayerMoments(frames,options={}){
 function replayFilterMoments(rows,filter='all',start=-Infinity,end=Infinity){
  return rows.filter(e=>e.t>=start&&e.t<=end&&(filter==='all'||e.type===filter||replayMomentTypes[e.type]?.category===filter));
 }
+
+
+/* Roblox subplaces may share the same pitch. A different place ID is a warning,
+ * not proof of different geometry; never silently discard an imported replay. */
+function replayOverallEligibility(recording,geometry){
+ const m=recording.meta||{},demo=m.id==='public-synthetic-demo-v1';
+ if(m.personalLive||m.kind==='network-synthetic')return {eligible:false,reason:'Live recording',demo};
+ if(!(recording.frames?.length>1))return {eligible:false,reason:'Not enough frames',demo};
+ const mismatch=m.placeId!=null&&geometry.placeId!=null&&String(m.placeId)!==String(geometry.placeId);
+ return {eligible:true,mismatch,reason:mismatch?'Different place ID — shared pitch calibration assumed':'',demo};
+}

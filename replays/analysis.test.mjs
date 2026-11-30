@@ -86,3 +86,33 @@ test('snapshot baselines and resets do not create fictitious highlights',()=>{
  const result=context.replayPlayerMoments(rows,{localId:1}).get('1');
  assert.equal(result.length,1);assert.equal(result[0].delta,2);assert.equal(result[0].t,.2);
 });
+
+test('imported subplaces remain selectable even when reference place differs',()=>{
+ const geometry={placeId:92517437168342};
+ const r={meta:{placeId:106833553760600},frames:[{t:0},{t:1}]};
+ const eligibility=context.replayOverallEligibility(r,geometry);
+ assert.equal(eligibility.eligible,true);assert.equal(eligibility.mismatch,true);
+ assert.equal(context.replayOverallEligibility({...r,meta:{placeId:String(geometry.placeId)}},geometry).mismatch,false);
+ assert.equal(context.replayOverallEligibility({...r,meta:{personalLive:true}},geometry).eligible,false);
+ assert.equal(context.replayOverallEligibility({...r,frames:[]},geometry).eligible,false);
+});
+test('ZIP containing multiple match folders imports separate matches with repeated chunk names',async()=>{
+ const importContext=vm.createContext({TextEncoder,TextDecoder,DataView,Uint8Array,DecompressionStream,Blob,crypto:globalThis.crypto});
+ vm.runInContext(fs.readFileSync(new URL('./import.js',import.meta.url),'utf8'),importContext);
+ const frame={t:0,players:[{id:1,team:'Home',cf:[0,0,0]}]};
+ const local=[],central=[];let offset=0;
+ for(const [dir,placeId] of [['batch/match-a',1],['batch/match-b',2]]){
+  for(const [name,value] of [['metadata.json',{id:dir,placeId}],['players.json',{'1':{username:'Test'}}],['chunk_000001.json',[frame,{...frame,t:.1}]]]){
+   const path=Buffer.from(dir+'/'+name),data=Buffer.from(JSON.stringify(value));
+   const header=Buffer.alloc(30);header.writeUInt32LE(0x04034b50);header.writeUInt16LE(20,4);header.writeUInt32LE(data.length,18);header.writeUInt32LE(data.length,22);header.writeUInt16LE(path.length,26);
+   const entry=Buffer.alloc(46);entry.writeUInt32LE(0x02014b50);entry.writeUInt16LE(20,4);entry.writeUInt16LE(20,6);entry.writeUInt32LE(data.length,20);entry.writeUInt32LE(data.length,24);entry.writeUInt16LE(path.length,28);entry.writeUInt32LE(offset,42);
+   local.push(header,path,data);central.push(entry,path);offset+=header.length+path.length+data.length;
+  }
+ }
+ const directory=Buffer.concat(central),end=Buffer.alloc(22);end.writeUInt32LE(0x06054b50);end.writeUInt16LE(6,8);end.writeUInt16LE(6,10);end.writeUInt32LE(directory.length,12);end.writeUInt32LE(offset,16);
+ const zip=new Blob([...local,directory,end]);Object.defineProperty(zip,'name',{value:'matches.zip'});
+ const matches=await importContext.parseReplayFiles([zip]);
+ assert.equal(matches.length,2);assert.equal(matches[0].name,'batch/match-a');assert.equal(matches[1].name,'batch/match-b');
+ assert.equal(matches[0].chunks.length,2);assert.equal(matches[1].m.placeId,2);assert.notEqual(matches[0].fp,matches[1].fp);
+ for(const match of matches)assert.equal(context.replayOverallEligibility({meta:match.m,frames:match.chunks},{placeId:3}).eligible,true);
+});
