@@ -176,3 +176,6 @@ body[data-template="creator"] .site-hero-panel .site-panel-link{font-family:var(
 .n29-account-menu-link:hover{background:rgba(123,187,246,.16)}
 @media(max-width:850px){.n29-nav-inner{flex-wrap:wrap}.n29-account-nav{margin-left:auto}.n29-account-trigger{max-width:150px}.n29-account-menu{width:min(260px,calc(100vw - 24px))}}
 @media(max-width:400px){.n29-account-label{max-width:90px}.n29-account-trigger{padding:7px}}
+
+/* Unlisted experiments: protect against stale static navigation on older pages. */
+a:is([href='/field/'],[href='/field'],[href='/simulator/'],[href='/simulator']){display:none!important}
