@@ -191,7 +191,7 @@ test('per-five-minute ranks use observed metric time, with a minimum time filter
 test('rating v2 is role-relative, rewards sustained defense, and shrinks tiny samples',()=>{
  const actor=(seconds,role,counters)=>({seconds,role,roleSeconds:seconds,counters,metricSeconds:{}});
  const group=(...rows)=>({rows:new Map(rows.map((v,i)=>[i,v]))});
- const baseline=context.replayRatingDetails(group(actor(600,'GK',{Saves:4,CompletedTransfers:6,Steals:0.9})));
+ const baseline=context.replayRatingDetails(group(actor(600,'GK',{Saves:6,CompletedTransfers:8.8,Steals:0.9})));
  close(baseline.rating,6);
  const defender=context.replayRatingDetails(group(actor(1200,'CB',{Goals:0,Assists:1,Steals:16,CompletedTransfers:32,ProgressivePasses:12})));
  const striker=context.replayRatingDetails(group(actor(1200,'ST',{Goals:4,Assists:2,Steals:2,CompletedTransfers:12,ProgressivePasses:2})));
@@ -209,8 +209,33 @@ test('rating pools same-role observations and does not use missing or duplicated
  const half=Object.fromEntries(Object.entries(c).map(([k,v])=>[k,v/2]));
  const split=context.replayRatingDetails(group(actor(300,half),actor(300,half)));
  close(whole.rating,split.rating);
- const noisy=context.replayRatingDetails(group(actor(600,{...c,Points:99999,Interceptions:9999,AbilityUses:9999,AerialWins:9999})));
+ const noisy=context.replayRatingDetails(group(actor(600,{...c,Points:99999,AbilityUses:9999,AerialWins:9999})));
  close(whole.rating,noisy.rating);
  const missing=context.replayRatingDetails(group(actor(600,{Goals:0})));
  assert.equal(missing.rating,null);
+});
+
+test('calibrated roles recognize central-forward slots and consistent partial role coverage',()=>{
+ assert.equal(context.replayRatingRole({seconds:300,role:'CFL',roleSeconds:200}),'ST');
+ assert.equal(context.replayRatingRole({seconds:300,roleExposure:{LW:60,RW:65}}),'WING');
+ assert.equal(context.replayRatingRole({seconds:300,roleExposure:{CFR:100,CM:90}}),'GENERAL');
+ assert.equal(context.replayRatingRole({seconds:300,roleExposure:{GK:20}}),'GENERAL');
+});
+test('defensive quality discounts overlap and caps inferred interception rates',()=>{
+ const a={seconds:300,counters:{Steals:2,Interceptions:5},metricSeconds:{Interceptions:300}};
+ const m=context.replayRatingMetric(a,'DefenseQuality','MID',.96);
+ close(m.count,3.05);
+ const b={...a,counters:{Steals:2,Interceptions:1}};
+ close(context.replayRatingMetric(b,'DefenseQuality','MID',.96).count,2);
+ const c={...a,counters:{Steals:2,Interceptions:1000}};
+ close(context.replayRatingMetric(c,'DefenseQuality','MID',.96).count,4.1);
+});
+test('real recorder cutscene flag removes movement and match clock trims lobby not overtime',()=>{
+ const r=analyze([{...f(0,10,{state:'free'}),cutscene:true},f(.1,12,{state:'free'}),f(.2,14,{state:'free'})],geometry);
+ close(r.covered,.1);
+ const row=(t,timer,home=0,away=0)=>({t,scoreboard:{timer,home,away}});
+ const bounds=context.replayMatchClockBounds([row(0,'0:16'),row(16,'6:00'),row(376,'0:00',2,2),row(430,'0:00',2,3),row(439,'0:30',2,3),row(452,'0:30')]);
+ assert.equal(bounds.start,16);assert.equal(bounds.end,439);
+ const ordinary=context.replayMatchClockBounds([row(0,'6:00'),row(330,'0:30',1,0),row(360,'0:00',1,0)]);
+ assert.equal(ordinary.end,360);
 });
