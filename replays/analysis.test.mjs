@@ -136,3 +136,15 @@ test('missing timer uses explicit fallback and countdown zero never resumes with
  const final=context.replayGoalWindows([row(0,0,'0:01'),row(1,1,'0:00'),row(20,1,'0:00')]);
  assert.equal(JSON.stringify(final),'[[1,20]]');
 });
+
+test('loaded match leaderboard ranks totals and averages without ranking missing counters',()=>{
+ const actor=(id,goals,seconds=10)=>({id,seconds,held:2,distance:50,moveSeconds:5,excluded:0,maxSpeed:10,styles:new Set(),counters:goals==null?{}:{Goals:goals},heat:new Float64Array(972),heldHeat:new Float64Array(972),withoutHeat:new Float64Array(972)});
+ const group=(key,label,values)=>({key,label,rows:new Map(values.map((v,i)=>[i,actor(key,v)]))});
+ const groups=new Map([['a',group('a','Alpha',[3,3])],['b',group('b','Beta',[4])],['c',group('c','Charlie',[null])],['d',group('d','Delta',[4,null])],['e',group('e','Echo',[0])]]);
+ const total=context.replayLeaderboardRows(groups,'total','Goals');
+ assert.equal(total.map(x=>x.key).join(','),'a,d,b,e,c');assert.equal(total.map(x=>x.rank??'-').join(','),'1,2,2,4,-');
+ const avg=context.replayLeaderboardRows(groups,'average','Goals');assert.equal(avg.map(x=>x.key).join(','),'d,b,a,e,c');
+ assert.equal(avg[0].metrics.Goals,4);assert.equal(avg[0].coverage.Goals,1);assert.equal(avg[0].matches,2);
+ assert.equal(context.replayLeaderboardRows(groups,'total','Goals',2,'ALP')[0].key,'a');
+ assert.equal(context.replayLeaderboardRows(groups,'total','distance')[0].metrics.distance,100);
+});

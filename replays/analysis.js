@@ -289,3 +289,37 @@ function replayOverallEligibility(recording,geometry){
  const mismatch=m.placeId!=null&&geometry.placeId!=null&&String(m.placeId)!==String(geometry.placeId);
  return {eligible:true,mismatch,reason:mismatch?'Different place ID — shared pitch calibration assumed':'',demo};
 }
+
+
+/* Ranking uses the same observed data and identity grouping as Overall Stats.
+ * Missing counter coverage is not a zero and cannot receive a rank. */
+const replayLeaderboardCounters=['Goals','Assists','Saves','Steals','AnkleBreakers','FilteredPasses','Points'];
+function replayLeaderboardRows(groups,mode='total',sort='Goals',minMatches=1,search=''){
+ const rows=[],query=search.trim().toLowerCase();
+ for(const g of groups.values()){
+  if(g.rows.size<minMatches||query&&!g.label.toLowerCase().includes(query))continue;
+  const stats=replayOverallAggregate(g),n=stats.matches,metrics=Object.create(null),coverage=Object.create(null);
+  metrics.matches=n;metrics.seconds=mode==='average'?stats.seconds/n:stats.seconds;
+  metrics.distance=mode==='average'?stats.distance/n:stats.distance;
+  metrics.held=mode==='average'?stats.held/n:stats.held;
+  metrics.possession=stats.seconds>0?100*stats.held/stats.seconds:null;
+  metrics.speed=stats.moveSeconds>0?stats.distance/stats.moveSeconds:null;
+  for(const k of replayLeaderboardCounters){
+   const c=stats.stats[k];metrics[k]=c?(mode==='average'?c.total/c.observed:c.total):null;coverage[k]=c?.observed||0;
+  }
+  rows.push({key:g.key,label:g.label,metrics,coverage,matches:n});
+ }
+ const valid=v=>Number.isFinite(v);
+ rows.sort((a,b)=>{
+  const x=a.metrics[sort],y=b.metrics[sort];
+  return Number(valid(y))-Number(valid(x))||(valid(x)&&valid(y)?y-x:0)||b.matches-a.matches||a.label.localeCompare(b.label)||a.key.localeCompare(b.key);
+ });
+ let rank=0,last=null;
+ for(let i=0;i<rows.length;i++){
+  const row=rows[i],v=row.metrics[sort];
+  if(!valid(v)){row.rank=null;continue}
+  if(last===null||v!==last)rank=i+1;
+  row.rank=rank;last=v;
+ }
+ return rows;
+}
