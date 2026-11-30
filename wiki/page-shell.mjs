@@ -4,7 +4,7 @@ export function updatePage(p,old,iconSpec){
  const active=route.startsWith('/styles/')?'/styles/':route.startsWith('/flows/')?'/flows/':route.startsWith('/tech/')?'/tech/':route;
  const wiki=h.includes('data-page="wiki"');
  const primary=wiki||['servers/index.html','servers/customs/index.html','tech/index.html','tech/admin/index.html','leaderboard/index.html','404.html'].includes(p);
- if(primary){const nav=[['/','Home'],['/styles/','Styles'],['/flows/','Flows'],['/updates/','Updates'],['/servers/','Servers'],['/servers/customs/','Customs'],['/field/','Field Lab'],['/replays/','Replays'],['/tech/','Tech rules'],['/tech/#support','Support']];h=h.replace(/<div class="n29-nav-links">[\s\S]*?<\/div>/,'<div class="n29-nav-links">'+nav.map(([u,n])=>'<a href="'+u+'"'+(u===active?' aria-current="page"':'')+(u.includes('#support')?' class="n29-nav-support"':'')+'>'+n+'</a>').join('')+'</div>');}
+ if(primary){const nav=[['/','Home'],['/styles/','Styles'],['/flows/','Flows'],['/updates/','Updates'],['/servers/','Servers'],['/servers/customs/','Customs'],['/replays/','Replays'],['/tech/','Tech rules'],['/tech/#support','Support']];h=h.replace(/<div class="n29-nav-links">[\s\S]*?<\/div>/,'<div class="n29-nav-links">'+nav.map(([u,n])=>'<a href="'+u+'"'+(u===active?' aria-current="page"':'')+(u.includes('#support')?' class="n29-nav-support"':'')+'>'+n+'</a>').join('')+'</div>');}
  if(!wiki)return h;
  const tag=(name,flow,rarity,nel)=>{
    name=name.replace(/&amp;/g,'&').replace(/&apos;|&#39;/g,"'").replace(/&quot;/g,'"');
