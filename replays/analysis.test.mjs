@@ -239,3 +239,18 @@ test('real recorder cutscene flag removes movement and match clock trims lobby n
  const ordinary=context.replayMatchClockBounds([row(0,'6:00'),row(330,'0:30',1,0),row(360,'0:00',1,0)]);
  assert.equal(ordinary.end,360);
 });
+
+test('rating v4 keeps 6 at reference and expands above-reference utility',()=>{
+ close(context.replayRatingScale(0),6);
+ assert.ok(context.replayRatingScale(.15)>8);
+ assert.ok(context.replayRatingScale(.25)>9);
+ assert.ok(context.replayRatingScale(-.2)<6);
+ assert.ok(context.replayRatingScale(1)<10);
+});
+test('best match rating remains separate from pooled rating',()=>{
+ const actor=(seconds,goals)=>({seconds,role:'CFL',roleSeconds:seconds,counters:{Goals:goals,Assists:1,Steals:1,CompletedTransfers:2},metricSeconds:{}});
+ const group={rows:new Map([[0,actor(300,4)],[1,actor(300,0)],[2,actor(30,10)]])};
+ const matches=context.replayIndividualRatings(group);
+ assert.equal(matches.length,2);assert.equal(matches[0].index,0);
+ assert.ok(matches[0].rating>context.replayGroupRating(group));
+});

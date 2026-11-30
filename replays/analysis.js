@@ -504,8 +504,8 @@ function replayRatingDetails(group){
   const bucket=buckets.get(role);bucket.seconds+=a.seconds;bucket.roleEvidence+=a.seconds*info.reliability;
   for(const [key,target] of replayRatingModel[role]){
    const sample=replayRatingMetric(a,key,role,target);if(!sample)continue;
-   const x=bucket.metrics.get(key)||{count:0,seconds:0,effective:0};
-   x.count+=sample.count;x.seconds+=sample.seconds;x.effective+=sample.seconds*sample.reliability;bucket.metrics.set(key,x);
+   const x=bucket.metrics.get(key)||{count:0,weightedCount:0,seconds:0,effective:0};
+   x.count+=sample.count;x.weightedCount+=sample.count*sample.reliability;x.seconds+=sample.seconds;x.effective+=sample.seconds*sample.reliability;bucket.metrics.set(key,x);
   }
  }
  let weightedUtility=0,ratedSeconds=0,evidenceSeconds=0;const roles=[];
@@ -515,8 +515,8 @@ function replayRatingDetails(group){
    const x=bucket.metrics.get(key);
    if(!x||!x.seconds){metrics.push({key,target,weight,rate:null,adjusted:null,utility:0,coverage:0});continue}
    const reliability=x.effective/x.seconds,rate=x.count*300/x.seconds;
-   // Gamma-Poisson-style prior mean with 600 seconds of reference exposure.
-   const adjusted=(x.count*reliability+target*2)/(x.effective/300+2);
+   // Gamma-Poisson-style prior mean with 180 seconds of reference exposure.
+   const adjusted=(x.weightedCount*300+target*180)/(x.effective+180);
    const covered=Math.min(1,x.seconds/bucket.seconds);
    const u=Math.tanh(Math.log((adjusted+.15)/(target+.15))/Math.log(2));
    utility+=weight*covered*reliability*u;
@@ -532,12 +532,14 @@ function replayRatingDetails(group){
  }
  const eligible=ratedSeconds>=120&&ratedSeconds>=totalSeconds*.5;
  const u=ratedSeconds?weightedUtility/ratedSeconds:0;
- // At the reference rates, rating=6. Values below/above the reference
- // can approach 0/10 but cannot grow without bound.
- const rating=eligible?Math.max(0,Math.min(10,6+(u>=0?4:6)*u)):null;
+ // Reference level remains 6. The positive scale expands meaningful
+ // above-reference utility without guaranteeing anyone an 8 or 9.
+ const rating=eligible?replayRatingScale(u):null;
  return {rating,totalSeconds,ratedSeconds,evidence:totalSeconds?evidenceSeconds/totalSeconds:0,roles};
 }
 function replayGroupRating(group){return replayRatingDetails(group).rating}
+function replayRatingScale(u){return Math.max(0,Math.min(10,6+(u>=0?4*Math.tanh(4.5*u):6*u)))}
+function replayIndividualRatings(group){return [...(group?.rows||[])].map(([index,a])=>({index,...replayRatingDetails({rows:new Map([[index,a]])})})).filter(r=>Number.isFinite(r.rating)).sort((a,b)=>b.rating-a.rating||a.index-b.index)}
 
 /* Ranking uses the same observed data and identity grouping as Overall Stats.
  * Missing counter coverage is not a zero and cannot receive a rank. */
@@ -551,7 +553,7 @@ function replayLeaderboardRows(groups,mode='total',sort='Goals',minMatches=1,sea
   metrics.matches=n;metrics.seconds=mode==='average'?stats.seconds/n:stats.seconds;
   metrics.distance=mode==='average'?stats.distance/n:mode==='rate'?stats.seconds?stats.distance/stats.seconds*300:null:stats.distance;
   metrics.held=mode==='average'?stats.held/n:mode==='rate'?stats.seconds?stats.held/stats.seconds*300:null:stats.held;
-  const ratingDetails=replayRatingDetails(g);metrics.rating=ratingDetails.rating;
+  const ratingDetails=replayRatingDetails(g);metrics.rating=ratingDetails.rating;metrics.bestRating=replayIndividualRatings(g)[0]?.rating??null;
   metrics.possession=stats.seconds>0?100*stats.held/stats.seconds:null;
   metrics.speed=stats.moveSeconds>0?stats.distance/stats.moveSeconds:null;
   for(const k of replayLeaderboardCounters){
