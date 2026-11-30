@@ -194,3 +194,61 @@ function replayOverallAggregate(group,mode='all',weight='time'){
  }
  return out;
 }
+
+
+/* Player highlight index, based on observed event credits and legacy local snapshots.
+ * State activations are deliberately separate from credited outcomes. */
+const replayMomentTypes=Object.freeze({
+ goal_credit:{label:'Goal',category:'attack',source:'counter'},
+ assist:{label:'Assist',category:'attack',source:'counter'},
+ save:{label:'Save',category:'defense',source:'counter'},
+ steal:{label:'Steal',category:'defense',source:'counter'},
+ ankle_break:{label:'Ankle break',category:'attack',source:'counter'},
+ pass_count:{label:'Pass credit',category:'passing',source:'counter'},
+ dive:{label:'Dive state',category:'attempt',source:'state'},
+ slide:{label:'Slide state',category:'attempt',source:'state'},
+ steal_attempt:{label:'Steal attempt',category:'attempt',source:'state'},
+ shot:{label:'Shot state',category:'attempt',source:'state'},
+ dribble:{label:'Dribble state',category:'attempt',source:'state'},
+ bicycle:{label:'Bicycle state',category:'attempt',source:'state'},
+ stunned:{label:'Stunned',category:'other',source:'state'}
+});
+function replayPlayerMoments(frames,options={}){
+ const byPlayer=new Map(),last=new Map(),explicit=new Set(),baseline=Object.create(null),fallback=[];
+ const local=options.localId==null?null:String(options.localId),roster=options.roster||{};
+ const keys={Goals:'goal_credit',Assists:'assist',Saves:'save',Steals:'steal',AnkleBreakers:'ankle_break',FilteredPasses:'pass_count'};
+ function add(e){
+  if(!byPlayer.has(e.id))byPlayer.set(e.id,[]);
+  byPlayer.get(e.id).push(e);
+ }
+ for(const f of frames){
+  if(!Number.isFinite(f.t))continue;
+  if(local!==null&&f.localStats&&roster[local]?.kind!=='npc'){
+   for(const [k,type] of Object.entries(keys)){
+    const n=f.localStats[k];if(!Number.isSafeInteger(n)||n<0)continue;
+    if(baseline[k]!=null&&n>baseline[k])fallback.push({id:local,t:f.t,type,delta:n-baseline[k],source:'snapshot'});
+    baseline[k]=n;
+   }
+  }
+  if(!Array.isArray(f.events))continue;
+  for(const e of f.events.slice(0,64)){
+   if(!e||!Object.hasOwn(replayMomentTypes,e.type)||e.playerId==null||!Number.isFinite(e.t)||Math.abs(e.t-f.t)>.1)continue;
+   const spec=replayMomentTypes[e.type],id=String(e.playerId);
+   if(e.source!==spec.source||roster[id]?.kind==='npc'||(f.players||[]).some(p=>String(p.id)===id&&p.kind==='npc'))continue;
+   const delta=e.source==='counter'?e.delta:1;
+   if(!Number.isSafeInteger(delta)||delta<1)continue;
+   const key=id+'|'+e.type,signature=e.t+'|'+delta;
+   if(last.get(key)===signature)continue;last.set(key,signature);
+   if(e.source==='counter'&&id===local)explicit.add(e.type);
+   add({id,t:e.t,type:e.type,delta,source:e.source});
+  }
+ }
+ // Legacy recordings may only have local snapshots. Prefer explicit credits for a counter
+ // whenever that counter has an event stream, avoiding double-counted highlights.
+ for(const e of fallback)if(!explicit.has(e.type))add(e);
+ for(const rows of byPlayer.values())rows.sort((a,b)=>a.t-b.t);
+ return byPlayer;
+}
+function replayFilterMoments(rows,filter='all',start=-Infinity,end=Infinity){
+ return rows.filter(e=>e.t>=start&&e.t<=end&&(filter==='all'||e.type===filter||replayMomentTypes[e.type]?.category===filter));
+}

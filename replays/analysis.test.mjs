@@ -63,3 +63,26 @@ test('overall uses account identity, keeps anonymous identities apart, and prese
  assert.equal(agg.matches,2);close(agg.seconds,.8);assert.equal(agg.stats.Goals.total,1);assert.equal(agg.stats.Goals.observed,1);
  close(context.replayOverallAggregate(group,'all','match').heat.reduce((x,y)=>x+y,0),2);
 });
+
+test('player moments distinguish defensive credits from action states and ignore malformed events',()=>{
+ const rows=[{t:0,localStats:{Goals:0,Saves:2}},{t:.1,localStats:{Goals:1,Saves:2},events:[
+ {t:.1,playerId:1,type:'goal_credit',source:'counter',delta:1},
+ {t:.1,playerId:2,type:'save',source:'counter',delta:1},
+ {t:.1,playerId:2,type:'dive',source:'state'},
+ {t:.1,playerId:2,type:'save',source:'state'},
+ {t:30,playerId:2,type:'steal',source:'counter',delta:1}
+ ]},{t:.2,localStats:{Goals:1,Saves:3}}];
+ const moments=context.replayPlayerMoments(rows,{localId:1});
+ assert.equal(moments.get('1').length,2);
+ assert.equal(moments.get('1')[0].source,'counter');
+ assert.equal(moments.get('1')[1].source,'snapshot');
+ assert.equal(moments.get('2').length,2);
+ assert.equal(context.replayFilterMoments(moments.get('2'),'defense').length,1);
+ assert.equal(context.replayFilterMoments(moments.get('2'),'attempt').length,1);
+ assert.equal(context.replayFilterMoments(moments.get('1'),'all',.15,.3).length,1);
+});
+test('snapshot baselines and resets do not create fictitious highlights',()=>{
+ const rows=[{t:0,localStats:{Goals:8}},{t:.1,localStats:{Goals:0}},{t:.2,localStats:{Goals:2}}];
+ const result=context.replayPlayerMoments(rows,{localId:1}).get('1');
+ assert.equal(result.length,1);assert.equal(result[0].delta,2);assert.equal(result[0].t,.2);
+});
