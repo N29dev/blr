@@ -1,4 +1,4 @@
-import {RIN_MOVEMENTS,RIN_CURVES} from '../engine/styles/rin.mjs?v=1';
+import {RIN_MOVEMENTS,RIN_CURVES} from '../engine/styles/rin.mjs?v=2';
 import {NAGI_MOVEMENTS} from '../engine/styles/nagi.mjs?v=1';
 import {previewControls,bindPreviewPlayback} from './preview-playback.mjs?v=1';
 import {flight3D,POST_LANDING_SECONDS} from './physics-model.mjs?v=6';
