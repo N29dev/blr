@@ -1,4 +1,4 @@
-import {RIN_BUFF} from '../engine/styles/rin.mjs?v=1';
+import {RIN_BUFF} from '../engine/styles/rin.mjs?v=2';
 import {NAGI_CATALOG,NAGI_MOVE_IDS,NAGI_SHOTS,NEL_NAGI_LEGACY} from '../engine/styles/nagi.mjs?v=1';
 import {getAiku,aikuStats} from '../engine/styles/aiku.mjs?v=1';
 import {aikuEmbedOptions} from './aiku-preview.mjs?v=1';
