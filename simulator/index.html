@@ -6,12 +6,13 @@
 import '../field/geometry.js';
 import {AIKU,getAiku,aikuSelect,aikuCheck,aikuCooldown,aikuShot,motionPosition as aikuMotion,dashStop as aikuDashStop,guided as aikuGuided} from '../engine/styles/aiku.mjs?v=1';
 import {DERIVED_KITS} from '../wiki/derived-kits.mjs?v=7';
-import {TECHNICAL_ABILITIES} from '../wiki/technical-abilities.mjs?v=44';
-import {sourceMovement,movementAt,sourceCurve,curveFlight,curveHeading} from '../wiki/source-motion-review.mjs?v=25';
+import {TECHNICAL_ABILITIES} from '../wiki/technical-abilities.mjs?v=45';
+import {NAGI_MOVE_IDS,NAGI_SHOTS,NEL_NAGI_LEGACY,nagiCheck} from '../engine/styles/nagi.mjs?v=1';
+import {sourceMovement,movementAt,sourceCurve,curveFlight,curveHeading} from '../wiki/source-motion-review.mjs?v=26';
 import {sourcePass,guidedFlight,sourceShot,straightFlight,pickupContact} from '../wiki/flight-3d.mjs?v=19';
 import {PHYSICS,advanceBall,kaiserImpactFlight,flight3D} from '../wiki/physics-model.mjs?v=6';
 const $=id=>document.getElementById(id),G=globalThis.BLRFieldGeometry,L=G.lengthX,D=G.widthZ,ground=G.groundY,dt=PHYSICS.dt,rad=x=>x*Math.PI/180,deg=x=>x*180/Math.PI,clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),norm=x=>((x+180)%360+360)%360-180;
-const opt=(s,v,t)=>s.add(new Option(t,v)),keys=new Set(),slots=['C','V','B'],selected={},cd={},styles={...DERIVED_KITS,...TECHNICAL_ABILITIES};
+const opt=(s,v,t)=>s.add(new Option(t,v)),keys=new Set(),slots=['C','V','B'],selected={},cd={},styles={...DERIVED_KITS,...TECHNICAL_ABILITIES,'nel-nagi':{style:NEL_NAGI_LEGACY.label,entries:NEL_NAGI_LEGACY.entries.map(e=>({...e,variant:'Standalone archive',stats:[{label:'Cooldown',value:e.cd}],condition:e.condition||'',legacyNagi:true}))}};
 const canvas=$('view'),ctx=canvas.getContext('2d'),W=960,H=600;let aikuAction=null,aikuBuff=null,aikuCharged=false;let player,people,ball,owner,flight,motion,clock=0,ignoreUntil=0,trail=[],message='',last=0,acc=0,bodyYaw=90,jumpV=0,visualYaw=90,renderSpeed=0,vx=0,vz=0,anim=null,previous=null,ballSpin=0,charging=null,pendingShot=null,shotReady=0,actionAnim=null,stepDistance=0,lastGrounded=true,slideState=null,dribbleUntil=0,dribbleReady=0,slideReady=0,stamina=100,runToggle=false,pendingPass=null,pendingFlick=null,aimedTeammate=null,requestReady=0,pendingAbility=null,abilityVisual=null;
 const BASE=Object.freeze({jumpHeight:8.15,slideSpeed:65,slideDecel:60,slideStop:9,slideCooldown:3,dribbleCooldown:3,passDelay:.2,passCooldown:1});
 const SHOT=Object.freeze({min:50,max:110,rate:125,hold:50/45,cooldown:.4,volleyDelay:.3,tilt:.3});
@@ -25,11 +26,10 @@ function lateralInput(){if($("side").value!=="auto")return Number($("side").valu
 const lateralSign=x=>Math.sign(x)*Math.round(Math.abs(x))||1;
 const movementHeading=()=>{const [x,z]=inputVector();return Math.hypot(x,z)>.01?deg(Math.atan2(x,z)):bodyYaw;};
 const clipsReady=R6&&Promise.all(Array.from({length:10},(_,i)=>fetch("../replays/motion-library/part-"+i+".txt?v=1",{credentials:"omit"}).then(r=>{if(!r.ok)throw Error("HTTP "+r.status);return r.text()}))).then(parts=>{R6.load(JSON.parse(parts.join("")));$("rigstatus").textContent="R6 motion references loaded · ability-specific clips not included";}).catch(()=>{$("rigstatus").textContent="R6 reference clips unavailable; using default rig";});
-const manualIds={'Dash':'nagi-dash','Zero Reset Turn':34188,'Direct Heel Lift':33975,'Trap Shot':33533,'Breakdance Shot':33896,'I Am Nagi':33723};
-const manualShots={'Trap Shot':{p:130,k:.35,mode:'additive'},'Breakdance Shot':{p:170,k:.1},'Direct Heel Lift':{p:160,k:.15},'I Am Nagi':{p:161.5,k:.2,mode:'additive'}};
+// Current Nagi and standalone archive are resolved in the shared engine, never by old line IDs.
 const tell=s=>{$('status').textContent=s;message=s};
 function cooldown(e,imp){let a=(imp?.stats||e.stats||[]).filter(s=>/^(Cooldown|Client cooldown argument)$/.test(s.label)&&Number.isFinite(+s.value));return a.length===1?+a[0].value:null}
-function models(e){const manual=!e.implementations,impls=e.implementations||[{source:{from:manualIds[e.name]},label:e.name,checks:[],shot:manualShots[e.name]}],out=[];
+function models(e){const manual=!e.implementations,impls=e.implementations||[{source:{from:e.legacyNagi?e.move:NAGI_MOVE_IDS[e.name]},label:e.name,checks:[],shot:e.legacyNagi?e.shot:NAGI_SHOTS[e.name]}],out=[];
  for(const imp of impls){const id=imp.source?.from,m=sourceMovement(id),c=sourceCurve(id),p=sourcePass(id),s=sourceShot(id),fallback=imp.shot;const checks=[...(e.selection||[]),...(imp.checks||[]),e.condition||''];const add=(kind,spec,why='')=>out.push({e,imp,kind,spec,why,checks,cd:cooldown(e,imp)});
  if(m)add('movement',m,m.params.some(p=>p.value==null)?'Unresolved movement distance':'');
  if(c)add('curve',c,(c.p==null&&!c.powers?.length)||c.tilt==null||c.tiltUnknown?'Unresolved launch parameters':'');
@@ -54,7 +54,7 @@ function syncBall(){if(!owner)return;const a=rad(owner===player?bodyYaw:90);ball
 function assign(p){owner=p;flight=null;trail=[];previous=null;if(p)syncBall();else ball={x:player.x+5,z:player.z,y:PHYSICS.landingY};ignoreUntil=clock+.25;}
 $('assign').onclick=()=>assign(people.find(p=>p.id===$('holder').value)||null);$('give').onclick=()=>assign(player);$('reset').onclick=reset;for(const id of ['team','enemy'])$(id).onchange=reset;
 function playFlight(result,origin,shooter){if(!result?.points?.length)throw Error('No flight points');owner=null;trail=[];ignoreUntil=clock+.22;previous=null;flight={result,origin,shooter,t:0,i:0,v:null};ball={x:origin.x,y:result.points[0].y,z:origin.z};}
-function launch(s,kind,origin=ball,shooter=player,activation={}){const yaw=+$('yaw').value,elev=+$('elev').value,launchY=Math.max(PHYSICS.landingY,origin.y),side=activation.lateral??lateralInput(),pitchContact=contact();let r;
+function launch(s,kind,origin=ball,shooter=player,activation={}){const yaw=s.captureAim?(activation.yaw??+$('yaw').value):+$('yaw').value,elev=s.captureAim?(activation.elev??+$('elev').value):+$('elev').value,launchY=Math.max(PHYSICS.landingY,origin.y),side=activation.lateral??lateralInput(),pitchContact=contact();let r;
  if(kind==='kaiser')r=kaiserImpactFlight({yaw,elevation:elev,launchY,postLanding:5,contact:pitchContact});
  else if(kind==='curve'){const body=s.aim==='body',captured=/captured/.test(s.aim),response=s.aim==='rotated response frame',launchYaw=body?bodyYaw:captured?(activation.yaw??yaw):response?bodyYaw-(Number(s.note?.match(/rotated \+(\d+)°/)?.[1])||0):yaw,launchElev=body?0:captured?(activation.elev??elev):elev,vectorYaw=s.side==='right'?bodyYaw+90:s.side==='body'?bodyYaw+90*lateralSign(side):bodyYaw+Number($('curveoffset').value);r=curveFlight(s,{power:s.p??s.powers[0],tilt:s.tilt,elevation:launchElev,yaw:launchYaw,vectorYaw,height:launchY,air:!!s.air&&player.y>.05,postLanding:5,contact:pitchContact});}
  else if(kind==='pass'){const p=activation.target||people.find(p=>p.id===$('target').value&&p.role==='team');if(!p)throw Error('Select a teammate');r=guidedFlight(s,{distance:Math.hypot(p.x-origin.x,p.z-origin.z),bearing:deg(Math.atan2(p.x-origin.x,p.z-origin.z)),receiverSpeed:0,bodyYaw,sideInput:side,releaseDelay:activation.delay,launchY,awakened:$('kit').value==='awakening',pickup:false,postLanding:5,contactModel:pitchContact});}
@@ -66,9 +66,10 @@ function ability(key){if(isAiku())return activateAiku(key);const a=selected[key]
  if(off&&!on&&owner===player)return tell('This response requires you to be off the ball.');
  if(on&&!off&&owner!==player)return tell('This response requires possession.');
  if(/grounded/i.test(checks)&&player.y>.05&&!/non.grounded|airborne/i.test(checks))return tell('Grounded activation required.');
+ if($('style').value==='nagi'){const why=nagiCheck(a.e.name,{onBall:owner===player,grounded:player.y<=.05,loose:!owner,ballDistance:Math.hypot(ball.x-player.x,ball.y-(ground+3+player.y),ball.z-player.z),ballY:ball.y,enemyHolder:owner?.role==='enemy'});if(why)return tell(why);}
  if(a.kind!=='movement'&&owner!==player)return tell('Ball release components need your possession in this prototype. Off-ball server acquisition is not modeled.');
  const desc=a.spec?.description||'',movement=a.kind==='movement',response=movement?/response|callback-driven/i.test(desc)&&!(a.spec.stages||[]).some(x=>x.at>0):true;
- const delay=response?Number($('abilitydelay').value)/1000:0;
+ const delay=response?Number($('abilitydelay').value)/1000+(a.spec?.requestDelay||a.e.requestDelay||0):0;
  const activation={lateral:lateralInput(),yaw:+$('yaw').value,elev:+$('elev').value,heading:bodyYaw,moveHeading:movementHeading(),target:people.find(p=>p.id===$('target').value&&p.role==='team'),delay};
  charging=pendingShot=pendingPass=pendingFlick=slideState=null;vx=vz=0;
  const visual=movement?'dribble':a.spec?.air&&player.y>.05?'header':'shoot';
