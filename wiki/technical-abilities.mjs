@@ -4,12 +4,12 @@ import {getAiku,aikuStats} from '../engine/styles/aiku.mjs?v=1';
 import {aikuEmbedOptions} from './aiku-preview.mjs?v=1';
 import {renderHitboxShowcase} from './hitbox-showcase.mjs?v=2';
 import {abilitySequenceInfo} from './ability-sequences.mjs?v=3';
-import {sourcePass,sourceShot,renderGuidedPass,renderSourceShots} from './flight-3d.mjs?v=20';
-import {sourceMovement,sourceCurve,curveStats,sourceMechanics,renderSourceMovement,renderSourceCurve} from './source-motion-review.mjs?v=27';
+import {sourcePass,sourceShot,renderGuidedPass,renderSourceShots} from './flight-3d.mjs?v=21';
+import {sourceMovement,sourceCurve,curveStats,sourceMechanics,renderSourceMovement,renderSourceCurve} from './source-motion-review.mjs?v=28';
 import {MOVEMENT_REVIEW,renderMovementReview} from './movement-review.mjs?v=3';
 import {RARE_LUA_REVIEW,renderRarePass} from './rare-lua-review.mjs?v=2';
 import {EPIC_REVIEW} from './epic-review.mjs?v=2';
-import {DERIVED_KITS} from './derived-kits.mjs?v=8';
+import {DERIVED_KITS} from './derived-kits.mjs?v=9';
 import {renderAbilityMath} from './ability-math.mjs?v=23';
 // Community gameplay reference. Only derived statistics; no original game source.
 // Separate from manually tested values. Do not promote client timers to server-confirmed mechanics.
@@ -263,7 +263,7 @@ export function abilityEmbedOptions({style,ability,kit,variant,type}={}){
  const options=[],counts=new Map();
  for(const entry of entries){
   if(requested==='nel-rin'&&!entry.variant.startsWith('Mastery'))continue;
-  if(key&&embedSlug(entry.name)!==key||kitKey&&entry.kit!==kitKey||variant&&embedSlug(entry.variant)!==embedSlug(variant))continue;
+  if(key&&embedSlug(entry.name)!==key&&!(slug==='kaiser'&&((key==='emperors-route-dribble'&&['Emperor\'s Route','Emperor\'s Dribble','Royal Route'].includes(entry.name))||(key==='impact'&&entry.name==='IMPACT.')))||kitKey&&entry.kit!==kitKey||variant&&embedSlug(entry.variant)!==embedSlug(variant))continue;
   let previews=[];
   if(slug==='nel-nagi'){
    if(entry.move)previews.push({node:renderSourceMovement(entry.move),kind:'movement'});
