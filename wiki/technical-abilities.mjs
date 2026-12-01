@@ -1,14 +1,15 @@
+import {RIN_BUFF} from '../engine/styles/rin.mjs?v=1';
 import {NAGI_CATALOG,NAGI_MOVE_IDS,NAGI_SHOTS,NEL_NAGI_LEGACY} from '../engine/styles/nagi.mjs?v=1';
 import {getAiku,aikuStats} from '../engine/styles/aiku.mjs?v=1';
 import {aikuEmbedOptions} from './aiku-preview.mjs?v=1';
 import {renderHitboxShowcase} from './hitbox-showcase.mjs?v=2';
 import {abilitySequenceInfo} from './ability-sequences.mjs?v=3';
-import {sourcePass,sourceShot,renderGuidedPass,renderSourceShots} from './flight-3d.mjs?v=18';
-import {sourceMovement,sourceCurve,curveStats,sourceMechanics,renderSourceMovement,renderSourceCurve} from './source-motion-review.mjs?v=26';
+import {sourcePass,sourceShot,renderGuidedPass,renderSourceShots} from './flight-3d.mjs?v=20';
+import {sourceMovement,sourceCurve,curveStats,sourceMechanics,renderSourceMovement,renderSourceCurve} from './source-motion-review.mjs?v=27';
 import {MOVEMENT_REVIEW,renderMovementReview} from './movement-review.mjs?v=3';
 import {RARE_LUA_REVIEW,renderRarePass} from './rare-lua-review.mjs?v=2';
 import {EPIC_REVIEW} from './epic-review.mjs?v=2';
-import {DERIVED_KITS} from './derived-kits.mjs?v=7';
+import {DERIVED_KITS} from './derived-kits.mjs?v=8';
 import {renderAbilityMath} from './ability-math.mjs?v=23';
 // Community gameplay reference. Only derived statistics; no original game source.
 // Separate from manually tested values. Do not promote client timers to server-confirmed mechanics.
@@ -233,6 +234,7 @@ function prepareDerived(a,slug){
 function simulationPreviews(a,fresh,{split=false}={}){
  if(a.styleSlug==='aiku'&&getAiku(a.name))return aikuEmbedOptions([a]).map(p=>({node:p.node,kind:p.kind,impIndex:-1}));
  const rows=[],add=(node,kind,impIndex=-1)=>{if(node)rows.push({node,kind,impIndex});};
+ if(a.styleSlug==='rin'&&a.name==='Destroyer Mode'){const box=el('details',null,'am-box');box.append(el('summary','Temporary speed boost'),el('p','+'+RIN_BUFF.speedBoost+' studs/s for up to '+RIN_BUFF.duration+' s; cleanup can end the effect earlier. Other server-side effects are unverified.'));add(box,'buff',0);return rows;}
  const movement=fresh?MOVEMENT_REVIEW[a.name]:null;
  if(movement?.model)add(renderMovementReview(a.name),'movement');
  for(const [index,imp] of a.implementations.entries()){
@@ -255,11 +257,12 @@ function simulationPreviews(a,fresh,{split=false}={}){
 }
 const embedSlug=value=>String(value??'').normalize('NFKD').toLowerCase().replace(/['’]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 export function abilityEmbedOptions({style,ability,kit,variant,type}={}){
- const slug=embedSlug(style),key=embedSlug(ability),kitKey=({awk:'awakening',chem:'chemical',chemistry:'chemical'})[embedSlug(kit)]||embedSlug(kit);
+ const requested=embedSlug(style),slug=requested==='nel-rin'?'rin':requested,key=embedSlug(ability),kitKey=({awk:'awakening',chem:'chemical',chemistry:'chemical'})[embedSlug(kit)]||embedSlug(kit);
  const entries=TECHNICAL_ABILITIES[slug]?.entries||(slug==='nel-nagi'?NEL_NAGI_LEGACY.entries.map(e=>({...e,variant:'Standalone archive'})):null)||DERIVED_KITS[slug==='easter-kaiser'?'kaiser':slug]?.entries||[];
  if(slug==='aiku')return aikuEmbedOptions(entries,{ability:key,kit:kitKey,variant,type});
  const options=[],counts=new Map();
  for(const entry of entries){
+  if(requested==='nel-rin'&&!entry.variant.startsWith('Mastery'))continue;
   if(key&&embedSlug(entry.name)!==key||kitKey&&entry.kit!==kitKey||variant&&embedSlug(entry.variant)!==embedSlug(variant))continue;
   let previews=[];
   if(slug==='nel-nagi'){
