@@ -1,14 +1,15 @@
+import {NAGI_CATALOG,NAGI_MOVE_IDS,NAGI_SHOTS,NEL_NAGI_LEGACY} from '../engine/styles/nagi.mjs?v=1';
 import {getAiku,aikuStats} from '../engine/styles/aiku.mjs?v=1';
 import {aikuEmbedOptions} from './aiku-preview.mjs?v=1';
 import {renderHitboxShowcase} from './hitbox-showcase.mjs?v=2';
 import {abilitySequenceInfo} from './ability-sequences.mjs?v=3';
 import {sourcePass,sourceShot,renderGuidedPass,renderSourceShots} from './flight-3d.mjs?v=18';
-import {sourceMovement,sourceCurve,curveStats,sourceMechanics,renderSourceMovement,renderSourceCurve} from './source-motion-review.mjs?v=24';
+import {sourceMovement,sourceCurve,curveStats,sourceMechanics,renderSourceMovement,renderSourceCurve} from './source-motion-review.mjs?v=26';
 import {MOVEMENT_REVIEW,renderMovementReview} from './movement-review.mjs?v=3';
 import {RARE_LUA_REVIEW,renderRarePass} from './rare-lua-review.mjs?v=2';
 import {EPIC_REVIEW} from './epic-review.mjs?v=2';
 import {DERIVED_KITS} from './derived-kits.mjs?v=7';
-import {renderAbilityMath} from './ability-math.mjs?v=22';
+import {renderAbilityMath} from './ability-math.mjs?v=23';
 // Community gameplay reference. Only derived statistics; no original game source.
 // Separate from manually tested values. Do not promote client timers to server-confirmed mechanics.
 const S='client review · 26 Nov 2026';
@@ -19,28 +20,7 @@ const cfg=(label,value,unit='')=>f(label,value,unit,'Configured');
 const time=(label,v)=>f(label,v,'s');
 const shot=(p,t)=>[cfg('Shot power',p),cfg('Vertical tilt',t)];
 const entry=(name,kit,input,variant,condition,stats,description,unknown=[])=>({name,kit,input,variant,condition,stats,description,unknown});
-export const TECHNICAL_ABILITIES={
- nagi:{
-  reviewedOn:S,
-  summary:'Nagi and its mastery upgrades share one current style page. The separate older NEL Nagi kit is retained below for historical context, not mixed into the current kit.',
-  entries:[
-   entry('Trap','base','C','Regular','Available when the ball is not anchored and the ability is ready.',[cd(45),flow(38,'Singularity cleanup cooldown'),time('On-ball recast timer',2),time('Off-ball recast timer',1),time('On-ball lift sequence',0.9),f('Animation speed modifier',1.35,'×')],'Controls and lifts the ball, opening a Trap Shot follow-up. The full cooldown is applied on cleanup; actual trap protection needs testing.',['Animation length','Actual trap duration','Player i-frames','Ball i-frames']),
-   entry('Trap Shot','base','C','Regular','Follow-up after Trap; possession and sufficient stamina required.',[cd(45),flow(38),time('Shot request delay',0.35),time('Scheduled cleanup',0.6),...shot(130,0.35)],'Initial velocity uses camera direction plus a vertical tilt, multiplied by shot power. The actual launch is response-dependent.',['Actual shot startup','Endlag','Player i-frames','Ball i-frames','First landing range']),
-   entry('Dash','base','V','Regular','Ability ready.',[cd(30)],'Lateral dash. The client selects left or right from movement direction. It does not establish actual travel distance or movement duration.',['Dash distance','Dash duration','Player i-frames','Endlag']),
-   entry('Skull Trap','base','C','Mastery I','Ability ready; ball not anchored; no existing trap state.',[cd(40),flow(34),time('Recast timer',1.5),time('Animation stop timer',3),time('Post-cleanup cooldown delay',1.4)],'Replaces Trap at mastery I. Opens Breakdance Shot; timers and possession changes can end the trap earlier.',['Animation length','Actual duration','Player i-frames','Ball i-frames']),
-   entry('Breakdance Shot','base','C','Mastery I','On-ball; Skull Trap follow-up state; ability ready.',[cd(40),flow(34),time('Shot request delay',1.5),time('Scheduled cleanup',2),...shot(170,0.1),cfg('Shot height parameter',20)],'Replaces Trap Shot at mastery I. The shared shooting helper clamps the vertical aim component to at least 0.1, then applies effective power without normalization. Release remains response-dependent.',['Actual shot startup','Endlag','Player i-frames','Ball i-frames','First landing range']),
-   entry('Zero Reset Turn','base','V','Mastery II','On-ball, grounded, ability ready; not trapped.',[cd(45),flow(38.25),cfg('Movement distance parameter',63,'stud'),f('Initial forward target',5,'stud'),time('Initial dash time parameter',0.1),time('Curved movement delay',0.2),time('Scheduled cleanup',0.6)],'Curved movement uses a quadratic Bézier steering path. The 63-stud configuration is used in velocity calculation, not guaranteed displacement.',['Actual dash distance','Actual duration','Player i-frames','Ball i-frames']),
-   entry('Direct Heel Lift','base','B','Mastery III','On-ball, grounded, ability ready; not trapped.',[cd(35),flow(29.75),cfg('Forward dash target',60,'stud'),time('Dash time parameter',0.5),time('Scheduled cleanup',1.5),...shot(160,0.15)],'Forward movement followed by a shot through a shared helper. A configured movement target is not the same as measured travel.',['Actual shot startup','Animation length','Endlag','Player i-frames','Ball i-frames','First landing range']),
-   entry('I Am Nagi','awakening','B','Regular','Awakened, grounded, on-ball; ball not anchored; ability ready.',[cd(70),time('Request delay',0.1),time('Fallback cleanup',10),f('Shot power',161.5),f('Vertical tilt',0.2)],'Cutscene shot with camera-direction velocity. The actual cutscene and release depend on the response; the fallback timer is not the cutscene length.',['Cutscene length','Actual shot startup','Player i-frames','Ball i-frames','First landing range']),
-   entry('Effortless Miracle','awakening','V','Mastery IV','Awakened; loose ball within 30 studs, world Y ≥ 14; ability ready. Excludes goalkeeper-associated ball if goalkeeper is in the penalty area.',[cfg('Cooldown',30,'s'),...shot(200,0.1),time('Fallback cleanup',16)],'Available before Effortless Miracle is used in an awakening; the V slot then displays Zero Reset Turn.',['Actual cutscene length','Shot startup','Player i-frames','Ball i-frames','First landing range']),
-   entry('Five Stage Volley','awakening','B','Mastery IV','Awakened, on-ball, grounded; ability ready.',[cfg('Cooldown',70,'s'),...shot(200,0.18),time('Fallback cleanup',38)],'On-ball awakened volley variant. The helper schedules a fallback cleanup; normal release is triggered by a response. This is not the measured cutscene length.',['Actual cutscene length','Shot startup','Player i-frames','Ball i-frames','First landing range']),
-   entry('Two Stage Volley','awakening','B','Mastery IV','Awakened, off-ball; opponent-held ball condition and ability ready.',[cfg('Cooldown',70,'s'),...shot(171,0.18),time('Fallback cleanup',16)],'Off-ball awakened volley variant. Server acceptance and exact range remain unverified.',['Actual cutscene length','Shot startup','Player i-frames','Ball i-frames','First landing range'])
-  ],
-  archive:'The separate older NEL Nagi kit lists Trap / Trap Shot / Side Trap Shot, Zero Reset Turn and Juggling Shot, with Death Dance, Five Stage Volley / Two Stage Volley and Tap Lift / Space Shot in awakening. It may predate the mastery rework; the export alone does not establish its active modes or dates. Trap Dance and Trap CR modules also exist, but their current availability is not confirmed.',
-  awakeningNote:'Awakening IV replaces the regular C kit with Skull Trap / Breakdance Shot, V with Effortless Miracle (then Zero Reset Turn after use), and B with the possession-dependent volley. Without mastery IV, regular Trap / Trap Shot and Dash remain available during awakening.',
-  chemicalNote:'A historical NEL Nagi–NEL Reo reaction is documented in the announcement archive. Its current timing and availability need gameplay verification.'
- }
-};
+export const TECHNICAL_ABILITIES=NAGI_CATALOG;
 const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n;};
 const mechanics={
  Trap:{type:'Ball control',short:'Lift and control the ball, then use C again for Trap Shot.',context:'C → C · On/off-ball'},
@@ -276,15 +256,19 @@ function simulationPreviews(a,fresh,{split=false}={}){
 const embedSlug=value=>String(value??'').normalize('NFKD').toLowerCase().replace(/['’]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 export function abilityEmbedOptions({style,ability,kit,variant,type}={}){
  const slug=embedSlug(style),key=embedSlug(ability),kitKey=({awk:'awakening',chem:'chemical',chemistry:'chemical'})[embedSlug(kit)]||embedSlug(kit);
- const entries=TECHNICAL_ABILITIES[slug]?.entries||DERIVED_KITS[slug==='easter-kaiser'?'kaiser':slug]?.entries||[];
+ const entries=TECHNICAL_ABILITIES[slug]?.entries||(slug==='nel-nagi'?NEL_NAGI_LEGACY.entries.map(e=>({...e,variant:'Standalone archive'})):null)||DERIVED_KITS[slug==='easter-kaiser'?'kaiser':slug]?.entries||[];
  if(slug==='aiku')return aikuEmbedOptions(entries,{ability:key,kit:kitKey,variant,type});
  const options=[],counts=new Map();
  for(const entry of entries){
   if(key&&embedSlug(entry.name)!==key||kitKey&&entry.kit!==kitKey||variant&&embedSlug(entry.variant)!==embedSlug(variant))continue;
   let previews=[];
-  if(TECHNICAL_ABILITIES[slug]){
-   if(entry.name==='Dash')previews=[{node:renderSourceMovement('nagi-dash'),kind:'movement'}];
-   else for(const kind of ['shot','movement']){const node=renderAbilityMath(entry.name,null,{kind});if(node)previews.push({node,kind});}
+  if(slug==='nel-nagi'){
+   if(entry.move)previews.push({node:renderSourceMovement(entry.move),kind:'movement'});
+   if(entry.shot)previews.push({node:renderAbilityMath(entry.name,{shot:entry.shot},{kind:'shot'}),kind:'shot'});
+  }else if(TECHNICAL_ABILITIES[slug]){
+   const id=NAGI_MOVE_IDS[entry.name],shot=NAGI_SHOTS[entry.name];
+   if(id)previews.push({node:renderSourceMovement(id),kind:'movement'});
+   if(shot)previews.push({node:renderAbilityMath(entry.name,{shot},{kind:'shot'}),kind:'shot'});
   }else{
    const {a,fresh}=prepareDerived(entry,slug);
    previews=simulationPreviews({...a,styleSlug:slug},fresh,{split:true});
@@ -352,7 +336,7 @@ export function renderTechnicalAbilities(root,slug){
  if(!root||root.querySelector('#technical-abilities'))return;const data=TECHNICAL_ABILITIES[slug];if(!data){renderDerived(root,slug);return;}
  const section=el('section',null,'wiki-details-section');section.id='technical-abilities';
  const intro=el('div',null,'ta-intro');intro.append(el('h2','Moveset'),el('span',data.entries.length+' moves · 4 mastery levels','ta-count'));
- section.append(el('style',css),intro,el('p','Regular Nagi and mastery upgrades · Client selector reviewed against the 26 Nov 2026 export. Actual measurements remain separate.','ta-subtitle'));
+ section.append(el('style',css),intro,el('p','Regular Nagi and mastery upgrades · v480 shared client models. Actual measurements remain separate.','ta-subtitle'));
  const selector=el('details');selector.append(el('summary','Nagi slot selection'),el('p','Regular C changes from Trap to Trap Shot when trapped. Mastery I changes C to Skull Trap / Breakdance Shot outside awakening; mastery II changes V to Zero Reset Turn; mastery III adds Direct Heel Lift on B. Mastery IV awakening selects Skull Trap / Breakdance Shot on C, Effortless Miracle on V until used (then Zero Reset Turn), and Five Stage Volley on B with possession or Two Stage Volley without possession. Regular awakening retains Trap / Trap Shot and Dash, and adds I Am Nagi. Disabled mastery levels can change which moves are shown.'));section.append(selector);
  const controls=el('div',null,'ta-controls'),tabs=el('div',null,'ta-tabs');tabs.setAttribute('role','group');tabs.setAttribute('aria-label','Ability kit');
  const filter=el('div',null,'ta-filter'),variant=el('select'),units=el('select');variant.setAttribute('aria-label','Mastery level');units.setAttribute('aria-label','Distance units');
@@ -371,7 +355,7 @@ export function renderTechnicalAbilities(root,slug){
   detail.open=expanded.has(a.name);detail.addEventListener('toggle',()=>{if(detail.open)expanded.add(a.name);else expanded.delete(a.name);});
   detail.append(el('p',a.description));if(['Breakdance Shot','Direct Heel Lift','Effortless Miracle','Five Stage Volley','Two Stage Volley'].includes(a.name)){const cut=['Effortless Miracle','Five Stage Volley','Two Stage Volley'].includes(a.name);detail.append(el('p',cut?'Shared server cutscene shot assigns 1 s ball protection where that server path is used. Ability-specific use is not verified.':'Shared server shot helper defaults to 2 s ball protection, overridable. Ability-specific use is not verified.','ta-missing'));}if(m.formula)detail.append(el('p',m.formula));
   for(const g of ['Timing','Movement','Ball physics']){const rows=a.stats.filter(x=>groupStat(x)===g);if(!rows.length)continue;detail.append(el('h4',g,'ta-detail-group'));const dl=el('dl',null,'ta-detail-rows');for(const x of rows){const row=el('div'),dd=el('dd',valueText(x,units.value));dd.append(el('span',x.kind,'ta-kind'));row.append(el('dt',x.label),dd);dl.append(row);}detail.append(dl);}
-  detail.append(el('p','Still needs testing: '+a.unknown.join(', ')+'.','ta-missing'));const math=a.name==='Dash'?renderSourceMovement('nagi-dash'):renderAbilityMath(a.name);if(math){card.append(math);previewShortcut(card,[math]);}const phase=renderBehavior(a.name);if(phase)card.append(phase);card.append(detail);return card;
+  detail.append(el('p','Still needs testing: '+a.unknown.join(', ')+'.','ta-missing'));const previews=[];if(NAGI_MOVE_IDS[a.name])previews.push(renderSourceMovement(NAGI_MOVE_IDS[a.name]));if(NAGI_SHOTS[a.name])previews.push(renderAbilityMath(a.name,{shot:NAGI_SHOTS[a.name]},{kind:'shot'}));for(const preview of previews)if(preview)card.append(preview);if(previews.length)previewShortcut(card,previews.filter(Boolean));const phase=renderBehavior(a.name);if(phase)card.append(phase);card.append(detail);return card;
  }
  function render(){
   list.replaceChildren();overview.replaceChildren();for(const b of tabs.children)b.setAttribute('aria-pressed',String(b.dataset.kit===active));
@@ -386,6 +370,6 @@ export function renderTechnicalAbilities(root,slug){
  variant.addEventListener('change',render);units.addEventListener('change',render);section.append(controls,overview,list);
  const method=el('details');method.append(el('summary','About these values'),el('p','Configured = balancing parameter. Client-derived = value or timer visible in the client implementation. Neither guarantees actual server behavior; measured shot range, animation length, i-frames and endlag require gameplay tests.'),el('p','The built-in balancing display labels floored stud displacement in game m. The field calibration remains approximate; neither is a physical metre conversion. Dash targets are not guaranteed displacement.'));
  const link=el('a','View manually tested abilities','ta-link');link.href='#tested-abilities';method.append(link);section.append(method);
- const archive=el('details');archive.append(el('summary','Historical NEL Nagi kit'),el('p',data.archive));section.append(archive);
+ const archive=el('details');archive.append(el('summary','Standalone NEL Nagi kit · availability unverified'),el('p',data.archive));for(const a of NEL_NAGI_LEGACY.entries){const c=el('article',null,'ta-card');c.append(el('h3',a.name+' · '+a.input+' · '+a.kit),el('p','Cooldown '+a.cd+' s'+(a.condition?' · '+a.condition:''),'ta-short'));if(a.unknown)c.append(el('p',a.unknown.join(' · '),'ta-missing'));if(a.move)c.append(renderSourceMovement(a.move));if(a.shot)c.append(renderAbilityMath(a.name,{shot:a.shot},{kind:'shot'}));archive.append(c);}section.append(archive);
  const anchor=[...root.querySelectorAll(':scope > .wiki-details-section')].find(s=>s.id==='tested-abilities'||['Abilities','Announced abilities','Patch history'].includes(s.querySelector('h2')?.textContent));root.insertBefore(section,anchor||null);render();
 }
