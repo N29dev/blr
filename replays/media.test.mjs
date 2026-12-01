@@ -21,3 +21,19 @@ test("sound-aware replay with zero sounds is silent, not legacy fallback",()=>{
 test("reject unsafe or malformed recorded sound metadata",()=>{
  const rows=S.recordedTimeline([{t:1,soundEvents:[{t:1,kind:"start",key:1,id:"../other"},{t:1,kind:"start",key:2,id:"123",pos:[1,2,Infinity],speed:99},{t:1,kind:"start",key:2,id:"456"}]},{t:2}]);assert.equal(rows.length,1);assert.equal(rows[0].pos,null);assert.equal(rows[0].speed,8);
 });
+
+test("legacy basic SFX excludes style and awakening audio, preserves ordinary kicks and slides",()=>{
+ const player=(x,sliding=false)=>({id:1,cf:[x,11.17,0],sliding});
+ const frames=[{t:0,players:[player(0)],ball:{state:"held",owner:1,cf:[1,9,0]}},{t:.1,players:[player(1)],ball:{state:"free",cf:[3,9,0]}},{t:.2,players:[player(2,true)],ball:{state:"free",cf:[8,9,0]}},{t:.28,players:[player(3,true)],ball:{state:"free",cf:[14,9,0]}}];
+ assert.deepEqual(S.reconstruct(frames,[],[]).rows.map(e=>e.type),["kick","tackle"]);
+ const ability={t:.4,players:[player(4)],events:[{t:.4,type:"ability_slot",playerId:1,source:"replicated",cooldownChanged:true,rawCooldown:40,name:"Mach Cut In"}]};
+ const result=S.reconstruct([...frames,ability],[],[],{styleAt:()=>"Chigiri"});
+ assert.deepEqual(result.rows.map(e=>e.type),["tackle"]);
+ assert.deepEqual(S.soundIds({type:"ability",soundName:"MACH CUT IN"},new Map([["123",{id:"123",name:"MACH CUT IN"}]]),{}),[]);
+});
+test("legacy goal reset suppresses slide and movement until clock changes",()=>{
+ const player=(x,sliding=false)=>({id:1,cf:[x,11.17,0],sliding});
+ const frames=[{t:0,players:[player(0)],scoreboard:{timer:"2:10"}},{t:.1,players:[player(1)],scoreboard:{timer:"2:10"}},{t:.2,players:[player(3,true)],scoreboard:{timer:"2:10"}},{t:.3,players:[player(4)],scoreboard:{timer:"2:10"}},{t:1,players:[player(5)],scoreboard:{timer:"2:09"}},{t:1.1,players:[player(6,true)],scoreboard:{timer:"2:09"}}];
+ const result=S.reconstruct(frames,[{t:.1,kind:"goal"}],[]);
+ assert.deepEqual(result.rows.map(e=>[e.type,e.t]),[["goal",.1],["tackle",1.1]]);
+});
