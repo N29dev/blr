@@ -1,5 +1,5 @@
-import {abilityEmbedOptions,TECHNICAL_ABILITIES} from '../wiki/technical-abilities.mjs?v=45';
-import {DERIVED_KITS} from '../wiki/derived-kits.mjs?v=6';
+import {abilityEmbedOptions,TECHNICAL_ABILITIES} from '../wiki/technical-abilities.mjs?v=46';
+import {DERIVED_KITS} from '../wiki/derived-kits.mjs?v=8';
 const $=id=>document.getElementById(id);
 const slug=s=>String(s??'').normalize('NFKD').toLowerCase().replace(/['’]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 const params=new URLSearchParams(location.search);
@@ -8,7 +8,7 @@ const fixedStyle=slug(params.get('style')),fixedAbility=slug(params.get('ability
 const style=$('style'),ability=$('ability'),preview=$('preview'),stage=$('stage'),status=$('status'),copy=$('copy');
 const styles=Object.entries(DERIVED_KITS).map(([id,k])=>[id,k.style||id]).filter(([id])=>!TECHNICAL_ABILITIES[id]);
 for(const id of Object.keys(TECHNICAL_ABILITIES))styles.push([id,id[0].toUpperCase()+id.slice(1)]);
-styles.push(['nel-nagi','NEL Nagi · standalone archive']);
+styles.push(['nel-nagi','NEL Nagi · standalone archive'],['nel-rin','NEL Rin · Rin mastery']);
 if(!styles.some(([id])=>id==='easter-kaiser')&&DERIVED_KITS.kaiser)styles.push(['easter-kaiser','Easter Kaiser']);
 styles.sort((a,b)=>a[1].localeCompare(b[1]));
 const styleNames=new Map(styles);
