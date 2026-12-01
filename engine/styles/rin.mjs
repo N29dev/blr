@@ -61,8 +61,8 @@ export function rinCheck(name,c={}){
  if(name!=='Occlusion Break'&&c.grounded===false)return 'Grounded required';
  if(['Curve Shot','Fake Shot','Opposite Direction','Dribble Zone','Annihilate','Occlusion Break','Kill Shot','Two Steps Behind','Vip Shot','Destructive Crash Shot'].includes(name)&&c.onBall===false)return 'Possession required';
  if(name==='Fake Shot'&&c.fake===false)return 'Fake Shot follow-up required';
- if(name==='Two Steps Behind'&&(c.twoStepsUsed||c.pending||c.enemyEligible===false||c.teammateEligible===false))return 'Eligible enemy and teammate, unused awakening required';
- if(name==='Center Of Gravity'){if(c.awk&&(c.onBall===false||c.centerUses>=2||c.pending))return 'Possession and remaining use required';if(c.enemyEligible===false)return 'Eligible enemy required';}
+ if(name==='Two Steps Behind'&&(c.twoStepsUsed||c.pending||c.twoEnemyEligible===false||c.teammateEligible===false))return 'Eligible enemy and teammate, unused awakening required';
+ if(name==='Center Of Gravity'){if(c.awk&&(c.onBall===false||c.centerUses>=2||c.pending))return 'Possession and remaining use required';if(c.centerEligible===false||c.enemyEligible===false)return 'Eligible enemy within 15 studs required';}
  if(name==='Ego Stoppage'&&(c.onBall===true||c.egoWaiting||c.enemyHolder===false||c.enemyDistance>42.5))return 'Eligible enemy holder required';
  if(['Vip Shot','Destructive Crash Shot'].includes(name)&&c.egoWaiting)return 'Ego Stoppage pending';
  return '';
