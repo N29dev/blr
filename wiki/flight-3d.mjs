@@ -1,4 +1,4 @@
-import {RIN_SHOTS,RIN_PASSES} from '../engine/styles/rin.mjs?v=1';
+import {RIN_SHOTS,RIN_PASSES} from '../engine/styles/rin.mjs?v=2';
 import {previewControls,bindPreviewPlayback} from './preview-playback.mjs?v=1';
 import {PHYSICS,shotVelocity,advanceBall,flight3D,POST_LANDING_SECONDS,kaiserImpactFlight} from './physics-model.mjs?v=6';
 // Independent visual reconstruction. World coordinates x right, y up, z forward.
