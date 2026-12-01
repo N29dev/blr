@@ -1,0 +1,7 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {NAGI_CATALOG,NAGI_SHOTS,NAGI_MOVEMENTS,NEL_NAGI_LEGACY,nagiSelect,nagiCheck,steeringTarget} from './styles/nagi.mjs';
+test('current and standalone catalogs stay separate',()=>{assert.equal(NAGI_CATALOG.nagi.entries.length,11);assert.equal(NEL_NAGI_LEGACY.entries.length,12);assert.equal(NAGI_SHOTS['Trap Shot'].p,130);assert.equal(NEL_NAGI_LEGACY.entries.find(x=>x.name==='Trap Shot').shot.p,135);});
+test('mastery and awakening slot selection',()=>{assert.equal(nagiSelect({trapped:true}).C,'Trap Shot');assert.equal(nagiSelect({mastery:1,trapShot:true}).C,'Breakdance Shot');assert.equal(nagiSelect({mastery:3}).B,'Direct Heel Lift');assert.equal(nagiSelect({mastery:3,awk:true}).B,'I Am Nagi');assert.equal(nagiSelect({mastery:4,awk:true,onBall:true}).B,'Five Stage Volley');assert.equal(nagiSelect({mastery:4,awk:true}).B,'Two Stage Volley');assert.equal(nagiSelect({mastery:4,awk:true,usedEffortless:true}).V,'Zero Reset Turn');assert.equal(nagiSelect({mastery:4,awk:true,disabled:[4]}).V,'Dash');});
+test('client conditions',()=>{assert.ok(nagiCheck('Trap Shot',{onBall:false}));assert.ok(nagiCheck('Direct Heel Lift',{grounded:false}));assert.ok(nagiCheck('Effortless Miracle',{loose:true,ballDistance:31,ballY:20}));assert.ok(nagiCheck('Two Stage Volley',{onBall:false,enemyHolder:false}));});
+test('current steering and old three dash sequence',()=>{assert.equal(steeringTarget(1).y,50);assert.deepEqual(NAGI_MOVEMENTS['nel-nagi-zrt'].stages.map(x=>x.z),[40,-40,80]);});
