@@ -33,7 +33,21 @@ function cutscenes(frames,localId){
  if(run)finish(run.last);
  return out;
 }
-function reconstruct(frames,goals,events,{styleAt=()=>"",localId=null,groundY=11.17}={}){
+function recordedTimeline(frames){
+ const starts=new Map(),rows=[],last=frames.at(-1)?.t??0;
+ for(const f of frames)for(const e of Array.isArray(f.soundEvents)?f.soundEvents.slice(0,512):[]){
+  if(!e||!Number.isFinite(e.t)||e.t<0||e.t>f.t+.1||f.t-e.t>5||!Number.isSafeInteger(e.key)||e.key<=0)continue;
+  if(e.kind==="stop"){const cue=starts.get(e.key);if(cue&&e.t>=cue.t){cue.end=e.t;starts.delete(e.key);}continue;}
+  if(e.kind!=="start"||typeof e.id!=="string"||!/^\d{1,20}$/.test(e.id)||starts.has(e.key)||rows.length>=100000)continue;
+  const num=(v,fallback,min,max)=>Number.isFinite(v)?Math.min(max,Math.max(min,v)):fallback;
+  const pos=Array.isArray(e.pos)&&e.pos.length===3&&e.pos.every(v=>Number.isFinite(v)&&Math.abs(v)<1e7)?e.pos:null;
+  const cue={t:e.t,type:"recorded_sfx",soundId:e.id,key:e.key,confidence:"recorded",pos,volume:num(e.volume,.5,0,10),speed:num(e.speed,1,.05,8),offset:num(e.offset,0,0,3600),looped:e.looped===true,minDistance:num(e.minDistance,10,0,10000),maxDistance:num(e.maxDistance,100,0,10000),rolloff:typeof e.rolloff==="string"?e.rolloff:"Linear",end:last};
+  rows.push(cue);starts.set(e.key,cue);
+ }
+ return rows.sort((a,b)=>a.t-b.t);
+}
+function reconstruct(frames,goals,events,{styleAt=()=>"",localId=null,groundY=11.17,soundSchema=0}={}){
+ if(soundSchema===1||frames.some(f=>Array.isArray(f.soundEvents)))return {cuts:cutscenes(frames,localId),rows:recordedTimeline(frames),observations:[],footsteps:[],recorded:true};
  const cuts=cutscenes(frames,localId), cues=[], footsteps=[], observations=[], state=new Map(), lastCd=new Map(), lastSlide=new Map(), lastFlow=new Map();
  const base=globalThis.BLRReplayMedia.buildCueTimeline(goals,events);
  const valid=f=>f&&Number.isFinite(f.t);
@@ -93,6 +107,7 @@ function reconstruct(frames,goals,events,{styleAt=()=>"",localId=null,groundY=11
  return {cuts,rows,observations,footsteps:footsteps.filter(e=>!cutAt(e.t)).sort((a,b)=>a.t-b.t)};
 }
 function soundIds(e,sounds,cues){
+ if(e.type==="recorded_sfx")return sounds.has(e.soundId)?[e.soundId]:[];
  if(e.soundName){
   const n=norm(e.soundName),hits=[...sounds.values()].filter(s=>norm(s.name)===n);
   return hits.length===1?[hits[0].id]:[];
@@ -100,5 +115,5 @@ function soundIds(e,sounds,cues){
  if(e.type==="ability"||e.type==="awakening")return [];
  return cues[e.type]||[];
 }
-globalThis.BLRReplaySfx=Object.freeze({reconstruct,cutscenes,soundIds,abilitySound});
+globalThis.BLRReplaySfx=Object.freeze({reconstruct,recordedTimeline,cutscenes,soundIds,abilitySound});
 })();
