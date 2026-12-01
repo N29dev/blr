@@ -1,15 +1,18 @@
+import {ISAGI_BUFFS} from '../engine/styles/isagi.mjs?v=1';
+import {BACHIRA_BUFFS} from '../engine/styles/bachira.mjs?v=1';
+import {CHIGIRI_BUFFS} from '../engine/styles/chigiri.mjs?v=1';
 import {RIN_BUFF} from '../engine/styles/rin.mjs?v=2';
 import {NAGI_CATALOG,NAGI_MOVE_IDS,NAGI_SHOTS,NEL_NAGI_LEGACY} from '../engine/styles/nagi.mjs?v=1';
 import {getAiku,aikuStats} from '../engine/styles/aiku.mjs?v=1';
 import {aikuEmbedOptions} from './aiku-preview.mjs?v=1';
 import {renderHitboxShowcase} from './hitbox-showcase.mjs?v=2';
 import {abilitySequenceInfo} from './ability-sequences.mjs?v=3';
-import {sourcePass,sourceShot,renderGuidedPass,renderSourceShots} from './flight-3d.mjs?v=21';
-import {sourceMovement,sourceCurve,curveStats,sourceMechanics,renderSourceMovement,renderSourceCurve} from './source-motion-review.mjs?v=28';
+import {sourcePass,sourceShot,renderGuidedPass,renderSourceShots} from './flight-3d.mjs?v=22';
+import {sourceMovement,sourceCurve,curveStats,sourceMechanics,renderSourceMovement,renderSourceCurve} from './source-motion-review.mjs?v=29';
 import {MOVEMENT_REVIEW,renderMovementReview} from './movement-review.mjs?v=3';
 import {RARE_LUA_REVIEW,renderRarePass} from './rare-lua-review.mjs?v=2';
 import {EPIC_REVIEW} from './epic-review.mjs?v=2';
-import {DERIVED_KITS} from './derived-kits.mjs?v=9';
+import {DERIVED_KITS} from './derived-kits.mjs?v=10';
 import {renderAbilityMath} from './ability-math.mjs?v=23';
 // Community gameplay reference. Only derived statistics; no original game source.
 // Separate from manually tested values. Do not promote client timers to server-confirmed mechanics.
@@ -223,6 +226,7 @@ function previewShortcut(card,previews){
 }
 function prepareDerived(a,slug){
  if(slug==='aiku'&&getAiku(a.name)){const d=getAiku(a.name);return {a:{...a,selection:[d.note],implementations:a.implementations.map((i,n)=>({...i,stats:n?[]:aikuStats(a.name),checks:[],phases:[],shot:null}))},fresh:null,reviewed:null};}
+ if(['isagi','bachira','chigiri'].includes(slug))return {a,fresh:null,reviewed:null};
  const rare=RARE_LUA_REVIEW[slug];const fresh=rare?.moves[[a.name,a.variant,a.kit].join('|')]||rare?.moves[a.name];
  if(fresh){a={...a,implementations:a.implementations.map((imp,i)=>i?imp:{...imp,stats:[...imp.stats,...fresh.stats],phases:fresh.phases.length?fresh.phases:imp.phases,shot:fresh.hideShot?null:fresh.shot||imp.shot,motion:fresh.motion||imp.motion})};}
  const reviewed=EPIC_REVIEW[slug]?.moves[a.name];
@@ -235,6 +239,9 @@ function simulationPreviews(a,fresh,{split=false}={}){
  if(a.styleSlug==='aiku'&&getAiku(a.name))return aikuEmbedOptions([a]).map(p=>({node:p.node,kind:p.kind,impIndex:-1}));
  const rows=[],add=(node,kind,impIndex=-1)=>{if(node)rows.push({node,kind,impIndex});};
  if(a.styleSlug==='rin'&&a.name==='Destroyer Mode'){const box=el('details',null,'am-box');box.append(el('summary','Temporary speed boost'),el('p','+'+RIN_BUFF.speedBoost+' studs/s for up to '+RIN_BUFF.duration+' s; cleanup can end the effect earlier. Other server-side effects are unverified.'));add(box,'buff',0);return rows;}
+ const buffMaps={isagi:ISAGI_BUFFS,bachira:BACHIRA_BUFFS,chigiri:CHIGIRI_BUFFS};
+ for(const imp of a.implementations){const b=buffMaps[a.styleSlug]?.[imp.source.from];if(b){const box=el('details',null,'am-box');box.append(el('summary','Temporary speed boost'),el('p','+'+b.speedBoost+' studs/s for up to '+b.duration+' s. '+(b.stamina?'Stamina cost '+b.stamina+'. ':'')+'Early cleanup and server interactions can shorten the effect.'));add(box,'buff',0);}}
+ if(a.kit==='chemical'&&a.styleSlug==='isagi')return rows;
  const movement=fresh?MOVEMENT_REVIEW[a.name]:null;
  if(movement?.model)add(renderMovementReview(a.name),'movement');
  for(const [index,imp] of a.implementations.entries()){
@@ -321,7 +328,7 @@ function guidedPassPreview(spec,units){
  slider.addEventListener('input',draw);draw();detail.append(el('p','Initial velocity = (unit direction toward predicted receiver + upward '+spec.tilt+') × clamp(1.5 × distance, 0, '+spec.cap+'). Guided phase uses 2.75 × separation with the same cap, and velocity interpolation at 6.5 × frame time. Upward target component changes from 0.35 to 0.15 after 0.55 s.'),slider,bar,out,el('p','Guidance stops after 2 s, possession, ball world Y < 5 or ball within 7 studs of the receiver. This compares configured speed multipliers, not measured travel or pass success.','ta-missing'));return detail;
 }
 function renderDerived(root,slug){
- const rare=RARE_LUA_REVIEW[slug];const epic=EPIC_REVIEW[slug];const skin=slug==='easter-kaiser';const data=DERIVED_KITS[skin?'kaiser':slug];if(!data||root.querySelector('#technical-abilities'))return;
+ const shared=['isagi','bachira','chigiri'].includes(slug);const rare=shared?null:RARE_LUA_REVIEW[slug];const epic=shared?null:EPIC_REVIEW[slug];const skin=slug==='easter-kaiser';const data=DERIVED_KITS[skin?'kaiser':slug];if(!data||root.querySelector('#technical-abilities'))return;
  const section=el('section',null,'wiki-details-section');section.id='technical-abilities';const intro=el('div',null,'ta-intro');intro.append(el('h2','Moveset'),el('span',data.entries.length+' slot / branch records','ta-count'));section.append(el('style',css),intro,el('p',skin?'Easter Kaiser is configured as a Kaiser skin; the following is the parent style’s client kit, not independently verified skin behavior.':epic?'Client Lua review · 26 Nov 2026, with verified 28 Nov v480 updates where applicable. Includes individually reviewed moves, kit selection, configured parameters and conditional models.':rareReview[slug]?'Rare-tier second-pass Lua audit · 26 Nov 2026 snapshot. Ability-specific logic, guided passes, and movement targets; not new gameplay measurements.':'Client-kit reference · 26 Nov 2026 export, with verified 28 Nov v480 balancing and slot updates. Numerical movement, range and ball-flight previews use the recovered formulas where available. Unresolved server paths are identified; server behavior is not independently gameplay-verified.','ta-subtitle'));
  if(rare){const profile=el('details');profile.append(el('summary','Verified client kit selection'),el('p',rare.kit),el('p','Selector review is from the 26 Nov client export; current server availability may differ.','ta-missing'));section.append(profile);}
  if(epic){const profile=el('details');profile.append(el('summary','Style profile & kit progression'),el('p',epic.profile),el('p',epic.kit));const dl=el('dl',null,'ta-detail-rows');['Shooting','Stealing','Movement','Defense','Support','Difficulty'].forEach((label,i)=>{const row=el('div');row.append(el('dt',label),el('dd',epic.grades[i]));dl.append(row);});profile.append(dl,el('p','Grades are configured labels, not measured ratings.','ta-missing'));section.append(profile);}
