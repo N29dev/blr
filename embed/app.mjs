@@ -1,6 +1,5 @@
-import {abilityEmbedOptions,TECHNICAL_ABILITIES} from '../wiki/technical-abilities.mjs?v=43';
+import {abilityEmbedOptions,TECHNICAL_ABILITIES} from '../wiki/technical-abilities.mjs?v=44';
 import {DERIVED_KITS} from '../wiki/derived-kits.mjs?v=6';
-import {aikuEmbedOptions} from './aiku.mjs?v=2';
 const $=id=>document.getElementById(id);
 const slug=s=>String(s??'').normalize('NFKD').toLowerCase().replace(/['’]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 const params=new URLSearchParams(location.search);
@@ -104,7 +103,7 @@ function refreshStyle(initial=false){
  ability.replaceChildren();preview.replaceChildren();stage.replaceChildren();
  if(!style.value||!styleNames.has(style.value)){showError('Unknown style. Open the simulator directory to choose a style.');return;}
  if(type&&!kindNames[type]){showError('Unknown simulation type. Use shot, pass, movement, defense or buff.');return;}
- options=style.value==='aiku'?aikuEmbedOptions(DERIVED_KITS.aiku.entries,{ability:fixedAbility,kit:({awk:'awakening',chem:'chemical',chemistry:'chemical'})[slug(kit)]||slug(kit),variant,type}):abilityEmbedOptions({style:style.value,ability:fixedAbility,kit,variant,type});
+ options=abilityEmbedOptions({style:style.value,ability:fixedAbility,kit,variant,type});
  const names=new Map(options.map(p=>[slug(p.ability),p.ability]));
  [...names].sort((a,b)=>a[1].localeCompare(b[1])).forEach(([id,name])=>option(ability,id,name));
  if(!options.length){$('title').textContent=fixedAbility?'Ability simulation unavailable':'Ability simulator';showError('No modeled ability preview matches this request. Unresolved mechanics are not replaced with invented simulations.');return;}
