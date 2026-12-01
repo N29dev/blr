@@ -1,5 +1,6 @@
 import {abilityEmbedOptions,TECHNICAL_ABILITIES} from '../wiki/technical-abilities.mjs?v=43';
 import {DERIVED_KITS} from '../wiki/derived-kits.mjs?v=6';
+import {aikuEmbedOptions} from './aiku.mjs?v=2';
 const $=id=>document.getElementById(id);
 const slug=s=>String(s??'').normalize('NFKD').toLowerCase().replace(/['’]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 const params=new URLSearchParams(location.search);
@@ -13,7 +14,7 @@ styles.sort((a,b)=>a[1].localeCompare(b[1]));
 const styleNames=new Map(styles);
 function option(select,value,label){const node=document.createElement('option');node.value=value;node.textContent=label;select.append(node);}
 function showError(message){stage.replaceChildren();status.textContent=message;status.hidden=false;copy.hidden=true;mode.hidden=true;hint.hidden=true;}
-const kindNames={shot:'3D shot',pass:'3D pass',movement:'Movement'};
+const kindNames={shot:'3D shot',pass:'3D pass',movement:'Movement',defense:'Defensive interaction',buff:'Temporary state'};
 const kitNames={base:'Base',awakening:'Awakening',chemical:'Chemistry'};
 let options=[],selected=null;
 
@@ -41,7 +42,8 @@ function simplify(root){
   const name=input.getAttribute('aria-label')||label.textContent.trim();
   if(/elapsed time|playback progress|flight time/i.test(name))continue;
   marked.add(label);
-  const rule=/scenario|response frame|Enable auto-track/i.test(name)?null:controlRules.find(([pattern])=>pattern.test(name));
+  const aikuRule=style.value==='aiku'&&[/^Response scenario$/i,/^Response delay/i,/^Opponent (distance|bearing)/i,/^Ball distance/i,/^Adaptation \/ flow/i,/^Chemistry context/i,/^Launch world Y/i].some(re=>re.test(name))?[null,name,'Adjust the modeled ability scenario.']:null;
+  const rule=aikuRule||(/scenario|response frame|Enable auto-track/i.test(name)?null:controlRules.find(([pattern])=>pattern.test(name)));
   if(!rule){label.classList.add('embed-advanced');continue;}
   label.classList.add('embed-basic');
   // Preserve original control nodes and event listeners; only change their presentation.
@@ -94,17 +96,18 @@ function refreshAbility(initial=false){
  $('preview-label').hidden=rows.length<=1;
  $('filters').hidden=fixedStyle&&fixedAbility&&rows.length<=1;
  const wanted=initial?params.get('preview'):null;
+ if(wanted&&!rows.some(p=>p.id===wanted)&&style.value==='aiku'&&rows.length===1){mount(rows[0]);return;}
  if(wanted&&!rows.some(p=>p.id===wanted)){showError('The requested preview no longer exists. Choose an available preview.');if(rows.length){$('filters').hidden=false;$('preview-label').hidden=false;preview.selectedIndex=-1;}return;}
  if(wanted)preview.value=wanted;mount(rows.find(p=>p.id===preview.value));
 }
 function refreshStyle(initial=false){
  ability.replaceChildren();preview.replaceChildren();stage.replaceChildren();
  if(!style.value||!styleNames.has(style.value)){showError('Unknown style. Open the simulator directory to choose a style.');return;}
- if(type&&!kindNames[type]){showError('Unknown simulation type. Use shot, pass or movement.');return;}
- options=abilityEmbedOptions({style:style.value,ability:fixedAbility,kit,variant,type});
+ if(type&&!kindNames[type]){showError('Unknown simulation type. Use shot, pass, movement, defense or buff.');return;}
+ options=style.value==='aiku'?aikuEmbedOptions(DERIVED_KITS.aiku.entries,{ability:fixedAbility,kit:({awk:'awakening',chem:'chemical',chemistry:'chemical'})[slug(kit)]||slug(kit),variant,type}):abilityEmbedOptions({style:style.value,ability:fixedAbility,kit,variant,type});
  const names=new Map(options.map(p=>[slug(p.ability),p.ability]));
  [...names].sort((a,b)=>a[1].localeCompare(b[1])).forEach(([id,name])=>option(ability,id,name));
- if(!options.length){$('title').textContent=fixedAbility?'Ability simulation unavailable':'Ability simulator';showError('No modeled shot, pass or movement matches this request. Unresolved mechanics are not replaced with invented simulations.');return;}
+ if(!options.length){$('title').textContent=fixedAbility?'Ability simulation unavailable':'Ability simulator';showError('No modeled ability preview matches this request. Unresolved mechanics are not replaced with invented simulations.');return;}
  if(fixedAbility)ability.value=fixedAbility;refreshAbility(initial);
 }
 for(const [id,name] of styles)option(style,id,name);
