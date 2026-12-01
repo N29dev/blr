@@ -2,19 +2,19 @@
 (function(){
 "use strict";
 const core=globalThis.BLRReplayMedia;
-let context=null, enabled=false, timeline=[], pack=null, observations=[];
+let context=null, enabled=false, timeline=[], pack=null, observations=[], recordedMode=false,needsResume=true;
 const $=id=>document.getElementById(id);
 const soundRoot="/simulator/audio/";
 let packLoad=null,packError="",playedCues=0, lastCue="", cutsceneWindows=[], observedMoves=0, cueSoundIndex=new Map(), replayClock=0, replayRate=1, footsteps=[], listener=null;
 function setListener(pos,right){listener=Array.isArray(pos)&&Array.isArray(right)?{pos,right}:null;}
-function spatial(e){if(!listener||!e.pos||e.cutscene)return {volume:1,pan:0};const dx=e.pos[0]-listener.pos[0],dz=e.pos[2]-listener.pos[2],d=Math.hypot(dx,dz),foot=e.type==="footstep";return {volume:foot?Math.max(0,1-d/85)*.65:Math.max(.25,1-d/350),pan:Math.max(-.9,Math.min(.9,(dx*listener.right[0]+dz*listener.right[2])/Math.max(35,d)))};}
+function spatial(e){if(!listener||!e.pos||e.cutscene)return {volume:1,pan:0};if(e.type==="recorded_sfx"){const dx=e.pos[0]-listener.pos[0],dy=e.pos[1]-listener.pos[1],dz=e.pos[2]-listener.pos[2],d=Math.hypot(dx,dy,dz),min=e.minDistance,max=Math.max(min+.001,e.maxDistance),linear=Math.max(0,Math.min(1,(max-d)/(max-min))),inverse=d<=min?1:Math.min(1,Math.max(.01,min)/Math.max(.01,d)),volume=d>=max?0:e.rolloff==="Inverse"?inverse:e.rolloff==="InverseTapered"?inverse*linear:e.rolloff==="LinearSquare"?linear*linear:linear;return {volume,pan:Math.max(-.95,Math.min(.95,(dx*listener.right[0]+dz*listener.right[2])/Math.max(1,d)))}}const dx=e.pos[0]-listener.pos[0],dz=e.pos[2]-listener.pos[2],d=Math.hypot(dx,dz),foot=e.type==="footstep";return {volume:foot?Math.max(0,1-d/85)*.65:Math.max(.25,1-d/350),pan:Math.max(-.9,Math.min(.9,(dx*listener.right[0]+dz*listener.right[2])/Math.max(35,d)))};}
 function stepsBetween(from,to){if(to<=from||to-from>2)return [];let l=0,h=footsteps.length;while(l<h){const m=(l+h)>>1;if(footsteps[m].t<=from)l=m+1;else h=m;}const out=[];for(let i=l;i<footsteps.length&&footsteps[i].t<=to;i++){const e=footsteps[i],gain=spatial(e).volume;if(gain>.08)out.push({e,gain});}return out.sort((a,b)=>b.gain-a.gain).slice(0,2).map(r=>r.e);}
-function cueStatus(){const el=$("replayCueStatus");if(!el)return;const counts={};for(const e of timeline)if(eventIds(e).length)counts[e.type]=(counts[e.type]||0)+1;const summary=Object.entries(counts).map(([k,v])=>k.replaceAll("_"," ")+": "+v).join(" · ");el.textContent=(enabled?"Audio enabled":"Audio off")+" · "+(localSounds.size?localSounds.size+" recorded SFX available":packError||"Loading recorded SFX")+" · "+Object.values(counts).reduce((a,b)=>a+b,0)+" mapped event cues + "+footsteps.length+" inferred footsteps"+(summary?" ("+summary+")":"; no supported events in this replay")+(lastCue?" · Last cue: "+lastCue+" ("+playedCues+" played)":"")+" · "+cutsceneWindows.length+" cutscene windows · "+observedMoves+" named ability/awakening observations. Unmapped events remain silent. Offline only.";}
+function cueStatus(){const el=$("replayCueStatus");if(!el)return;const counts={};for(const e of timeline)if(eventIds(e).length)counts[e.type]=(counts[e.type]||0)+1;const summary=Object.entries(counts).map(([k,v])=>k.replaceAll("_"," ")+": "+v).join(" · ");el.textContent=(enabled?"Audio enabled":"Audio off")+" · "+(localSounds.size?localSounds.size+" recorded SFX available":packError||"Loading recorded SFX")+" · "+(recordedMode?"Recorded sound IDs":"Legacy estimates (optional)")+" · "+Object.values(counts).reduce((a,b)=>a+b,0)+" mapped event cues + "+footsteps.length+" inferred footsteps"+(summary?" ("+summary+")":"; no supported events in this replay")+(lastCue?" · Last cue: "+lastCue+" ("+playedCues+" played)":"")+" · "+cutsceneWindows.length+" cutscene windows · "+observedMoves+" named ability/awakening observations. Unmapped events remain silent. Offline only.";}
 async function enableAudio(){const toggle=$("replayCueSound");try{await audioContext();enabled=toggle.checked&&context.state==="running";void loadRecordedPack();void warmTimeline();if(!enabled&&toggle.checked)throw Error("Audio context is not running; click Enable replay audio.");cueStatus();}catch(e){enabled=false;toggle.checked=false;$("replayCueStatus").textContent=e.message;}}
 
 let localSounds=new Map(), localCues={}, localFiles=new Map(), decoded=new Map(), active=new Set(), preview=null, previewGeneration=0, loadGeneration=0, playbackGeneration=0;
 function stopLocal(){
- previewGeneration++;playbackGeneration++;if(preview)try{preview.stop();}catch{}preview=null;
+ needsResume=true;previewGeneration++;playbackGeneration++;if(preview)try{preview.stop();}catch{}preview=null;
  for(const s of active){try{s.stop();}catch{}}
  active.clear();
 }
@@ -29,13 +29,13 @@ async function decode(id){
  const cache=decoded;const p=(f?f.arrayBuffer():fetch(soundRoot+meta.file,{credentials:"same-origin"}).then(r=>{if(!r.ok)throw Error("Missing recorded audio");return r.arrayBuffer();})).then(data=>context.decodeAudioData(data));
  cache.set(id,p);try{return await p;}catch(e){if(cache.get(id)===p)cache.delete(id);throw e;}
 }
-function playBuffer(buffer,isPreview=false,offset=0,rate=1,maxDuration=null,volume=.8,pan=0){
+function playBuffer(buffer,isPreview=false,offset=0,rate=1,maxDuration=null,volume=.8,pan=0,looped=false){
  if(!context||context.state!=="running")return;
  const s=context.createBufferSource(),gain=context.createGain();
- s.buffer=buffer;s.playbackRate.value=rate;gain.gain.value=volume;s.connect(gain);const panner=typeof context.createStereoPanner==="function"?context.createStereoPanner():null;if(panner){panner.pan.value=pan;gain.connect(panner);panner.connect(context.destination);}else gain.connect(context.destination);
+ s.buffer=buffer;s.loop=looped;s.playbackRate.value=rate;gain.gain.value=volume;s.connect(gain);const panner=typeof context.createStereoPanner==="function"?context.createStereoPanner():null;if(panner){panner.pan.value=pan;gain.connect(panner);panner.connect(context.destination);}else gain.connect(context.destination);
  active.add(s);s.onended=()=>{active.delete(s);if(preview===s)preview=null;s.disconnect();gain.disconnect();panner?.disconnect();};
  if(isPreview){if(preview)try{preview.stop();}catch{}preview=s;}
- if(offset>=buffer.duration){active.delete(s);s.disconnect();gain.disconnect();panner?.disconnect();if(preview===s)preview=null;return;}if(maxDuration!=null&&maxDuration>0)s.start(0,offset,Math.min(buffer.duration-offset,maxDuration));else s.start(0,offset);
+ if(looped&&buffer.duration>0)offset%=buffer.duration;if(offset>=buffer.duration){active.delete(s);s.disconnect();gain.disconnect();panner?.disconnect();if(preview===s)preview=null;return;}if(maxDuration!=null&&maxDuration>0)s.start(0,offset,looped?maxDuration:Math.min(buffer.duration-offset,maxDuration));else s.start(0,offset);
 }
 function eventIds(e){
  if(!e.soundName)return globalThis.BLRReplaySfx.soundIds(e,localSounds,localCues);
@@ -60,7 +60,7 @@ function loadRecordedPack(){
   const named=re=>[...sounds.values()].filter(s=>re.test(s.name)).map(s=>s.id);
   // Generic gameplay cues remain reconstructions, not confirmed runtime sound events.
   Object.assign(cues,{goal:named(/^GoalWhistle$/i),steal:named(/^Steal$/i),ankle_break:named(/^AnkleBreaker$/i),shot:named(/^Kick[1-5]$/i),tackle:named(/^Slide[1-3]$/i),flow:named(/^FlowActivate$/i),header:named(/^Header$/i),footstep:named(/^Grass[1-6]$/i)});
-  loadGeneration++;localSounds=sounds;localCues=cues;packError="";decoded=new Map();rebuildSoundIndex();cueStatus();void warmTimeline();
+  loadGeneration++;needsResume=true;localSounds=sounds;localCues=cues;packError="";decoded=new Map();rebuildSoundIndex();cueStatus();void warmTimeline();
  }).catch(e=>{packError=e.message;packLoad=null;cueStatus();});
  return packLoad;
 }
@@ -76,6 +76,7 @@ function playLocalCue(e){
  decode(id).then(b=>{
   if(!enabled||generation!==loadGeneration||playback!==playbackGeneration)return;
   const late=Math.max(0,replayClock-e.t);
+  if(e.type==="recorded_sfx"){const meta=localSounds.get(id),originalSpeed=Math.max(.05,Number(meta?.originalSpeed)||1),speed=e.speed/originalSpeed,offset=e.offset/originalSpeed+late*speed,remaining=(e.end-replayClock)*speed,space=spatial(e);if(remaining<=0||(!e.looped&&offset>=b.duration)||space.volume<=.001)return;const gain=Math.min(1.5,.35*e.volume/Math.max(.05,Number(meta?.originalVolume)||.5))*space.volume;playBuffer(b,false,offset,replayRate*speed,remaining,gain,space.pan,e.looped);return;}
   if(late>.35&&!e.cutscene)return;
   const cut=e.cutscene?cutsceneWindows.find(c=>e.t>=c.start-.1&&e.t<c.end):null;
   if(cut&&replayClock>=cut.end)return;
@@ -84,8 +85,8 @@ function playLocalCue(e){
  }).catch(()=>{});
  return true;
 }
-function setTimeline(goals,events,frames=[],options={}){stopLocal();const result=globalThis.BLRReplaySfx.reconstruct(frames,goals,events,options);timeline=result.rows;footsteps=result.footsteps||[];cutsceneWindows=result.cuts;observedMoves=result.observations.length;playedCues=0;lastCue="";cueStatus();void warmTimeline();}
-function advance(from,to,offline,rate=1){if(!enabled||!offline||context?.state!=="running")return;replayClock=to;replayRate=Math.max(.25,Math.min(4,Number(rate)||1));const rows=core.cuesBetween(timeline,from,to);for(const e of rows){if(!playLocalCue(e))continue;playedCues++;lastCue=e.name||localSounds.get(e.soundId)?.name||e.type.replaceAll("_"," ");}if(localSounds.size&&listener)for(const e of stepsBetween(from,to))playLocalCue(e);if(rows.length)cueStatus();}
+function setTimeline(goals,events,frames=[],options={}){stopLocal();const result=globalThis.BLRReplaySfx.reconstruct(frames,goals,events,options);timeline=result.rows;recordedMode=!!result.recorded;const legacy=$("replayLegacySound");if(legacy){legacy.disabled=recordedMode;legacy.parentElement.hidden=recordedMode;}footsteps=result.footsteps||[];cutsceneWindows=result.cuts;observedMoves=result.observations.length;playedCues=0;lastCue="";cueStatus();void warmTimeline();}
+function advance(from,to,offline,rate=1){if(!enabled||!offline||context?.state!=="running"||(!recordedMode&&!$("replayLegacySound")?.checked))return;const nextRate=Math.max(.25,Math.min(4,Number(rate)||1));if(nextRate!==replayRate)stopLocal();replayClock=to;replayRate=nextRate;let rows;if(recordedMode){if(to<from||to-from>2){stopLocal();return;}let l=0,h=timeline.length;while(l<h){const m=(l+h)>>1;if(timeline[m].t<=from)l=m+1;else h=m;}rows=[];if(needsResume){for(let i=0;i<l;i++){const e=timeline[i],meta=localSounds.get(e.soundId),duration=Number(meta?.duration),originalSpeed=Math.max(.05,Number(meta?.originalSpeed)||1),natural=e.t+Math.max(0,(duration*originalSpeed-e.offset)/e.speed);if(e.end>to&&(e.looped||natural>to))rows.push(e);}needsResume=false;}for(let i=l;i<timeline.length&&timeline[i].t<=to;i++)rows.push(timeline[i]);rows=rows.slice(-128);}else rows=core.cuesBetween(timeline,from,to);for(const e of rows){if(!playLocalCue(e))continue;playedCues++;lastCue=e.name||localSounds.get(e.soundId)?.name||e.type.replaceAll("_"," ");}if(localSounds.size&&listener)for(const e of stepsBetween(from,to))playLocalCue(e);if(rows.length)cueStatus();}
 function text(tag,value){const e=document.createElement(tag);e.textContent=String(value??"");return e;}
 function renderAbilities(){
  const list=$("mediaAbilityResults");list.replaceChildren();if(!pack)return;
@@ -104,6 +105,7 @@ async function readFile(input,limit){const f=input.files?.[0];if(!f)return null;
 function init(){
  void loadRecordedPack();
  const toggle=$("replayCueSound");
+ $("replayLegacySound")?.addEventListener("change",()=>{stopLocal();cueStatus();});
  toggle.addEventListener("change",async()=>{enabled=false;if(!toggle.checked){stopLocal();cueStatus();return;}await enableAudio();});
  $("play")?.addEventListener("click",()=>{if(toggle.checked&&context?.state!=="running")void enableAudio();});cueStatus();
  $("mediaPackFile").addEventListener("change",async e=>{try{const raw=await readFile(e.target,8*1024*1024);if(!raw)return;pack=core.validatePack(raw);$("mediaPackStatus").textContent="Snapshot "+pack.snapshotVersion+" · "+pack.styles.size+" styles · "+pack.abilities.size+" ability records. Local reference only.";renderAbilities();renderObservations();}catch(error){$("mediaPackStatus").textContent=error.message;}finally{e.target.value="";}});
