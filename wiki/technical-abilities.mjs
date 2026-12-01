@@ -1,3 +1,5 @@
+import {getAiku,aikuStats} from '../engine/styles/aiku.mjs?v=1';
+import {aikuEmbedOptions} from './aiku-preview.mjs?v=1';
 import {renderHitboxShowcase} from './hitbox-showcase.mjs?v=2';
 import {abilitySequenceInfo} from './ability-sequences.mjs?v=3';
 import {sourcePass,sourceShot,renderGuidedPass,renderSourceShots} from './flight-3d.mjs?v=18';
@@ -239,6 +241,7 @@ function previewShortcut(card,previews){
  card.insertBefore(row,previews[0]);
 }
 function prepareDerived(a,slug){
+ if(slug==='aiku'&&getAiku(a.name)){const d=getAiku(a.name);return {a:{...a,selection:[d.note],implementations:a.implementations.map((i,n)=>({...i,stats:n?[]:aikuStats(a.name),checks:[],phases:[],shot:null}))},fresh:null,reviewed:null};}
  const rare=RARE_LUA_REVIEW[slug];const fresh=rare?.moves[[a.name,a.variant,a.kit].join('|')]||rare?.moves[a.name];
  if(fresh){a={...a,implementations:a.implementations.map((imp,i)=>i?imp:{...imp,stats:[...imp.stats,...fresh.stats],phases:fresh.phases.length?fresh.phases:imp.phases,shot:fresh.hideShot?null:fresh.shot||imp.shot,motion:fresh.motion||imp.motion})};}
  const reviewed=EPIC_REVIEW[slug]?.moves[a.name];
@@ -248,6 +251,7 @@ function prepareDerived(a,slug){
  return {a,fresh,reviewed};
 }
 function simulationPreviews(a,fresh,{split=false}={}){
+ if(a.styleSlug==='aiku'&&getAiku(a.name))return aikuEmbedOptions([a]).map(p=>({node:p.node,kind:p.kind,impIndex:-1}));
  const rows=[],add=(node,kind,impIndex=-1)=>{if(node)rows.push({node,kind,impIndex});};
  const movement=fresh?MOVEMENT_REVIEW[a.name]:null;
  if(movement?.model)add(renderMovementReview(a.name),'movement');
@@ -273,6 +277,7 @@ const embedSlug=value=>String(value??'').normalize('NFKD').toLowerCase().replace
 export function abilityEmbedOptions({style,ability,kit,variant,type}={}){
  const slug=embedSlug(style),key=embedSlug(ability),kitKey=({awk:'awakening',chem:'chemical',chemistry:'chemical'})[embedSlug(kit)]||embedSlug(kit);
  const entries=TECHNICAL_ABILITIES[slug]?.entries||DERIVED_KITS[slug==='easter-kaiser'?'kaiser':slug]?.entries||[];
+ if(slug==='aiku')return aikuEmbedOptions(entries,{ability:key,kit:kitKey,variant,type});
  const options=[],counts=new Map();
  for(const entry of entries){
   if(key&&embedSlug(entry.name)!==key||kitKey&&entry.kit!==kitKey||variant&&embedSlug(entry.variant)!==embedSlug(variant))continue;
@@ -304,13 +309,13 @@ function derivedCard(entry,units,expanded,slug){
  for(const label of ['Client cooldown argument','Cooldown','Launch power multiplier','Shot power','Dash target distance','Travel distance parameter','Distance parameter','Movement speed parameter','Ball activation range','Player activation range','Duration parameter','Cutscene fallback cleanup']){const vals=all.filter(x=>x.label===label);if(vals.length&&new Set(vals.map(x=>x.value)).size===1){if(quick.length<4)quick.push(vals[0]);}}
  if(quick.length)card.append(statsGrid(quick,units));card.append(el('div','Player i-frames · ability-specific ball i-frames · measured range — not established unless separately tested.','ta-foot'));
  const body=el('details');body.append(el('summary','Activation conditions & movement phases'));body.open=expanded.has(id+'-conditions');body.addEventListener('toggle',()=>{if(body.open)expanded.add(id+'-conditions');else expanded.delete(id+'-conditions');});
- for(const imp of a.implementations){const block=el('div',null,'ta-impl');if(a.implementations.length>1)block.append(el('h4',imp.label,'ta-detail-group'));if(imp.checks.length){const gates=el('div',null,'ta-gates');for(const q of imp.checks)gates.append(el('span',q));block.append(el('p','Checks encountered in this implementation (may belong to different branches).','ta-missing'),gates);}if(!fresh){for(const note of sourceMechanics(imp.source.from))block.append(el('p',note,'ta-short'));}if(imp.phases.length){const phases=el('ol',null,'ta-phases');for(const p of imp.phases){const li=el('li');li.append(el('div',p.at,'ta-phase-time'),el('div',p.text,'ta-phase-text'));phases.append(li);}block.append(phases);}if(!imp.checks.length&&!imp.phases.length)block.append(el('p','Detailed conditions and execution order are not resolved from this implementation.','ta-missing'));body.append(block);}card.append(body);
+ for(const imp of a.implementations){const block=el('div',null,'ta-impl');if(a.implementations.length>1)block.append(el('h4',imp.label,'ta-detail-group'));if(imp.checks.length){const gates=el('div',null,'ta-gates');for(const q of imp.checks)gates.append(el('span',q));block.append(el('p','Checks encountered in this implementation (may belong to different branches).','ta-missing'),gates);}if(!fresh&&slug!=='aiku'){for(const note of sourceMechanics(imp.source.from))block.append(el('p',note,'ta-short'));}if(imp.phases.length){const phases=el('ol',null,'ta-phases');for(const p of imp.phases){const li=el('li');li.append(el('div',p.at,'ta-phase-time'),el('div',p.text,'ta-phase-text'));phases.append(li);}block.append(phases);}if(!imp.checks.length&&!imp.phases.length)block.append(el('p','Detailed conditions and execution order are not resolved from this implementation.','ta-missing'));body.append(block);}card.append(body);
  const movement=fresh?MOVEMENT_REVIEW[a.name]:null;let previews=0,flightPreviews=0;const playable=[],review=rareReview[slug]||EPIC_REVIEW[slug]?.moves;
  if(movement&&!movement.model)card.append(renderMovementReview(a.name));
  const sims=simulationPreviews({...a,styleSlug:slug},fresh);
- const appendPreview=p=>{if(p.impIndex>=0&&a.implementations.length>1)p.node.querySelector('summary').append(el('span',' · '+a.implementations[p.impIndex].label));card.append(p.node);playable.push(p.node);previews++;if(p.kind!=='movement')flightPreviews++;};
+ const appendPreview=p=>{if(p.impIndex>=0&&a.implementations.length>1)p.node.querySelector('summary').append(el('span',' · '+a.implementations[p.impIndex].label));card.append(p.node);playable.push(p.node);previews++;if(p.kind==='shot'||p.kind==='pass')flightPreviews++;};
  sims.filter(p=>p.impIndex<0).forEach(appendPreview);
- for(const [index,imp] of a.implementations.entries()){sims.filter(p=>p.impIndex===index).forEach(appendPreview);if(review||!fresh)for(const stat of rareRanges(a,imp)){card.append(rangePreview(stat,units));previews++;}}
+ for(const [index,imp] of a.implementations.entries()){sims.filter(p=>p.impIndex===index).forEach(appendPreview);if(slug!=='aiku'&&(review||!fresh))for(const stat of rareRanges(a,imp)){card.append(rangePreview(stat,units));previews++;}}
 
  // No guessed projectile sandbox for unresolved branches. Numeric previews are components, not the whole ability.
  if(flightPreviews)card.append(el('p','Flight preview = the identified outgoing-ball component only. It does not establish activation, acquisition, hitbox or successful contact.','ta-missing'));
