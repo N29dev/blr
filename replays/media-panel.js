@@ -9,7 +9,7 @@ let packLoad=null,packError="",playedCues=0, lastCue="", cutsceneWindows=[], obs
 function setListener(pos,right){listener=Array.isArray(pos)&&Array.isArray(right)?{pos,right}:null;}
 function spatial(e){if(!listener||!e.pos||e.cutscene)return {volume:1,pan:0};const dx=e.pos[0]-listener.pos[0],dz=e.pos[2]-listener.pos[2],d=Math.hypot(dx,dz),foot=e.type==="footstep";return {volume:foot?Math.max(0,1-d/85)*.65:Math.max(.25,1-d/350),pan:Math.max(-.9,Math.min(.9,(dx*listener.right[0]+dz*listener.right[2])/Math.max(35,d)))};}
 function stepsBetween(from,to){if(to<=from||to-from>2)return [];let l=0,h=footsteps.length;while(l<h){const m=(l+h)>>1;if(footsteps[m].t<=from)l=m+1;else h=m;}const out=[];for(let i=l;i<footsteps.length&&footsteps[i].t<=to;i++){const e=footsteps[i],gain=spatial(e).volume;if(gain>.08)out.push({e,gain});}return out.sort((a,b)=>b.gain-a.gain).slice(0,2).map(r=>r.e);}
-function cueStatus(){const el=$("replayCueStatus");if(!el)return;const counts={};for(const e of timeline)counts[e.type]=(counts[e.type]||0)+1;const summary=Object.entries(counts).map(([k,v])=>k.replaceAll("_"," ")+": "+v).join(" · ");el.textContent=(enabled?"Audio enabled":"Audio off")+" · "+(localSounds.size?localSounds.size+" recorded SFX available":packError||"Loading recorded SFX")+" · "+timeline.length+" event cues + "+footsteps.length+" inferred footsteps"+(summary?" ("+summary+")":"; no supported events in this replay")+(lastCue?" · Last cue: "+lastCue+" ("+playedCues+" played)":"")+" · "+cutsceneWindows.length+" cutscene windows · "+observedMoves+" named ability/awakening observations. Unmapped events remain silent. Offline only.";}
+function cueStatus(){const el=$("replayCueStatus");if(!el)return;const counts={};for(const e of timeline)if(eventIds(e).length)counts[e.type]=(counts[e.type]||0)+1;const summary=Object.entries(counts).map(([k,v])=>k.replaceAll("_"," ")+": "+v).join(" · ");el.textContent=(enabled?"Audio enabled":"Audio off")+" · "+(localSounds.size?localSounds.size+" recorded SFX available":packError||"Loading recorded SFX")+" · "+Object.values(counts).reduce((a,b)=>a+b,0)+" mapped event cues + "+footsteps.length+" inferred footsteps"+(summary?" ("+summary+")":"; no supported events in this replay")+(lastCue?" · Last cue: "+lastCue+" ("+playedCues+" played)":"")+" · "+cutsceneWindows.length+" cutscene windows · "+observedMoves+" named ability/awakening observations. Unmapped events remain silent. Offline only.";}
 async function enableAudio(){const toggle=$("replayCueSound");try{await audioContext();enabled=toggle.checked&&context.state==="running";void loadRecordedPack();void warmTimeline();if(!enabled&&toggle.checked)throw Error("Audio context is not running; click Enable replay audio.");cueStatus();}catch(e){enabled=false;toggle.checked=false;$("replayCueStatus").textContent=e.message;}}
 
 let localSounds=new Map(), localCues={}, localFiles=new Map(), decoded=new Map(), active=new Set(), preview=null, previewGeneration=0, loadGeneration=0, playbackGeneration=0;
@@ -49,7 +49,7 @@ function rebuildSoundIndex(){
 // Source-checked VFX calls, BLR_Full_Code_480_1795893780.txt lines 163612–163822,
 // 212402, 220552, 223696, 227273–227924, 242061–243036, 424343–424376.
 // Recorded clips already include captured playback settings; don't multiply originalSpeed again.
-const verifiedSoundNames=new Set(["High-speed speedster","MACH CUT IN","No-break dribble new","Panther illusion","Parkour shot","44PantherShot","NELChigiriAwk","zero reset return","TwoStageNagi","FiveStageNagi","NELNagiAwkNew","SnuffyAwkSFX","Loki Awk Sfx","ReaperSaeAwk","ReaperSaeAwkVoiceline","Scythe pass","ScytheSlam","CamouflageReo","NELNagiTrapStart","NELNagiTrapShot"].map(s=>s.toLowerCase().replace(/[^a-z0-9]/g,"")));
+const verifiedSoundNames=new Set(["High-speed speedster","MACH CUT IN","No-break dribble new","Panther illusion","Parkour shot","44PantherShot","NELChigiriAwk","zero reset return","TwoStageNagi","FiveStageNagi","NELNagiAwkNew","SnuffyAwkSFX","Loki Awk Sfx","ReaperSaeAwk","ReaperSaeAwkVoiceline","Scythe pass","ScytheSlam","CamouflageReo","NELNagiTrapStart","NELNagiTrapShot","McNagiTrapStart","McNagiTrapShot","SnuffyPhoenixInterceptSFX","SnuffyRationalPerfectDefenseSFX"].map(s=>s.toLowerCase().replace(/[^a-z0-9]/g,"")));
 function loadRecordedPack(){
  if(packLoad)return packLoad;
  packLoad=fetch(soundRoot+"manifest.json",{credentials:"same-origin"}).then(r=>{if(!r.ok)throw Error("Recorded SFX pack unavailable");return r.json();}).then(p=>{
@@ -60,7 +60,7 @@ function loadRecordedPack(){
   const named=re=>[...sounds.values()].filter(s=>re.test(s.name)).map(s=>s.id);
   // Generic gameplay cues remain reconstructions, not confirmed runtime sound events.
   Object.assign(cues,{goal:named(/^GoalWhistle$/i),steal:named(/^Steal$/i),ankle_break:named(/^AnkleBreaker$/i),shot:named(/^Kick[1-5]$/i),tackle:named(/^Slide[1-3]$/i),flow:named(/^FlowActivate$/i),header:named(/^Header$/i),footstep:named(/^Grass[1-6]$/i)});
-  loadGeneration++;localSounds=sounds;localCues=cues;decoded=new Map();rebuildSoundIndex();cueStatus();void warmTimeline();
+  loadGeneration++;localSounds=sounds;localCues=cues;packError="";decoded=new Map();rebuildSoundIndex();cueStatus();void warmTimeline();
  }).catch(e=>{packError=e.message;packLoad=null;cueStatus();});
  return packLoad;
 }
@@ -77,7 +77,7 @@ function playLocalCue(e){
   if(!enabled||generation!==loadGeneration||playback!==playbackGeneration)return;
   const late=Math.max(0,replayClock-e.t);
   if(late>.35&&!e.cutscene)return;
-  const cut=e.cutscene?cutsceneWindows.find(c=>Math.abs(c.start-e.t)<.1):null;
+  const cut=e.cutscene?cutsceneWindows.find(c=>e.t>=c.start-.1&&e.t<c.end):null;
   if(cut&&replayClock>=cut.end)return;
   const space=spatial(e);if(space.volume<=.02)return;
   playBuffer(b,false,late,replayRate,cut?cut.end-e.t-late:null,.8*space.volume,space.pan);
@@ -104,7 +104,6 @@ async function readFile(input,limit){const f=input.files?.[0];if(!f)return null;
 function init(){
  void loadRecordedPack();
  const toggle=$("replayCueSound");
- const label=toggle.closest("label");if(label){for(const node of label.childNodes)if(node.nodeType===3)node.textContent=" Enable replay audio";}
  toggle.addEventListener("change",async()=>{enabled=false;if(!toggle.checked){stopLocal();cueStatus();return;}await enableAudio();});
  $("play")?.addEventListener("click",()=>{if(toggle.checked&&context?.state!=="running")void enableAudio();});cueStatus();
  $("mediaPackFile").addEventListener("change",async e=>{try{const raw=await readFile(e.target,8*1024*1024);if(!raw)return;pack=core.validatePack(raw);$("mediaPackStatus").textContent="Snapshot "+pack.snapshotVersion+" · "+pack.styles.size+" styles · "+pack.abilities.size+" ability records. Local reference only.";renderAbilities();renderObservations();}catch(error){$("mediaPackStatus").textContent=error.message;}finally{e.target.value="";}});
