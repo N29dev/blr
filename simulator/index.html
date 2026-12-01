@@ -6,12 +6,12 @@
 import '../field/geometry.js';
 import {RIN_CATALOG,RIN_BUFF,rinSelect,rinCheck} from '../engine/styles/rin.mjs?v=2';
 import {AIKU,getAiku,aikuSelect,aikuCheck,aikuCooldown,aikuShot,motionPosition as aikuMotion,dashStop as aikuDashStop,guided as aikuGuided} from '../engine/styles/aiku.mjs?v=1';
-import {DERIVED_KITS} from '../wiki/derived-kits.mjs?v=8';
-import {TECHNICAL_ABILITIES} from '../wiki/technical-abilities.mjs?v=46';
+import {DERIVED_KITS} from '../wiki/derived-kits.mjs?v=9';
+import {TECHNICAL_ABILITIES} from '../wiki/technical-abilities.mjs?v=47';
 import {NAGI_MOVE_IDS,NAGI_SHOTS,NEL_NAGI_LEGACY,nagiCheck} from '../engine/styles/nagi.mjs?v=1';
-import {sourceMovement,movementAt,sourceCurve,curveFlight,curveHeading} from '../wiki/source-motion-review.mjs?v=27';
-import {sourcePass,guidedFlight,sourceShot,straightFlight,pickupContact} from '../wiki/flight-3d.mjs?v=20';
-import {PHYSICS,advanceBall,kaiserImpactFlight,flight3D} from '../wiki/physics-model.mjs?v=6';
+import {sourceMovement,movementAt,sourceCurve,curveFlight,curveHeading} from '../wiki/source-motion-review.mjs?v=28';
+import {sourcePass,guidedFlight,sourceShot,straightFlight,pickupContact} from '../wiki/flight-3d.mjs?v=21';
+import {PHYSICS,advanceBall,kaiserImpactFlight,flight3D} from '../wiki/physics-model.mjs?v=7';
 const $=id=>document.getElementById(id),G=globalThis.BLRFieldGeometry,L=G.lengthX,D=G.widthZ,ground=G.groundY,dt=PHYSICS.dt,rad=x=>x*Math.PI/180,deg=x=>x*180/Math.PI,clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),norm=x=>((x+180)%360+360)%360-180;
 const opt=(s,v,t)=>s.add(new Option(t,v)),keys=new Set(),slots=['C','V','B'],selected={},cd={},styles={...DERIVED_KITS,...TECHNICAL_ABILITIES,'nel-nagi':{style:NEL_NAGI_LEGACY.label,entries:NEL_NAGI_LEGACY.entries.map(e=>({...e,variant:'Standalone archive',stats:[{label:'Cooldown',value:e.cd}],condition:e.condition||'',legacyNagi:true}))}};
 const canvas=$('view'),ctx=canvas.getContext('2d'),W=960,H=600;let rinBuffUntil=0;let aikuAction=null,aikuBuff=null,aikuCharged=false;let player,people,ball,owner,flight,motion,clock=0,ignoreUntil=0,trail=[],message='',last=0,acc=0,bodyYaw=90,jumpV=0,visualYaw=90,renderSpeed=0,vx=0,vz=0,anim=null,previous=null,ballSpin=0,charging=null,pendingShot=null,shotReady=0,actionAnim=null,stepDistance=0,lastGrounded=true,slideState=null,dribbleUntil=0,dribbleReady=0,slideReady=0,stamina=100,runToggle=false,pendingPass=null,pendingFlick=null,aimedTeammate=null,requestReady=0,pendingAbility=null,abilityVisual=null;
@@ -35,7 +35,7 @@ function models(e){const manual=!e.implementations,impls=e.implementations||[{so
  if(m)add('movement',m,m.params.some(p=>p.value==null)?'Unresolved movement distance':'');
  if(c)add('curve',c,(c.p==null&&!c.powers?.length)||c.tilt==null||c.tiltUnknown?'Unresolved launch parameters':'');
  if(p)add('pass',p);
- if(!c){if(fallback?.model==='kaiserImpact')add('kaiser',fallback);else for(const shot of (s?.length?s:fallback?[fallback]:[]))add('shot',shot,!Number.isFinite(shot.p)||!Number.isFinite(shot.k)?'Unresolved launch parameters':'');}
+ if(!c){if(fallback?.model==='kaiserImpact')add('kaiser',fallback);else for(const shot of (s?.length?s:fallback?[fallback]:[]))add(['kaiserImpact','beinschuss'].includes(shot.model)?'kaiser':'shot',shot,!Number.isFinite(shot.p)||!Number.isFinite(shot.k)?'Unresolved launch parameters':'');}
  if(!m&&!c&&!p&&!s?.length&&!fallback)add('unavailable',null,'No numeric response model');
  }return out;
 }
@@ -56,7 +56,7 @@ function assign(p){owner=p;flight=null;trail=[];previous=null;if(p)syncBall();el
 $('assign').onclick=()=>assign(people.find(p=>p.id===$('holder').value)||null);$('give').onclick=()=>assign(player);$('reset').onclick=reset;for(const id of ['team','enemy'])$(id).onchange=reset;
 function playFlight(result,origin,shooter){if(!result?.points?.length)throw Error('No flight points');owner=null;trail=[];ignoreUntil=clock+.22;previous=null;flight={result,origin,shooter,t:0,i:0,v:null};ball={x:origin.x,y:result.points[0].y,z:origin.z};}
 function launch(s,kind,origin=ball,shooter=player,activation={}){const yaw=s.captureAim?(activation.yaw??+$('yaw').value):+$('yaw').value,elev=s.captureAim?(activation.elev??+$('elev').value):+$('elev').value,launchY=Math.max(PHYSICS.landingY,origin.y),side=activation.lateral??lateralInput(),pitchContact=contact();let r;
- if(kind==='kaiser')r=kaiserImpactFlight({yaw,elevation:elev,launchY,postLanding:5,contact:pitchContact});
+ if(kind==='kaiser')r=kaiserImpactFlight({model:s.model,yaw,elevation:elev,launchY,postLanding:5,contact:pitchContact});
  else if(kind==='curve'){const body=s.aim==='body',captured=/captured/.test(s.aim),response=s.aim==='rotated response frame',launchYaw=body?bodyYaw:captured?(activation.yaw??yaw):response?bodyYaw-(Number(s.note?.match(/rotated \+(\d+)°/)?.[1])||0):yaw,launchElev=body?0:captured?(activation.elev??elev):elev,vectorYaw=s.side==='right'?bodyYaw+90:s.side==='body'?bodyYaw+90*lateralSign(side):bodyYaw+Number($('curveoffset').value);r=curveFlight(s,{power:isRin()&&s.powers&&$('rinStrong').checked?s.powers.at(-1):s.p??s.powers[0],tilt:s.tilt,elevation:launchElev,yaw:launchYaw,vectorYaw,height:launchY,air:!!s.air&&player.y>.05,postLanding:5,contact:pitchContact});}
  else if(kind==='pass'){const p=activation.target||people.find(p=>p.id===$('target').value&&p.role==='team');if(!p)throw Error('Select a teammate');r=guidedFlight(s,{distance:Math.hypot(p.x-origin.x,p.z-origin.z),bearing:deg(Math.atan2(p.x-origin.x,p.z-origin.z)),receiverSpeed:0,bodyYaw,sideInput:side,releaseDelay:activation.delay,launchY,awakened:$('kit').value==='awakening',pickup:false,postLanding:5,contactModel:pitchContact});}
  else r=straightFlight({power:s.p,tilt:s.k,elevation:elev,yaw:s.bodyRight?bodyYaw+90:s.horizontalFacing?bodyYaw:yaw,mode:s.mode,horizontalFacing:s.horizontalFacing,verticalSpin:s.verticalSpin,launchY,postLanding:5,contact:pitchContact});
@@ -68,7 +68,7 @@ function ability(key){if(isAiku())return activateAiku(key);if(isRin()){refreshRi
  if(on&&!off&&owner!==player)return tell('This response requires possession.');
  if(/grounded/i.test(checks)&&player.y>.05&&!/non.grounded|airborne/i.test(checks))return tell('Grounded activation required.');
  if($('style').value==='nagi'){const why=nagiCheck(a.e.name,{onBall:owner===player,grounded:player.y<=.05,loose:!owner,ballDistance:Math.hypot(ball.x-player.x,ball.y-(ground+3+player.y),ball.z-player.z),ballY:ball.y,enemyHolder:owner?.role==='enemy'});if(why)return tell(why);}
- if(a.kind!=='movement'&&owner!==player)return tell('Ball release components need your possession in this prototype. Off-ball server acquisition is not modeled.');
+ const forced=a.kind==='pass'&&a.spec?.forcedPass;if(forced&&owner?.role!=='team')return tell('Subjugation needs a teammate holding the ball.');if(a.kind!=='movement'&&owner!==player&&!forced)return tell('Ball release components need your possession in this prototype. Off-ball server acquisition is not modeled.');
  const desc=a.spec?.description||'',movement=a.kind==='movement',response=movement?/response|callback-driven/i.test(desc)&&!(a.spec.stages||[]).some(x=>x.at>0):true;
  const delay=response?Number($('abilitydelay').value)/1000+(a.spec?.requestDelay||a.e.requestDelay||0):0;
  const activation={lateral:lateralInput(),yaw:+$('yaw').value,elev:+$('elev').value,heading:bodyYaw,moveHeading:movementHeading(),target:people.find(p=>p.id===$('target').value&&p.role==='team'),delay};
@@ -90,6 +90,7 @@ function releaseAbility(){
    const rinDirection=h;
    motion={spec:m,rinDribble:isRin()&&a.e.name==='Dribble Zone',start:{...player},t:0,last:{x:0,z:0},sampled:new Set(),opts:{angles:Array(Math.max(2,m.stages?.length||0)).fill(rinDirection),params:m.params.map(p=>p.value),mirror:m.mirror?lateralSign(activation.lateral):1,steerOffset:m.steerOffset?lateralSign(activation.lateral)*m.steerOffset:0,optional:!(isRin()&&a.e.name==='Opposite Direction')||rinContext().nearEnemy}};
   }else{
+   if(a.spec?.forcedPass){if(owner?.role!=='team')return tell('Subjugation canceled: teammate possession lost.');const source=owner,origin={...ball};const r=guidedFlight(a.spec,{distance:Math.hypot(player.x-origin.x,player.z-origin.z),bearing:deg(Math.atan2(player.x-origin.x,player.z-origin.z)),launchY:origin.y,pickup:false,postLanding:5,contactModel:contact()});playFlight(r,origin,source);tell('Subjugation · accepted teammate-to-Kaiser pass scenario');return;}
    if(owner!==player)return tell('Ability canceled: possession lost during startup.');
    launch(a.spec,a.kind,ball,player,activation);playSound('kick');if(isRin()&&a.e.name==='Two Steps Behind')$('rinTwo').checked=true;
   }
