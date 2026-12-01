@@ -5,7 +5,7 @@ const norm=s=>String(s??"").toLowerCase().replace(/[^a-z0-9]/g,"");
 const aliases={
  "chigiri:highspeedspeedster":"High-speed speedster","chigiri:parkourshot":"Parkour shot","chigiri:dash":null,"chigiri:pantherillusion":"Panther illusion","chigiri:nobreakdribble":"No-break dribble new",
  "chigiri:44panthersnipe":"44PantherShot","chigiri:machcutin":"MACH CUT IN",
- "nagi:trap":"NELNagiTrapStart","nagi:trapshot":"NELNagiTrapShot","nagi:directheellift":"Direct Heel Lift","nagi:dash":null,"nagi:zeroresetturn":"Zero Reset Turn","nagi:skulltrap":"Skull trap",
+ "nagi:trap":"NELNagiTrapStart","nagi:trapshot":"NELNagiTrapShot","nagi:directheellift":"Direct Heel Lift","nagi:dash":null,"nagi:zeroresetturn":"zero reset return","nagi:skulltrap":"Skull trap",
  "nagi:twostagevolley":"TwoStageNagi","nagi:fivestagevolley":"FiveStageNagi",
  "reo:camouflage":"CamouflageReo","reapersae:scytheslam":"ScytheSlam","reapersae:scythepass":"Scythe pass",
  "snuffy:phoenixdribbling":"PhoenixDribble SK","snuffy:phoenixintercept":"SnuffyPhoenixInterceptSFX","snuffy:rationalperfectdefense":"SnuffyRationalPerfectDefenseSFX","snuffy:rationalinterception":"Rationalintercept SK",
@@ -16,8 +16,8 @@ function abilitySound(e){
  const key=norm(e.style)+":"+norm(e.name);
  if(key==="snuffy:worldclasscore")return e.hasBall===true?"Worldclasscore SK ball":e.hasBall===false?"Worldclasscore SK No ball":null;
  if(Object.hasOwn(aliases,key))return aliases[key];
- const name=norm(e.name);
- return name.length>=7&&!["unknownability","awakening"].includes(name)?e.name:null;
+ // A matching clip name alone is not evidence of a game sound trigger.
+ return null;
 }
 function cutscenes(frames,localId){
  const out=[];let run=null;
@@ -76,6 +76,8 @@ function reconstruct(frames,goals,events,{styleAt=()=>"",localId=null,groundY=11
  const cutAt=t=>cuts.find(c=>t>=c.start-.05&&t<c.end);
  const chosen=observations.filter(e=>e.soundName&&(e.cutscene||!cutAt(e.t)));
  const abilityCues=chosen.map(e=>({...e,t:e.cutscene?cuts.find(c=>c.actor===e.actor&&Math.abs(c.start-e.t)<=.3)?.start??e.t:e.t}));
+ // Reaper Sae awakening VFX explicitly schedules its separate voice line at 2.67s.
+ for(const e of [...abilityCues])if(e.soundName==="ReaperSaeAwk"&&e.cutscene){const cut=cuts.find(c=>c.actor===e.actor&&Math.abs(c.start-e.t)<.1);if(cut&&e.t+2.67<cut.end)abilityCues.push({...e,t:e.t+2.67,soundName:"ReaperSaeAwkVoiceline",cutsceneEnd:cut.end});}
  // Ball release with subsequent motion is only a kick-like event, not a confirmed shot.
  const kicks=[];let before=null;
  for(let i=0;i<frames.length;i++){
