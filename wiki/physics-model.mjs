@@ -1,3 +1,4 @@
+import {KAISER_CONTROL} from '../engine/styles/kaiser.mjs?v=1';
 // Independent numerical reference model; source-derived coefficients and observed snapshot.
 // Not an authoritative server simulation. Units are studs and seconds.
 export const PHYSICS=Object.freeze({gravity:142,ballMass:2.1014468669891357,ballRadius:.775,landingY:9.5,friction:1,elasticity:.5,dt:1/60});
@@ -62,9 +63,9 @@ export function flight3D(initial,{launchY=12,drag=true,postLanding=POST_LANDING_
 }
 
 // Kaiser Impact, regular C: fixed release direction, linear power decay, then shared ball physics.
-export const KAISER_IMPACT=Object.freeze({power:205,tilt:.05,duration:.5,decay:190,minPower:40,maxDisplacement:200,rayLength:10});
-export function kaiserImpactFlight({elevation=45,yaw=0,launchY=12,drag=true,postLanding=POST_LANDING_SECONDS,contact=CONTACT_MODEL}={}){
- const c=KAISER_IMPACT,a=elevation*Math.PI/180,direction=[Math.sin(yaw*Math.PI/180)*Math.cos(a),Math.sin(a)+c.tilt,Math.cos(yaw*Math.PI/180)*Math.cos(a)];
+export const KAISER_IMPACT=KAISER_CONTROL.kaiserImpact;
+export function kaiserImpactFlight({elevation=45,yaw=0,launchY=12,drag=true,postLanding=POST_LANDING_SECONDS,contact=CONTACT_MODEL,model='kaiserImpact'}={}){
+ const c=KAISER_CONTROL[model]||KAISER_IMPACT,a=elevation*Math.PI/180,direction=[Math.sin(yaw*Math.PI/180)*Math.cos(a),Math.sin(a)+c.tilt,Math.cos(yaw*Math.PI/180)*Math.cos(a)];
  let power=c.power,active=true,controlEnd=null;
  const f=flight3D(direction.map(x=>x*power),{launchY,drag,postLanding,contact,correct:(velocity,t,dt,position)=>{
   if(!active)return;
@@ -75,5 +76,5 @@ export function kaiserImpactFlight({elevation=45,yaw=0,launchY=12,drag=true,post
   if(t>1e-9)power=Math.max(c.minPower,power-c.decay*dt);
   direction.forEach((x,i)=>velocity[i]=x*power);
  }});
- return {...f,controlEnd:controlEnd??Math.min(f.t,c.duration),end:f.end+' · Kaiser Impact velocity control ends at '+(controlEnd??Math.min(f.t,c.duration)).toFixed(2)+' s.'};
+ return {...f,controlEnd:controlEnd??Math.min(f.t,c.duration),end:f.end+' · '+(model==='beinschuss'?'Beinschuss':'Kaiser Impact')+' velocity control ends at '+(controlEnd??Math.min(f.t,c.duration)).toFixed(2)+' s.'};
 }
