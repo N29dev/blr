@@ -1,5 +1,7 @@
+import {NAGI_SHOTS,steeringTarget,simulatedSteering,NAGI_MOVE_IDS} from '../engine/styles/nagi.mjs?v=1';
+import {renderSourceMovement} from './source-motion-review.mjs?v=26';
 import {previewControls,bindPreviewPlayback} from './preview-playback.mjs?v=1';
-import {renderStraight3D} from './flight-3d.mjs?v=18';
+import {renderStraight3D} from './flight-3d.mjs?v=19';
 import {shotVelocity,dashTarget,trajectory,interpolateFlight} from './physics-model.mjs?v=2';
 // Mathematical gameplay illustrations. No original game code or assets.
 // A projectile model is an illustration, not a measurement of BL:R's ball drag or gravity.
@@ -11,38 +13,8 @@ const rad=d=>d*Math.PI/180;
 export function launch(power,tilt,angle){const a=rad(angle),vx=power*Math.cos(a),vy=power*(Math.sin(a)+tilt);return {vx,vy,speed:Math.hypot(vx,vy),angle:Math.atan2(vy,vx)*180/Math.PI};}
 export function ballistic(vx,vy,g,h){const t=(vy+Math.sqrt(vy*vy+2*g*h))/g;return {t,range:vx*t,height:h+Math.max(0,vy)**2/(2*g)};}
 // Coordinates: right and forward, relative to facing at the start of the curved phase.
-export function steeringTarget(u){return {x:60*u*(1-u),y:-50*u};}
-
-const M='http://www.w3.org/1998/Math/MathML';
-function mathNode(tag,children=[]){const n=document.createElementNS(M,tag);for(const c of children){if(typeof c==='string')n.append(document.createTextNode(c));else n.append(c);}return n;}
-const mi=x=>mathNode('mi',[x]),mn=x=>mathNode('mn',[String(x)]),mo=x=>mathNode('mo',[x]),row=(...x)=>mathNode('mrow',x),sub=(a,b)=>mathNode('msub',[a,b]),sup=(a,b)=>mathNode('msup',[a,b]),frac=(a,b)=>mathNode('mfrac',[a,b]),sqrt=a=>mathNode('msqrt',[a]),v=x=>mi(x),op=x=>mo(x);
-function equation(...rows){const box=el('div',null,'am-equations');for(const r of rows){const math=mathNode('math',[r]);math.setAttribute('display','block');box.append(math);}return box;}
-function playback(root,{duration=()=>1,draw,step=0.001,labelText='Playback progress',initial=0}){
- const controls=previewControls(),{bar}=controls,range=el('input'),out=el('output');
- bar.classList.add('am-playback');range.type='range';range.min=0;range.max=1;range.step='any';range.value=initial;range.setAttribute('aria-label',labelText);range.style.cssText='flex:1;min-width:85px;accent-color:#9ac9ff';bar.append(range,out);root.append(bar);
- let p=initial;
- function render(){range.value=p;out.value=fmt(p*duration(),2)+' s';draw(p);}
- const player=bindPreviewPlayback({...controls,host:bar,duration,read:()=>p*duration(),render:time=>{p=Math.max(0,Math.min(1,time/Math.max(.001,duration())));render();}});
- range.addEventListener('input',()=>{player.pause();p=Number(range.value);render();});
- return {refresh:render,pause:player.pause};
-}
-// Ideal steering-only approximation: integrate unit vectors toward each sampled
-// target with piecewise constant directions. It omits tween easing, acceleration and physics.
-export function simulatedSteering(u){
- let x=0,y=0,dx=0,dy=1;const dt=.001,speed=113.4,steps=Math.floor(Math.max(0,Math.min(1,u))*.2/dt+1e-8);
- for(let i=0;i<steps;i++){const phase=Math.floor(i/20),q=steeringTarget((phase+1)/10);if(i%20===0){const l=Math.hypot(q.x-x,q.y-y)||1;dx=(q.x-x)/l;dy=(q.y-y)/l;}x+=dx*speed*dt;y+=dy*speed*dt;}
- return {x,y};
-}
-
-const shots={
- 'Trap Shot':{p:130,k:.35,confirmed:true},
- 'I Am Nagi':{p:161.5,k:.2,confirmed:true},
- 'Breakdance Shot':{p:170,k:.1,helper:'Shared shot helper'},
- 'Direct Heel Lift':{p:160,k:.15,helper:'Shared shot helper'},
- 'Effortless Miracle':{p:200,k:.1,helper:'Shared cutscene helper'},
- 'Five Stage Volley':{p:200,k:.18,helper:'Shared cutscene helper'},
- 'Two Stage Volley':{p:171,k:.18,helper:'Shared cutscene helper'}
-};
+export {steeringTarget,simulatedSteering};
+const shots=NAGI_SHOTS;
 const css=`
 #technical-abilities .am-box{margin-top:9px}
 #technical-abilities .am-equations{display:grid;gap:6px;background:#101923;border:1px solid #303d4c;border-radius:7px;padding:10px;margin:8px 0;overflow-x:auto;color:#e4edff}
@@ -111,6 +83,7 @@ function genericMotion(root,m,index){
  root.append(el('p','This is the moving constraint target, not a measured character path. Selected direction and collisions can alter the result. Stages are shown separately because their execution order may be conditional.','am-caption'));
 }
 export function renderAbilityMath(name,spec=null,{kind=null}={}){
+ if(!spec&&NAGI_MOVE_IDS[name]&&(kind==='movement'||!shots[name]))return renderSourceMovement(NAGI_MOVE_IDS[name]);
  if(spec){const motion=spec.motion||[],shot=spec.shot;if(!shot&&!motion.length)return null;const section=el('details',null,'am-box');section.append(el('summary',shot&&motion.length?'3D shot & movement previews':shot?'3D shot simulation':'Movement target preview'),el('style',css));const body=el('div');section.append(body);let initialized=false;section.addEventListener('toggle',()=>{if(!section.open||initialized)return;initialized=true;motion.forEach((m,i)=>genericMotion(body,m,i));if(shot){if(shot.conditional)body.append(el('p','Model for the identified launch branch; other branches can use a different formula.','am-caption'));shotView(body,shot);}});return section;}
  if(!shots[name]&&!['Zero Reset Turn','Dash'].includes(name))return null;
  if(kind==='shot'&&!shots[name]||kind==='movement'&&!['Zero Reset Turn','Dash','Direct Heel Lift'].includes(name))return null;
