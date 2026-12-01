@@ -31,13 +31,13 @@ export const NAGI_CATALOG={
 };
 
 export const NAGI_SHOTS=Object.freeze({
- 'Trap Shot':{p:130,k:.35,mode:'additive',confirmed:true,requestDelay:.35,animation:'140530897604940'},
- 'Breakdance Shot':{p:170,k:.1,mode:'minimum',helper:'Shared shot helper',requestDelay:1.5},
- 'Direct Heel Lift':{p:160,k:.15,mode:'minimum',helper:'Shared shot helper'},
- 'I Am Nagi':{p:161.5,k:.2,mode:'additive',confirmed:true,requestDelay:.1,animation:'109716854445372',captureAim:true},
- 'Effortless Miracle':{p:200,k:.1,mode:'minimum',helper:'Shared cutscene helper',captureAim:true},
- 'Five Stage Volley':{p:200,k:.18,mode:'minimum',helper:'Shared cutscene helper',captureAim:true},
- 'Two Stage Volley':{p:171,k:.18,mode:'minimum',helper:'Shared cutscene helper',captureAim:true}
+ 'Trap Shot':{p:130,k:.35,mode:'additive',aim:'Camera elevation (°)',confirmed:true,requestDelay:.35,animation:'140530897604940'},
+ 'Breakdance Shot':{p:170,k:.1,mode:'minimum',aim:'Camera elevation (°)',helper:'Shared shot helper',requestDelay:1.5},
+ 'Direct Heel Lift':{p:160,k:.15,mode:'minimum',aim:'Camera elevation (°)',helper:'Shared shot helper'},
+ 'I Am Nagi':{p:161.5,k:.2,mode:'additive',aim:'Camera elevation (°)',confirmed:true,requestDelay:.1,animation:'109716854445372',captureAim:true},
+ 'Effortless Miracle':{p:200,k:.1,mode:'minimum',aim:'Camera elevation (°)',helper:'Shared cutscene helper',captureAim:true},
+ 'Five Stage Volley':{p:200,k:.18,mode:'minimum',aim:'Camera elevation (°)',helper:'Shared cutscene helper',captureAim:true},
+ 'Two Stage Volley':{p:171,k:.18,mode:'minimum',aim:'Camera elevation (°)',helper:'Shared cutscene helper',captureAim:true}
 });
 export const NAGI_OBSERVATIONS=Object.freeze({trap:{observedCleanCatches:5,observedDelay:[.395,.423],largestSampleDistance:23.69,largestHorizontal:17.47,largestVertical:22.93,serverRange:null,serverShape:null},skullTrap:{serverRange:null,serverShape:null}});
 export function nagiSelect({awk=false,mastery=0,disabled=[],trapped=false,trapShot=false,usedEffortless=false,onBall=false}={}){
@@ -82,15 +82,15 @@ export const NEL_NAGI_LEGACY=Object.freeze({
  label:'NEL Nagi · standalone archive',availability:'unverified',
  entries:[
  {name:'Trap',kit:'base',input:'C',cd:40,flowCd:32,recast:1,monitorStart:.5,monitorWindow:.3,cleanup:1.5,unknown:['Server capture shape/range']},
- {name:'Trap Shot',kit:'base',input:'C',cd:40,flowCd:32,requestDelay:.75,shot:{p:135,k:20/135,mode:'additive'}},
- {name:'Side Trap Shot',kit:'base',input:'C',cd:40,flowCd:32,requestDelay:.8,move:'nel-nagi-side',shot:{p:130,k:20/130,mode:'additive'},condition:'Trapped with possession inside opponent penalty area'},
+ {name:'Trap Shot',kit:'base',input:'C',cd:40,flowCd:32,requestDelay:.75,shot:{p:135,k:20/135,mode:'additive',aim:'Camera elevation (°)'}},
+ {name:'Side Trap Shot',kit:'base',input:'C',cd:40,flowCd:32,requestDelay:.8,move:'nel-nagi-side',shot:{p:130,k:20/130,mode:'additive',aim:'Camera elevation (°)'},condition:'Trapped with possession inside opponent penalty area'},
  {name:'Zero Reset Turn',kit:'base',input:'V',cd:45,move:'nel-nagi-zrt'},
- {name:'Juggling Shot',kit:'base',input:'B',cd:40,shot:{p:155,k:.25,mode:'additive',horizontalFacing:true},feintDistance:40,feintDuration:.4,maxUses:2},
- {name:'Death Dance',kit:'awakening',input:'C',cd:80,shot:{p:190,k:.2,mode:'additive'}},
- {name:'Five Stage Volley',kit:'awakening',input:'V',cd:80,shot:{p:200,k:.13,mode:'additive'}},
- {name:'Two Stage Volley',kit:'awakening',input:'V',cd:40,shot:{p:171,k:.13,mode:'additive'}},
- {name:'Tap Lift',kit:'awakening',input:'B',cd:80,shot:{p:190,k:.13,mode:'additive'}},
- {name:'Space Shot',kit:'awakening',input:'B',cd:80,shot:{p:200,k:.13,mode:'additive'},range:80},
+ {name:'Juggling Shot',kit:'base',input:'B',cd:40,shot:{p:155,k:.25,mode:'additive',horizontalFacing:true,note:'Horizontal body facing with fixed upward tilt'},feintDistance:40,feintDuration:.4,maxUses:2},
+ {name:'Death Dance',kit:'awakening',input:'C',cd:80,shot:{p:190,k:.2,mode:'additive',aim:'Camera elevation (°)'}},
+ {name:'Five Stage Volley',kit:'awakening',input:'V',cd:80,shot:{p:200,k:.13,mode:'additive',aim:'Camera elevation (°)'}},
+ {name:'Two Stage Volley',kit:'awakening',input:'V',cd:40,shot:{p:171,k:.13,mode:'additive',aim:'Camera elevation (°)'}},
+ {name:'Tap Lift',kit:'awakening',input:'B',cd:80,shot:{p:190,k:.13,mode:'additive',aim:'Camera elevation (°)'}},
+ {name:'Space Shot',kit:'awakening',input:'B',cd:80,shot:{p:200,k:.13,mode:'additive',aim:'Camera elevation (°)'},range:80},
  {name:'Trap CR',kit:'chemical',input:'C',cd:40,waitTrigger:50,waitUntilWithin:40,timeout:3,monitorStart:.5,monitorWindow:.5,unknown:['Active chemistry and server range']},
  {name:'Trap Dance',kit:'archive',input:'V',cd:40,unknown:['Selector stub; active availability and launch tilt unresolved'],dashTime:.55,forwardDistance:70,forwardDuration:.6}
  ]
