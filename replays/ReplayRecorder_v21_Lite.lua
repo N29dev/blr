@@ -527,7 +527,8 @@ local function watchSound(s,obj)
     if not obj:IsA("Sound") or s.soundWatch[obj] or not soundId(obj) then return end
     if obj:IsDescendantOf(SoundService) then
         local group=obj.SoundGroup
-        if not (obj:IsDescendantOf(SoundService:FindFirstChild("SFX") or SoundService) and (obj.Parent.Name=="SFX" or (group and group.Name=="SFX"))) then return end
+        local sfxRoot=SoundService:FindFirstChild("SFX")
+        if not ((sfxRoot and obj:IsDescendantOf(sfxRoot)) or (group and group.Name=="SFX")) then return end
     elseif not obj:IsDescendantOf(workspace) then return end
     if s.soundWatchCount>=4096 then s.droppedSoundEvents+=1;return end
     local w={connections={},active=nil}
