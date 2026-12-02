@@ -1,0 +1,10 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {HK_TIMING,hioriSelect,karasuSelect,otoyaSelect,hkoGate,hkoLinkStatus} from './styles/hiori-karasu-otoya.mjs';
+test("Hiori base and awakened",()=>assert.ok((()=>hioriSelect({link:true,onBall:true}).C==="Link Pass"&&hioriSelect({awk:true,link:true}).C==="Permafrost Defense"&&hioriSelect({awk:true}).V==="Absolute Zero Defense")()));
+test("Hiori recast boundary",()=>assert.ok((()=>!hkoLinkStatus({now:2.99,started:0}).ready&&hkoLinkStatus({now:3,started:0}).ready&&hkoLinkStatus({now:5,started:0}).expired)()));
+test("Hiori target range",()=>assert.ok((()=>!hkoGate("Link Pass",{onBall:true,link:true,receiverDistance:95})&&!!hkoGate("Link Pass",{onBall:true,link:true,receiverDistance:95.01}))()));
+test("Karasu conditional awakening",()=>assert.ok((()=>karasuSelect({awk:true,air:true}).V==="Crow Deflect"&&karasuSelect({awk:true,onBall:true,crowEligible:true,blackoutEligible:true}).V==="Blackout Cut"&&karasuSelect({awk:true}).B==="Black Wing Curve")()));
+test("Karasu enemy and air gates",()=>assert.ok((()=>!!hkoGate("Arm Lock",{enemyDistance:15.1})&&!hkoGate("Arm Lock",{enemyDistance:15})&&!!hkoGate("Crow Theft",{air:true}))()));
+test("Otoya selection and chemistry priority",()=>assert.ok((()=>otoyaSelect({onBall:true,sneakyEligible:true}).C==="Sneaky Steps"&&otoyaSelect({awk:true,chemEligible:true,centerEligible:true}).B==="Karasu x Otoya"&&otoyaSelect({awk:true,retainedB:"Center of the World"}).B==="Center of the World")()));
+test("Otoya buff and pass gates",()=>assert.ok((()=>HK_TIMING.buffs["Ninjistic Presence"].duration===5&&!!hkoGate("Ninjistic Presence",{onBall:true})&&!hkoGate("Shuriken Volley",{holderDistance:20}))()));

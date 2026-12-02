@@ -1,4 +1,4 @@
-import {abilityEmbedOptions,TECHNICAL_ABILITIES} from '../wiki/technical-abilities.mjs?v=48';
+import {abilityEmbedOptions,TECHNICAL_ABILITIES} from '../wiki/technical-abilities.mjs?v=49';
 import {DERIVED_KITS} from '../wiki/derived-kits.mjs?v=10';
 const $=id=>document.getElementById(id);
 const slug=s=>String(s??'').normalize('NFKD').toLowerCase().replace(/['’]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
