@@ -1,3 +1,4 @@
+import {CKK_NOTES} from '../engine/styles/charles-kurona-kiyora.mjs?v=1';
 import {YNN_NOTES,YNN} from '../engine/styles/yukimiya-niko-ness.mjs?v=1';
 import {KSK_NOTES} from '../engine/styles/king-shidou-kunigami.mjs?v=1';
 import {HKO_NOTES,HK_TIMING} from '../engine/styles/hiori-karasu-otoya.mjs?v=1';
@@ -234,6 +235,7 @@ function prepareDerived(a,slug){
  if(['gagamaru','reo'].includes(slug)&&STYLE_NOTES[a.name])a={...a,selection:[...a.selection,STYLE_NOTES[a.name]]};
  if(['hiori','karasu','otoya'].includes(slug)&&HKO_NOTES[a.name])a={...a,selection:[...a.selection,HKO_NOTES[a.name]]};
  if(['king','shidou','kunigami'].includes(slug)&&KSK_NOTES[a.name])a={...a,selection:[...a.selection,KSK_NOTES[a.name]]};
+ if(['charles','kurona','kiyora'].includes(slug)&&CKK_NOTES[a.name])a={...a,selection:[...a.selection,CKK_NOTES[a.name]]};
  if(['yukimiya','niko','ness'].includes(slug)&&YNN_NOTES[a.name])a={...a,selection:[...a.selection,YNN_NOTES[a.name]]};
  const rare=RARE_LUA_REVIEW[slug];const fresh=rare?.moves[[a.name,a.variant,a.kit].join('|')]||rare?.moves[a.name];
  if(fresh){a={...a,implementations:a.implementations.map((imp,i)=>i?imp:{...imp,stats:[...imp.stats,...fresh.stats],phases:fresh.phases.length?fresh.phases:imp.phases,shot:fresh.hideShot?null:fresh.shot||imp.shot,motion:fresh.motion||imp.motion})};}
