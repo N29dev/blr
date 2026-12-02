@@ -1,3 +1,4 @@
+import {YNN_NOTES,YNN} from '../engine/styles/yukimiya-niko-ness.mjs?v=1';
 import {KSK_NOTES} from '../engine/styles/king-shidou-kunigami.mjs?v=1';
 import {HKO_NOTES,HK_TIMING} from '../engine/styles/hiori-karasu-otoya.mjs?v=1';
 import {STYLE_NOTES,FAST_REACTIONS} from '../engine/styles/gagamaru-reo.mjs?v=1';
@@ -11,7 +12,7 @@ import {aikuEmbedOptions} from './aiku-preview.mjs?v=1';
 import {renderHitboxShowcase} from './hitbox-showcase.mjs?v=2';
 import {abilitySequenceInfo} from './ability-sequences.mjs?v=3';
 import {sourcePass,sourceShot,renderGuidedPass,renderSourceShots} from './flight-3d.mjs?v=23';
-import {sourceMovement,sourceCurve,curveStats,sourceMechanics,renderSourceMovement,renderSourceCurve} from './source-motion-review.mjs?v=30';
+import {sourceMovement,sourceCurve,curveStats,sourceMechanics,renderSourceMovement,renderSourceCurve} from './source-motion-review.mjs?v=31';
 import {MOVEMENT_REVIEW,renderMovementReview} from './movement-review.mjs?v=3';
 import {RARE_LUA_REVIEW,renderRarePass} from './rare-lua-review.mjs?v=2';
 import {EPIC_REVIEW} from './epic-review.mjs?v=2';
@@ -233,6 +234,7 @@ function prepareDerived(a,slug){
  if(['gagamaru','reo'].includes(slug)&&STYLE_NOTES[a.name])a={...a,selection:[...a.selection,STYLE_NOTES[a.name]]};
  if(['hiori','karasu','otoya'].includes(slug)&&HKO_NOTES[a.name])a={...a,selection:[...a.selection,HKO_NOTES[a.name]]};
  if(['king','shidou','kunigami'].includes(slug)&&KSK_NOTES[a.name])a={...a,selection:[...a.selection,KSK_NOTES[a.name]]};
+ if(['yukimiya','niko','ness'].includes(slug)&&YNN_NOTES[a.name])a={...a,selection:[...a.selection,YNN_NOTES[a.name]]};
  const rare=RARE_LUA_REVIEW[slug];const fresh=rare?.moves[[a.name,a.variant,a.kit].join('|')]||rare?.moves[a.name];
  if(fresh){a={...a,implementations:a.implementations.map((imp,i)=>i?imp:{...imp,stats:[...imp.stats,...fresh.stats],phases:fresh.phases.length?fresh.phases:imp.phases,shot:fresh.hideShot?null:fresh.shot||imp.shot,motion:fresh.motion||imp.motion})};}
  if(slug==='gagamaru'&&a.name==='Fast Reactions')a={...a,implementations:a.implementations.map(i=>({...i,stats:i.stats.filter(s=>!['Cooldown','Normal client cooldown'].includes(s.label)).concat({label:'Normal ability cooldown',value:FAST_REACTIONS.cooldown,unit:'s',kind:'Client-derived · reviewed'})}))};
@@ -246,6 +248,7 @@ function simulationPreviews(a,fresh,{split=false}={}){
  if(a.styleSlug==='aiku'&&getAiku(a.name))return aikuEmbedOptions([a]).map(p=>({node:p.node,kind:p.kind,impIndex:-1}));
  const rows=[],add=(node,kind,impIndex=-1)=>{if(node)rows.push({node,kind,impIndex});};
  if(a.styleSlug==='rin'&&a.name==='Destroyer Mode'){const box=el('details',null,'am-box');box.append(el('summary','Temporary speed boost'),el('p','+'+RIN_BUFF.speedBoost+' studs/s for up to '+RIN_BUFF.duration+' s; cleanup can end the effect earlier. Other server-side effects are unverified.'));add(box,'buff',0);return rows;}
+ if(a.styleSlug==='niko'&&a.name==='Watchtower'){const box=el('details',null,'am-box');box.append(el('summary','Accepted Watchtower state'),el('p','+'+YNN.watch.speedBoost+' studs/s · up to '+YNN.watch.duration+' s · '+YNN.watch.lock+' s recast lock. Full adaptation required; visual effects not simulated.'));add(box,'buff',0);return rows;}
  const hkoBuff=['karasu','otoya'].includes(a.styleSlug)&&HK_TIMING.buffs[a.name];if(hkoBuff){const box=el('details',null,'am-box');box.append(el('summary','Temporary movement state'),el('p','+'+hkoBuff.speedBoost+' studs/s · up to '+hkoBuff.duration+' s · initial cooldown '+hkoBuff.cooldown+' s. Early cleanup and server outcomes are not simulated.'));add(box,'buff',0);return rows;}
  const buffMaps={isagi:ISAGI_BUFFS,bachira:BACHIRA_BUFFS,chigiri:CHIGIRI_BUFFS};
  for(const imp of a.implementations){const b=buffMaps[a.styleSlug]?.[imp.source.from];if(b){const box=el('details',null,'am-box');box.append(el('summary','Temporary speed boost'),el('p','+'+b.speedBoost+' studs/s for up to '+b.duration+' s. '+(b.stamina?'Stamina cost '+b.stamina+'. ':'')+'Early cleanup and server interactions can shorten the effect.'));add(box,'buff',0);}}
