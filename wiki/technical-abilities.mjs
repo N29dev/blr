@@ -1,3 +1,4 @@
+import {KSK_NOTES} from '../engine/styles/king-shidou-kunigami.mjs?v=1';
 import {HKO_NOTES,HK_TIMING} from '../engine/styles/hiori-karasu-otoya.mjs?v=1';
 import {STYLE_NOTES,FAST_REACTIONS} from '../engine/styles/gagamaru-reo.mjs?v=1';
 import {ISAGI_BUFFS} from '../engine/styles/isagi.mjs?v=1';
@@ -9,8 +10,8 @@ import {getAiku,aikuStats} from '../engine/styles/aiku.mjs?v=1';
 import {aikuEmbedOptions} from './aiku-preview.mjs?v=1';
 import {renderHitboxShowcase} from './hitbox-showcase.mjs?v=2';
 import {abilitySequenceInfo} from './ability-sequences.mjs?v=3';
-import {sourcePass,sourceShot,renderGuidedPass,renderSourceShots} from './flight-3d.mjs?v=22';
-import {sourceMovement,sourceCurve,curveStats,sourceMechanics,renderSourceMovement,renderSourceCurve} from './source-motion-review.mjs?v=29';
+import {sourcePass,sourceShot,renderGuidedPass,renderSourceShots} from './flight-3d.mjs?v=23';
+import {sourceMovement,sourceCurve,curveStats,sourceMechanics,renderSourceMovement,renderSourceCurve} from './source-motion-review.mjs?v=30';
 import {MOVEMENT_REVIEW,renderMovementReview} from './movement-review.mjs?v=3';
 import {RARE_LUA_REVIEW,renderRarePass} from './rare-lua-review.mjs?v=2';
 import {EPIC_REVIEW} from './epic-review.mjs?v=2';
@@ -231,6 +232,7 @@ function prepareDerived(a,slug){
  if(['isagi','bachira','chigiri'].includes(slug))return {a,fresh:null,reviewed:null};
  if(['gagamaru','reo'].includes(slug)&&STYLE_NOTES[a.name])a={...a,selection:[...a.selection,STYLE_NOTES[a.name]]};
  if(['hiori','karasu','otoya'].includes(slug)&&HKO_NOTES[a.name])a={...a,selection:[...a.selection,HKO_NOTES[a.name]]};
+ if(['king','shidou','kunigami'].includes(slug)&&KSK_NOTES[a.name])a={...a,selection:[...a.selection,KSK_NOTES[a.name]]};
  const rare=RARE_LUA_REVIEW[slug];const fresh=rare?.moves[[a.name,a.variant,a.kit].join('|')]||rare?.moves[a.name];
  if(fresh){a={...a,implementations:a.implementations.map((imp,i)=>i?imp:{...imp,stats:[...imp.stats,...fresh.stats],phases:fresh.phases.length?fresh.phases:imp.phases,shot:fresh.hideShot?null:fresh.shot||imp.shot,motion:fresh.motion||imp.motion})};}
  if(slug==='gagamaru'&&a.name==='Fast Reactions')a={...a,implementations:a.implementations.map(i=>({...i,stats:i.stats.filter(s=>!['Cooldown','Normal client cooldown'].includes(s.label)).concat({label:'Normal ability cooldown',value:FAST_REACTIONS.cooldown,unit:'s',kind:'Client-derived · reviewed'})}))};

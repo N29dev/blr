@@ -1,0 +1,78 @@
+// Local practice model; server-dependent outcomes remain conditional.
+export const KSK_TIMING=Object.freeze({
+  "heel": {
+    "lock": 1.6,
+    "expires": 3.8,
+    "cooldown": 40
+  },
+  "header": {
+    "lock": 1.7,
+    "expires": 4.7,
+    "cooldown": 45
+  },
+  "predator": {
+    "lock": 1,
+    "expires": 2.15,
+    "cooldown": 50
+  }
+});
+export function kingSelect({onBall=false,awk=false,mastery=0,disabled=[],near=false,predator=false,heel=false,doubleUsed=false,chem=false}={}){
+ const m=n=>mastery>=n&&!disabled.includes(n);
+ let C=m(1)?(near?'Stealth Kill Shot':'Lion Shot'):(onBall?'Chop Feint':'Lion Steal'),V=m(2)?'Chop Feint':onBall?(predator?'PredatorShot':'Chop Dribble'):'Chop Feast',B=m(3)?(onBall?(heel?'Tyrant Heel Flick':'Tyrant Twisted Path'):'Predator Eye'):null;
+ if(awk){C=m(4)?'Stealth Kill':'Twisted Path';if(m(4)){if(!doubleUsed)B='Double Nutmeg';}else B='Feast';}
+ if(chem&&onBall)C='Rebellion';
+ return {C,V,B};
+}
+export function shidouSelect({onBall=false,air=false,awk=false,mastery=0,disabled=[],header=false}={}){
+ const m=n=>mastery>=n&&!disabled.includes(n);
+ let C=m(1)?(air?'Dragon Drive':'Dragonic Volley'):'Kablamo',V=m(2)?(header?'Dragon Header':'Demonic Rush'):(onBall?'Dragon Header':'Demon Drive'),B=m(3)?'Demon Shot':null;
+ if(awk){C=m(4)?'Unstoppable Demon Header':'Unstoppable Demon';V=m(4)?(header?'Dragon Header':'Demonic Rush'):(onBall?'Dragon Header':'Demon Drive');B='Big Bang Drive';}
+ return {C,V,B,headerVariant:awk?m(4)?'Mastery IV':'Regular':m(2)?'Mastery II':'Regular'};
+}
+export function kunigamiSelect({onBall=false,awk=false,darkUsed=false}={}){return {C:awk?'Joker Shot':onBall?'Power Shot':'Crushing Header',V:awk&&!darkUsed?'Dark Horse':'Body Block',B:awk?'Fallen Hero':null};}
+export function kskGate(name,c={}){
+ if(c.busy)return 'Finish current action';
+ if(['Chop Feint','Chop Dribble','PredatorShot','Stealth Kill Shot','Lion Shot','Tyrant Twisted Path','Tyrant Heel Flick','Stealth Kill','Double Nutmeg','Kablamo','Demon Shot','Power Shot','Fallen Hero','Rebellion'].includes(name)&&!c.onBall)return 'Possession required';
+ if(['Lion Steal','Chop Feast','Predator Eye','Dragonic Volley','Dragon Drive','Demonic Rush','Crushing Header','Joker Shot','Dark Horse'].includes(name)&&c.onBall)return 'Off-ball required';
+ if(['Kablamo','Tyrant Twisted Path','Demonic Rush','Dragonic Volley'].includes(name)&&c.air)return 'Grounded required';
+ if(name==='Dragon Drive'&&!c.air)return 'Airborne required';
+ if(name==='Stealth Kill Shot'&&!c.near)return 'Eligible opponent within 10 studs required';
+ if(name==='Lion Steal'&&!(c.enemyDistance<=16))return 'Eligible opponent within 16 studs required';
+ if(name==='Fallen Hero'&&!(c.enemyDistance<12))return 'Eligible opponent within 12 studs required';
+ if(name==='Joker Shot'&&(!c.loose||c.ballY<14||c.ballDistance>30))return 'Loose aerial ball within 30 studs required';
+ return '';
+}
+export function followState(start,now,timing){return start===null?{active:false,ready:false,expired:false}:{active:now-start<timing.expires,ready:now-start>=timing.lock&&now-start<timing.expires,expired:now-start>=timing.expires};}
+export const KSK_NOTES=Object.freeze({
+  "Chop Feint": "Regular C and Mastery II V use different motion axes; both configured FeintDistance 10 and TravelDistance 60 studs. Mastery II remains selected in awakening; displayed movement target is not measured displacement.",
+  "Lion Steal": "Off-ball regular C; configured selection range 16 studs, not the travel or steal radius.",
+  "Chop Dribble": "On-ball regular V; three alternating diagonals (forward:lateral 10:15), each 0.3 s, with 200 normal or 300 awakened initial speed decaying to 30%. A 1 s recast lock precedes PredatorShot; unused follow-up clears after the sequence and 1 s. Fixed heading preview ignores late movement steering.",
+  "PredatorShot": "Regular V follow-up, additive upward launch component 0.18 at power 160; 50 s cooldown.",
+  "Chop Feast": "Regular off-ball V; grounded branch, 40 s initial cooldown and 3 s scheduled cleanup; server steal outcome unresolved.",
+  "Stealth Kill Shot": "Mastery I C selected by eligible rival within 10 studs, independent of possession. Actual use needs possession; curve launch branch differs by aerial state.",
+  "Lion Shot": "Mastery I C otherwise; possession, cooldown 40 s, shot power 200.",
+  "Tyrant Twisted Path": "Mastery III on-ball B; 60-stud right-forward diagonal, then 60-stud left dash. 1.6 s recast lock; movement cleanup at 1.8 s and unused follow-up expires after another 2 s, then 40 s cooldown.",
+  "Tyrant Heel Flick": "Mastery III B follow-up, 40 s cooldown. Accepted ball launch is body forward plus 0.5 upward at 64; character movement target 85 studs/s for 0.45 s; separate response-dependent components.",
+  "Predator Eye": "Mastery III off-ball B; 60 s client cooldown argument; 20 s callback not a verified buff duration.",
+  "Stealth Kill": "Mastery IV awakened C; 200 shot power; 24.67 s fallback is not cutscene duration.",
+  "Double Nutmeg": "Mastery IV awakened B until used; afterward the Mastery III B branch can return if enabled. One-use flag resets outside awakening.",
+  "Twisted Path": "Regular awakened C; current body-facing launch multiplier 288.2, conditional response; local trajectory only.",
+  "Feast": "Regular awakened B; configured v480 ball range 90.4 and power 105.1, no validated server acquisition model.",
+  "Rebellion": "Snuffy chemistry can override C when armed and in possession; no server exchange simulated.",
+  "Kablamo": "Regular C; grounded possession, 50 s cooldown; shot request at 0.67 s. Accepted velocity is camera direction ×145 plus world-up ×25, not a minimum vertical clamp.",
+  "Dragonic Volley": "Mastery I C displayed while grounded, even with possession; actual activation needs off-ball. Configured power 185; 100 is a jump parameter, not measured jump height.",
+  "Dragon Drive": "Mastery I C displayed airborne; off-ball activation and response-dependent contact.",
+  "Demonic Rush": "Mastery II V, or Mastery IV awakened V; off-ball grounded. Speed parameter 80; recast lock 1.7 s, cleanup then 3 s unused-header window and 45 s cooldown.",
+  "Dragon Header": "Regular V depends on possession; Mastery II / awakened IV V uses a separate follow-up implementation with configured 40 s cooldown and 160 shot power. Server contact is not guaranteed.",
+  "Demon Drive": "Regular V off-ball; configured speed parameter 150 and client cooldown 45 s.",
+  "Demon Shot": "Mastery III B, possession, configured v480 power 136 and minimum vertical component 0.25.",
+  "Unstoppable Demon Header": "Mastery IV awakened C; 220 power, 80 s cooldown; response-dependent, no cutscene reconstruction.",
+  "Unstoppable Demon": "Regular awakened C; 220 power, 80 s cooldown; regular awakening restores regular V selection even with Mastery II enabled.",
+  "Big Bang Drive": "Awakened B for both regular and Mastery IV; 184 power, 70 s cooldown; server eligibility unresolved.",
+  "Power Shot": "On-ball C; 55 s cooldown, power 150 and additive 0.18 upward. Startup movement target begins at 35 studs/s and decelerates by 25 studs/s² for up to 0.5333 s; release is response-dependent.",
+  "Crushing Header": "Off-ball C; 32 s cooldown, 145 configured power; 125 is a player-selection parameter, not confirmed interception range.",
+  "Body Block": "V before awakening or after Dark Horse has been used; 55 s client cooldown, proximity check.",
+  "Joker Shot": "Awakened C always displayed, but off-ball loose aerial ball within default 30 studs and world Y at least 14 required; 200 power.",
+  "Dark Horse": "Awakened V until used; off-ball opponent holder and response required. Body Block returns afterward.",
+  "Fallen Hero": "Awakened B with possession, eligible rival strictly within 12 studs (training dummy exception 30); 45 s cooldown. Server response not reconstructed."
+});
