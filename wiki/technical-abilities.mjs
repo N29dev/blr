@@ -1,3 +1,4 @@
+import {STYLE_NOTES,FAST_REACTIONS} from '../engine/styles/gagamaru-reo.mjs?v=1';
 import {ISAGI_BUFFS} from '../engine/styles/isagi.mjs?v=1';
 import {BACHIRA_BUFFS} from '../engine/styles/bachira.mjs?v=1';
 import {CHIGIRI_BUFFS} from '../engine/styles/chigiri.mjs?v=1';
@@ -227,8 +228,10 @@ function previewShortcut(card,previews){
 function prepareDerived(a,slug){
  if(slug==='aiku'&&getAiku(a.name)){const d=getAiku(a.name);return {a:{...a,selection:[d.note],implementations:a.implementations.map((i,n)=>({...i,stats:n?[]:aikuStats(a.name),checks:[],phases:[],shot:null}))},fresh:null,reviewed:null};}
  if(['isagi','bachira','chigiri'].includes(slug))return {a,fresh:null,reviewed:null};
+ if(['gagamaru','reo'].includes(slug)&&STYLE_NOTES[a.name])a={...a,selection:[...a.selection,STYLE_NOTES[a.name]]};
  const rare=RARE_LUA_REVIEW[slug];const fresh=rare?.moves[[a.name,a.variant,a.kit].join('|')]||rare?.moves[a.name];
  if(fresh){a={...a,implementations:a.implementations.map((imp,i)=>i?imp:{...imp,stats:[...imp.stats,...fresh.stats],phases:fresh.phases.length?fresh.phases:imp.phases,shot:fresh.hideShot?null:fresh.shot||imp.shot,motion:fresh.motion||imp.motion})};}
+ if(slug==='gagamaru'&&a.name==='Fast Reactions')a={...a,implementations:a.implementations.map(i=>({...i,stats:i.stats.filter(s=>!['Cooldown','Normal client cooldown'].includes(s.label)).concat({label:'Normal ability cooldown',value:FAST_REACTIONS.cooldown,unit:'s',kind:'Client-derived · reviewed'})}))};
  const reviewed=EPIC_REVIEW[slug]?.moves[a.name];
  if(reviewed){const extra=(reviewed.stats||[]).map(([label,value,unit])=>({label,value,unit,kind:'Client-derived'}));const implementations=a.implementations.map((imp,i)=>i?imp:{...imp,stats:[...imp.stats,...extra],phases:reviewed.phases?reviewed.phases.map(([at,text])=>({at,text})):imp.phases,shot:reviewed.shot||imp.shot,motion:reviewed.motion||imp.motion});a={...a,selection:[...new Set([...a.selection,...(reviewed.selection||[])])],implementations};}
 
