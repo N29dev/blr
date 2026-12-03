@@ -272,3 +272,25 @@ test('compact chunks reconstruct exact samples, legacy import remains unchanged'
  const invalid={format:'blr-compact-v1',frames:[[0,[[1,1,0,false,[0]]],{}]]};
  await assert.rejects(c.parseReplayFiles([file('chunk_000001.json',invalid)]),/Missing compact keyframe/);
 });
+
+test('compact recording retains teleport, rotation, disappearance, reappearance and ball state exactly',()=>{
+ const c=vm.createContext({});
+ vm.runInContext(fs.readFileSync(new URL('./import.js',import.meta.url),'utf8'),c);
+ const frames=[
+  [0,[[1,1,0,false,[63,10,11,50,0,0,0]]],{ball:{state:'free',cf:[10,11,50,0,0,0]}}],
+  [.017,[[1,1,0,true,[1,310]]],{ball:{state:'held',owner:1,cf:[310,11,50,0,0,0]}}],
+  [.033,[[1,1,0,true,[16,3.141]]],{cutscene:true}],
+  [.05,[],{ball:{state:'unknown'}}],
+  [.067,[[1,2,0,false,[7,-100,500,-80]]],{cutscene:false}],
+  [.083,[[1,2,0,false,[0]]],{}]
+ ];
+ const decoded=JSON.parse(JSON.stringify([...c.decodeCompactChunk({format:'blr-compact-v1',frames})]));
+ assert.deepEqual(decoded.map(f=>f.players.map(p=>p.cf)),[
+  [[10,11,50,0,0,0]],[[310,11,50,0,0,0]],[[310,11,50,0,3.141,0]],[],[[-100,500,-80,0,3.141,0]],[[-100,500,-80,0,3.141,0]]
+ ]);
+ assert.equal(decoded[1].ball.owner,1);
+ assert.equal(decoded[2].cutscene,true);
+ assert.equal(decoded[3].ball.state,'unknown');
+ assert.equal(decoded[4].players[0].team,'Away');
+ assert.equal(decoded[5].players[0].hasBall,false);
+});
