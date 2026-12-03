@@ -73,6 +73,28 @@ async function replayFileGroups(selected,{maxTotal=MAX_REPLAY_BYTES,maxEntry=MAX
  if(loose.length)groupEntries(loose,'');
  return groups.sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true}));
 }
+function* decodeCompactChunk(d){
+ if(!Array.isArray(d.frames)||d.frames.length>1000)throw Error('Invalid compact replay chunk.');
+ const prev=new Map(),isObject=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
+ for(const row of d.frames){
+  if(!Array.isArray(row)||row.length!==3||!Array.isArray(row[1])||row[1].length>64||!isObject(row[2]))throw Error('Invalid compact frame.');
+  const [t,actors,rest]=row,players=[],seen=new Set();
+  for(const a of actors){
+   if(!Array.isArray(a)||a.length<5||a.length>6||!validId(a[0])||![1,2].includes(a[1])||![0,1].includes(a[2])||typeof a[3]!=='boolean'||!Array.isArray(a[4])||(a.length===6&&!isObject(a[5])))throw Error('Invalid compact actor.');
+   const [id,team,kind,hasBall,encoded,extra]=a,mask=encoded[0],key=String(id);
+   if(seen.has(key)||!Number.isInteger(mask)||mask<0||mask>63)throw Error('Invalid compact transform.');
+   seen.add(key);
+   const prior=prev.get(key);
+   if(!prior&&mask!==63)throw Error('Missing compact keyframe.');
+   const cf=prior?prior.slice():Array(6);let k=1;
+   for(let j=0;j<6;j++)if(mask&(1<<j))cf[j]=encoded[k++];
+   if(k!==encoded.length||!validCF(cf,6))throw Error('Invalid compact transform values.');
+   prev.set(key,cf);
+   players.push({...extra,id,team:team===1?'Home':'Away',kind:kind===1?'npc':'player',hasBall,cf});
+  }
+  yield validateFrame({...rest,t,players});
+ }
+}
 async function parseReplayFiles(selected){
  const groups=await replayFileGroups(selected),matches=[];let count=0;
  async function addMatch(name,chunks,m,p,bytes){
@@ -90,6 +112,7 @@ async function parseReplayFiles(selected){
    if(n==='metadata.json'){if(!d||typeof d!=='object'||Array.isArray(d))throw Error('Invalid metadata.');m=d;bytes+=file.size}
    else if(n==='players.json'){p=d||{};bytes+=file.size}
    else if(Array.isArray(d)){for(const v of d)chunks.push(validateFrame(v));bytes+=file.size}
+   else if(d?.format==='blr-compact-v1'){for(const v of decodeCompactChunk(d)){if(chunks.length+count>=MAX_REPLAY_FRAMES)throw Error('Too many replay frames across selected matches.');chunks.push(v)}bytes+=file.size}
    else if(Array.isArray(d?.frames)){
     await addMatch((group.name?group.name+' / ':'')+file.name.replace(/\.json$/i,''),d.frames.map(validateFrame),d.metadata||d.meta||{},d.players||{},file.size);
    }
