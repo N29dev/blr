@@ -254,3 +254,21 @@ test('best match rating remains separate from pooled rating',()=>{
  assert.equal(matches.length,2);assert.equal(matches[0].index,0);
  assert.ok(matches[0].rating>context.replayGroupRating(group));
 });
+
+test('compact chunks reconstruct exact samples, legacy import remains unchanged',async()=>{
+ const c=vm.createContext({TextEncoder,TextDecoder,Blob});
+ vm.runInContext(fs.readFileSync(new URL('./import.js',import.meta.url),'utf8'),c);
+ const file=(name,data)=>({name,size:JSON.stringify(data).length,text:async()=>JSON.stringify(data)});
+ const a={t:0,players:[{id:1,team:'Home',kind:'player',hasBall:false,cf:[1,2,3,0,0,0],style:'Nagi'}],ball:{state:'free',cf:[1,2,3,0,0,0]}};
+ const b={t:.017,players:[{id:1,team:'Home',kind:'player',hasBall:true,cf:[4,2,3,0,0,0]}],events:[{type:'save',t:.016,playerId:1}]};
+ const d={t:2,players:[{id:1,team:'Home',kind:'player',hasBall:false,cf:[5,2,3,0,0,0]}],cutscene:false};
+ const first={format:'blr-compact-v1',frames:[[0,[[1,1,0,false,[63,1,2,3,0,0,0],{style:'Nagi'}]],{ball:a.ball}],[.017,[[1,1,0,true,[1,4]]],{events:b.events}]]};
+ const next={format:'blr-compact-v1',frames:[[2,[[1,1,0,false,[63,5,2,3,0,0,0]]],{cutscene:false}]]};
+ const old=await c.parseReplayFiles([file('chunk_000001.json',[a,b,d])]);
+ const modern=await c.parseReplayFiles([file('chunk_000002.json',next),file('chunk_000001.json',first)]);
+ const normalize=x=>JSON.parse(JSON.stringify(x));
+ assert.deepEqual(normalize(old[0].chunks),[a,b,d]);
+ assert.deepEqual(normalize(modern[0].chunks),[a,b,d]);
+ const invalid={format:'blr-compact-v1',frames:[[0,[[1,1,0,false,[0]]],{}]]};
+ await assert.rejects(c.parseReplayFiles([file('chunk_000001.json',invalid)]),/Missing compact keyframe/);
+});
