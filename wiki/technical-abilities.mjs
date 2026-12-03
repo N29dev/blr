@@ -1,3 +1,4 @@
+import {RSZ_NOTES,RSZ_STATS} from '../engine/styles/raichi-sendou-zantetsu.mjs?v=1';
 import {LBI_NOTES} from '../engine/styles/lorenzo-bunny-igaguri.mjs?v=1';
 import {MASTER_NOTES} from '../engine/styles/master-trio.mjs?v=1';
 import {CKK_NOTES} from '../engine/styles/charles-kurona-kiyora.mjs?v=1';
@@ -15,7 +16,7 @@ import {aikuEmbedOptions} from './aiku-preview.mjs?v=1';
 import {renderHitboxShowcase} from './hitbox-showcase.mjs?v=2';
 import {abilitySequenceInfo} from './ability-sequences.mjs?v=3';
 import {sourcePass,sourceShot,renderGuidedPass,renderSourceShots} from './flight-3d.mjs?v=23';
-import {sourceMovement,sourceCurve,curveStats,sourceMechanics,renderSourceMovement,renderSourceCurve} from './source-motion-review.mjs?v=31';
+import {sourceMovement,sourceCurve,curveStats,sourceMechanics,renderSourceMovement,renderSourceCurve} from './source-motion-review.mjs?v=32';
 import {MOVEMENT_REVIEW,renderMovementReview} from './movement-review.mjs?v=3';
 import {RARE_LUA_REVIEW,renderRarePass} from './rare-lua-review.mjs?v=2';
 import {EPIC_REVIEW} from './epic-review.mjs?v=2';
@@ -249,6 +250,10 @@ function prepareDerived(a,slug){
  if(reviewed){const extra=(reviewed.stats||[]).map(([label,value,unit])=>({label,value,unit,kind:'Client-derived'}));const implementations=a.implementations.map((imp,i)=>i?imp:{...imp,stats:[...imp.stats,...extra],phases:reviewed.phases?reviewed.phases.map(([at,text])=>({at,text})):imp.phases,shot:reviewed.shot||imp.shot,motion:reviewed.motion||imp.motion});a={...a,selection:[...new Set([...a.selection,...(reviewed.selection||[])])],implementations};}
 
  if(!fresh){a={...a,implementations:a.implementations.map(imp=>({...imp,stats:[...imp.stats,...curveStats(imp.source.from)]}))};}
+ if(['raichi','sendou','zantetsu'].includes(slug)&&RSZ_NOTES[a.name]){
+  const correction=(RSZ_STATS[a.name]||[]).map(([label,value,unit])=>({label,value,unit,kind:'Configured · v480'}));
+  a={...a,selection:[...a.selection,RSZ_NOTES[a.name]],implementations:a.implementations.map((imp,i)=>i?imp:{...imp,stats:[...imp.stats.filter(t=>!correction.some(c=>c.label===t.label)),...correction]})};
+ }
  return {a,fresh,reviewed};
 }
 function simulationPreviews(a,fresh,{split=false}={}){
