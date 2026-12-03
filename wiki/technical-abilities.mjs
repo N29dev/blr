@@ -1,3 +1,4 @@
+import {MASTER_NOTES} from '../engine/styles/master-trio.mjs?v=1';
 import {CKK_NOTES} from '../engine/styles/charles-kurona-kiyora.mjs?v=1';
 import {YNN_NOTES,YNN} from '../engine/styles/yukimiya-niko-ness.mjs?v=1';
 import {KSK_NOTES} from '../engine/styles/king-shidou-kunigami.mjs?v=1';
@@ -230,6 +231,8 @@ function previewShortcut(card,previews){
  card.insertBefore(row,previews[0]);
 }
 function prepareDerived(a,slug){
+ if(['loki','snuffy','lavinho'].includes(slug)&&MASTER_NOTES[a.name])a={...a,selection:[...a.selection,MASTER_NOTES[a.name]]};
+ if(slug==='loki'&&a.name==='Explosive Acceleration')a={...a,selection:['Grounded C, on-ball or off-ball.',MASTER_NOTES[a.name]],implementations:a.implementations.map(i=>({...i,checks:i.checks.filter(c=>c!=='Possession').concat('Grounded')}))};
  if(slug==='aiku'&&getAiku(a.name)){const d=getAiku(a.name);return {a:{...a,selection:[d.note],implementations:a.implementations.map((i,n)=>({...i,stats:n?[]:aikuStats(a.name),checks:[],phases:[],shot:null}))},fresh:null,reviewed:null};}
  if(['isagi','bachira','chigiri'].includes(slug))return {a,fresh:null,reviewed:null};
  if(['gagamaru','reo'].includes(slug)&&STYLE_NOTES[a.name])a={...a,selection:[...a.selection,STYLE_NOTES[a.name]]};

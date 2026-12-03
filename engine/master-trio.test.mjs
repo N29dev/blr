@@ -1,0 +1,6 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {snuffySelect,lokiSelect,lavinhoSelect,snuffyCoreTarget} from './styles/master-trio.mjs';
+test('Snuffy possession, airborne and awakening precedence',()=>{assert.equal(snuffySelect({onBall:true}).V,'Phoenix Dribbling');assert.equal(snuffySelect({air:true}).C,'Rational Interception');assert.equal(snuffySelect({air:true,onBall:true}).C,'Rational Defense');assert.deepEqual(snuffySelect({awk:true,onBall:true}),{C:'Rational Perfect Defense',V:'Phoenix Intercept',B:'Tactical Vision'});});
+test('Loki and Lavinho branch selection',()=>{assert.equal(lokiSelect({velocityShot:true}).V,'Velocity Shot');assert.equal(lokiSelect({awk:true,velocityShot:true}).V,'Too Slow');assert.equal(lavinhoSelect({gingaStage:3}).V,'Ginga Shot');assert.equal(lavinhoSelect({awk:true,tikiCharges:1}).B,'Tiki Taka');assert.equal(lavinhoSelect({awk:true}).B,'Butterfly Intercept');assert.equal(lavinhoSelect({awk:true,butterfly:true}).C,'Butterfly Dribble');});
+test('World-Class Core client candidate geometry, not hitbox',()=>{assert.equal(snuffyCoreTarget(0,15,0),true);assert.equal(snuffyCoreTarget(0,15.01,0),false);assert.equal(snuffyCoreTarget(8,8,0),true);assert.equal(snuffyCoreTarget(9,2,0),false);assert.equal(snuffyCoreTarget(0,-10,0),false);});
