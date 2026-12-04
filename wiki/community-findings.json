@@ -1,5 +1,57 @@
 [
   {
+    "id": "v481-source-review-2026-12-05",
+    "date": "2026-12-05",
+    "title": "v481 gameplay data review",
+    "type": "Research update",
+    "text": "The wiki rechecked 52 existing style profiles, 31 flow descriptions and 12 chemical reaction cooldown entries against the selected v481 client source export. Reviewed configuration entries matched the previous reference. Registered base and awakening slots were also reviewed for 12 styles. No blanket v480 → v481 balance change is claimed; the standalone ability balancing configuration was not included.",
+    "evidence": "Client source review · v481",
+    "styles": [],
+    "flows": []
+  },
+  {
+    "id": "v481-goal-geometry-2026-12-05",
+    "date": "2026-12-05",
+    "title": "Goalkeeper box dimensions reverified",
+    "type": "Verification",
+    "text": "The Customs hierarchy audit matches earlier local part dimensions: GoalBox 84.105 × 18 × 26.510 studs, Home DiveBox 53.105 × 15 × 38.623, Away DiveBox 53.105 × 15 × 40.014, and MovementBox 43.8 × 17 × 10.41. These are static field volumes, not effective player save ranges. World transforms were not reverified.",
+    "evidence": "Hierarchy audit · v481",
+    "styles": [],
+    "flows": []
+  },
+  {
+    "id": "v481-fast-mode-2026-12-05",
+    "date": "2026-12-05",
+    "title": "Fast Mode: Customs lobby comparison",
+    "type": "Performance",
+    "text": "Median frame time changed from 8.33 to 8.20 ms; instance count from 273,721 to 270,420; total memory from 3,697.14 to 3,686.77 MB. Three comparable samples per setting from sequential captures; camera activity and detailed memory categories were not measured. This does not establish an in-match FPS gain.",
+    "evidence": "Customs runtime measurements · v481",
+    "styles": [],
+    "flows": []
+  },
+  {
+    "id": "v481-fast-mode-effects-2026-12-05",
+    "date": "2026-12-05",
+    "title": "Fast Mode coverage of new effects",
+    "type": "Performance",
+    "text": "The reviewed Fast Mode client initially disables several non-character effect classes. Its descendant-added handler handles part materials, not the same initial emitter, beam and trail suppression pass. Coverage of newly created effects during actual play still needs testing.",
+    "evidence": "Client source review · v481",
+    "styles": [],
+    "flows": []
+  },
+  {
+    "id": "v481-charles-rabona-2026-12-05",
+    "date": "2026-12-05",
+    "title": "Rabona Cross: separate ability and chemical reaction",
+    "type": "Clarification",
+    "text": "Charles's registered awakened C is Rabona Cross. The separate Charles–Loki chemical reaction has a configured 250-second cooldown and center-proximity/opponent penalty-area conditions. Do not apply that chemical cooldown to the standalone awakened ability; its numerical tuning has not been reverified for v481.",
+    "evidence": "Client configuration review · v481",
+    "styles": [
+      "charles"
+    ],
+    "flows": []
+  },
+  {
     "id": "assist-observation-2026-11-24",
     "date": "2026-11-24",
     "title": "Assist tracking through M1 dribbles",
