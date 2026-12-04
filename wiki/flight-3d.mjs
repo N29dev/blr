@@ -1,5 +1,5 @@
 import {ISAGI_SHOTS,ISAGI_PASSES} from '../engine/styles/isagi.mjs?v=1';
-import {BACHIRA_SHOTS,BACHIRA_PASSES} from '../engine/styles/bachira.mjs?v=1';
+import {BACHIRA_SHOTS,BACHIRA_PASSES} from '../engine/styles/bachira.mjs?v=2';
 import {CHIGIRI_SHOTS,CHIGIRI_PASSES} from '../engine/styles/chigiri.mjs?v=1';
 import {SAE_SHOTS,SAE_PASSES} from '../engine/styles/sae.mjs?v=1';
 import {KAISER_SHOTS,KAISER_PASSES} from '../engine/styles/kaiser.mjs?v=1';
