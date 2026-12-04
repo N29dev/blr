@@ -1,0 +1,8 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {DEMON,demonSelect,demonFollow,demonGate} from './styles/demon-shidou.mjs';
+import {straightFlight} from '../wiki/flight-3d.mjs';
+test('Demon Shidou selection',()=>{assert.equal(demonSelect({onBall:true}).B,'Demon Header');assert.equal(demonSelect().B,'Bloodlust');assert.equal(demonSelect({follow:true}).C,'Demonic Shot');assert.equal(demonSelect({awk:true,follow:true}).C,'Inferno Dragon Drive');});
+test('Demonic Dribble timer',()=>{assert.equal(demonFollow(0,.37).active,false);assert.equal(demonFollow(0,.38).active,true);assert.equal(demonFollow(0,2.87).active,true);assert.equal(demonFollow(0,2.88).expired,true);assert.equal(demonFollow(null,3).expired,false);});
+test('Activation boundaries',()=>{assert.ok(demonGate('Demon Header',{onBall:true,stamina:20}));assert.equal(demonGate('Demon Header',{onBall:true,stamina:21}),'');assert.ok(demonGate('Demon Header',{onBall:true,stamina:100,ballIframe:true}));assert.equal(demonGate('Inferno Dragon Drive',{enemyHolder:true,holderDistance:74.99}),'');assert.ok(demonGate('Inferno Dragon Drive',{enemyHolder:true,holderDistance:75}));assert.ok(demonGate('The Gate',{enemyHolder:true,holderDistance:25}));assert.equal(demonGate('The Gate',{enemyHolder:true,holderDistance:24.99}),'');});
+test('Controlled header flight',()=>{const a=straightFlight({power:170,tilt:.2,elevation:0,demonHeader:true,drag:false});const b=straightFlight({power:170,tilt:.2,elevation:0,drag:false});assert.ok(a.controlEnd>.5&&a.controlEnd<.65);assert.ok(a.points[20].y>b.points[20].y);assert.equal(DEMON.dribble.distance,70);});
