@@ -71,8 +71,8 @@ export function renderMechanicsReference(root,route){if(!root||root.querySelecto
  perf.append(el('p','5 Dec 2026 · Customs · Community research, not official patch notes. Client observations and a small sequential benchmark; older gameplay configuration above has not been reverified against v481.','wr-note'));
  const comparison=el('div',null,'wr-item');
  comparison.append(el('h3','Fast Mode: measured lobby comparison'),el('p','Median of the first three samples of each capture, covering roughly eight seconds. OFF → ON:'));
- parameters(comparison,[{label:'Frame time',value:'8.33 → 8.20',unit:'ms'},{label:'Instances',value:'273,721 → 270,420',unit:''},{label:'Total memory',value:'3,697.14 → 3,686.76',unit:'MB'}]);
- comparison.append(el('p','Observed differences: −0.13 ms, −3,301 instances and −10.38 MB. Sequential captures; camera activity was not controlled, and detailed memory categories were unavailable. These measurements do not establish an in-match FPS improvement or a memory leak.','wr-note'));
+ parameters(comparison,[{label:'Frame time',value:'8.33 → 8.20',unit:'ms'},{label:'Instances',value:'273,721 → 270,420',unit:''},{label:'Total memory',value:'3,697.14 → 3,686.77',unit:'MB'}]);
+ comparison.append(el('p','Observed differences: −0.13 ms, −3,301 instances and approximately −10.4 MB. Sequential captures; camera activity was not controlled, and detailed memory categories were unavailable. These measurements do not establish an in-match FPS improvement or a memory leak.','wr-note'));
  perf.append(comparison);
  for(const [title,desc] of [
  ['Fast Mode behavior','The reviewed client disables several non-character effect classes, simplifies eligible map materials and colors, detaches some lobby objects and disables shadows. Existing character effects are exempt from the initial effect suppression pass.'],
