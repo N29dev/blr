@@ -118,7 +118,7 @@ export const BACHIRA_CATALOG={
       "input": "B",
       "variant": "Mastery I",
       "selection": [
-        "Mastery I B; first guided pass branch; later teammate return sequence is server-dependent. Regular B exists only under Studio selector."
+        "Mastery I B; grounded, initial possession, nearest eligible teammate strictly under 150 studs. Three-charge exchange state and conditional return branches exist; local preview only first pass with full cooldown."
       ],
       "sourceLine": 40328,
       "implementations": [
@@ -163,7 +163,7 @@ export const BACHIRA_CATALOG={
       "input": "V",
       "variant": "Mastery II",
       "selection": [
-        "Targeted move unlocks Butterfly Lift; movement response unknown."
+        "Camera-visible eligible enemy within 14 studs; arms Butterfly Lift immediately, 1.5 s V recast and 3 s expiry; 50 s cooldown if unused. Configured 95-stud travel is not a confirmed local movement path."
       ],
       "sourceLine": 41160,
       "implementations": [
@@ -215,7 +215,7 @@ export const BACHIRA_CATALOG={
       "input": "V",
       "variant": "Mastery II",
       "selection": [
-        "Follow-up response lifts ball while player moves forward."
+        "Grounded possession follow-up; current selector calls lift directly, without repeating the legacy enemy search. Accepted response uses body facing, +0.75 up, power 60 and 55-stud target over 0.6 s."
       ],
       "sourceLine": 41081,
       "implementations": [
@@ -279,7 +279,7 @@ export const BACHIRA_CATALOG={
       "input": "C",
       "variant": "Mastery III",
       "selection": [
-        "Mastery III initial C with possession; server target and follow-up acceptance unresolved."
+        "Mastery III on-ball C: nearest front enemy strictly under 27 studs if present, not mandatory for client request. +5 speed, 0.5 s recast; cleanup on animation stop or 2 s fallback. Retained possession arms Stinger Shot for 1 s; unused expiry starts 50 s cooldown."
       ],
       "sourceLine": 41390,
       "implementations": [
@@ -330,7 +330,7 @@ export const BACHIRA_CATALOG={
       "input": "C",
       "variant": "Mastery III",
       "selection": [
-        "Mastery III initial C without possession; server steal outcome unresolved."
+        "Mastery III off-ball C: +20 speed, 30 s cooldown; search starts 0.5 s after activation, eligible opposing ball holder within 27 studs. Cleanup at contact request, response or 2 s fallback."
       ],
       "sourceLine": 41252,
       "implementations": [
@@ -381,7 +381,7 @@ export const BACHIRA_CATALOG={
       "input": "C",
       "variant": "Mastery III",
       "selection": [
-        "Mastery III follow-up C."
+        "Mastery III follow-up C; 35 s shot cooldown. Snapshot does not explicitly clear NELBachiraLift in Stinger Shot itself. Local preview consumes the follow-up; actual expiry interaction unverified."
       ],
       "sourceLine": 41540,
       "implementations": [
@@ -531,7 +531,7 @@ export const BACHIRA_CATALOG={
       "input": "B",
       "variant": "Regular",
       "selection": [
-        "Regular awakening target-dependent cutscene."
+        "Grounded possession, camera-visible eligible opponent within 25 studs. Captured camera direction in shared cutscene helper."
       ],
       "sourceLine": 40208,
       "implementations": [
@@ -589,7 +589,7 @@ export const BACHIRA_CATALOG={
       "input": "V",
       "variant": "Mastery IV",
       "selection": [
-        "Mastery IV target-dependent cutscene."
+        "Grounded possession, camera-visible eligible opponent within 35 studs; captured camera direction."
       ],
       "sourceLine": 40248,
       "implementations": [
@@ -647,7 +647,7 @@ export const BACHIRA_CATALOG={
       "input": "B",
       "variant": "Mastery IV",
       "selection": [
-        "Mastery IV off-ball cutscene interaction; no confirmed ball launch."
+        "Grounded off-ball, camera-visible opposing ball holder within 25 studs; no confirmed ball launch."
       ],
       "sourceLine": 40288,
       "implementations": [
@@ -757,7 +757,7 @@ export const BACHIRA_CATALOG={
       "input": "V",
       "variant": "Mastery II",
       "selection": [
-        "Retained during awakening. Targeted move unlocks Butterfly Lift; movement response unknown."
+        "Retained during awakening. Camera-visible eligible enemy within 14 studs; arms Butterfly Lift immediately, 1.5 s V recast and 3 s expiry; 50 s cooldown if unused. Configured 95-stud travel is not a confirmed local movement path."
       ],
       "sourceLine": 41160,
       "implementations": [
@@ -809,7 +809,7 @@ export const BACHIRA_CATALOG={
       "input": "V",
       "variant": "Mastery II",
       "selection": [
-        "Retained during awakening. Follow-up response lifts ball while player moves forward."
+        "Retained during awakening. Grounded possession follow-up; current selector calls lift directly, without repeating the legacy enemy search. Accepted response uses body facing, +0.75 up, power 60 and 55-stud target over 0.6 s."
       ],
       "sourceLine": 41081,
       "implementations": [
@@ -873,7 +873,7 @@ export const BACHIRA_CATALOG={
       "input": "C",
       "variant": "Mastery III",
       "selection": [
-        "Retained during awakening. Mastery III initial C with possession; server target and follow-up acceptance unresolved."
+        "Retained during awakening. Mastery III on-ball C: nearest front enemy strictly under 27 studs if present, not mandatory for client request. +5 speed, 0.5 s recast; cleanup on animation stop or 2 s fallback. Retained possession arms Stinger Shot for 1 s; unused expiry starts 50 s cooldown."
       ],
       "sourceLine": 41390,
       "implementations": [
@@ -924,7 +924,7 @@ export const BACHIRA_CATALOG={
       "input": "C",
       "variant": "Mastery III",
       "selection": [
-        "Retained during awakening. Mastery III initial C without possession; server steal outcome unresolved."
+        "Retained during awakening. Mastery III off-ball C: +20 speed, 30 s cooldown; search starts 0.5 s after activation, eligible opposing ball holder within 27 studs. Cleanup at contact request, response or 2 s fallback."
       ],
       "sourceLine": 41252,
       "implementations": [
@@ -1099,6 +1099,7 @@ export const BACHIRA_SHOTS={
       "p": 220,
       "k": 0.15,
       "mode": "minimum",
+      "captureAim": true,
       "aim": "Camera elevation (°)",
       "note": "Client-derived launch branch; server release timing unverified."
     }
@@ -1108,6 +1109,7 @@ export const BACHIRA_SHOTS={
       "p": 255,
       "k": 0.15,
       "mode": "minimum",
+      "captureAim": true,
       "aim": "Camera elevation (°)",
       "note": "Client-derived launch branch; server release timing unverified."
     }
@@ -1157,7 +1159,7 @@ export const BACHIRA_PASSES={
     "vgain": 6.5,
     "drag": true,
     "near": 7,
-    "note": "First Heel Center pass only; target follow-up / return remains unverified. Configured range 150.",
+    "note": "First Heel Center pass only; closest eligible teammate strictly under 150 studs, not camera target. Later charge/return logic exists but is not reproduced; 45 s full cooldown.",
     "lowY": true,
     "possession": "any"
   }
@@ -1173,8 +1175,18 @@ export const BACHIRA_BUFFS={
     "speedBoost": 5,
     "duration": 2,
     "cooldown": 50,
+    "recast": 0.5,
     "scenario": true
   }
 };
 const enabled=(c,n)=>c.masteryEnabled!==false&&(c.mastery||0)>=n&&!(c.disabled||[]).includes(n);
 export function bachiraSelect(c={}){let C='Bee Flick',V=c.awk?(c.scissor?'Scissor Shot':'Scissor Kicks'):'Monster Shot',B=c.awk?'Monster Trance':null;if(enabled(c,3))C=c.stinger?'Stinger Shot':'Roulette';if(enabled(c,2))V=c.butterfly?'Butterfly Lift':'The Butterfly';if(enabled(c,1)&&!c.awk)B='Heel Center';if(c.awk&&enabled(c,4)){V='Bee Freestyle';B='Ginga Monster';}return {C,V,B};}
+
+export const BACHIRA_TIMING=Object.freeze({butterfly:{range:14,recast:1.5,expires:3,cooldown:50},roulette:{range:27,recast:.5,cleanup:2,followup:1,cooldown:50},offRoulette:{range:27,searchDelay:.5,cleanup:2,cooldown:30},heel:{range:150,cooldown:45},freestyle:{range:35},trance:{range:25},ginga:{range:25}});
+export function bachiraGate(name,c={}){
+ if(name==='Heel Center'){if(!c.onBall)return 'Possession required';if(c.air)return 'Grounded required';if(!(c.teammateDistance<150))return 'Eligible teammate under 150 studs required';}
+ const range=({'The Butterfly':14,'Bee Freestyle':35,'Monster Trance':25,'Ginga Monster':25})[name];
+ if(range!==undefined&&!(c.visibleEnemyDistance<=range))return 'Eligible visible opponent within '+range+' studs required';
+ return '';
+}
+export function bachiraRouletteCleanup(onBall){return onBall?{followup:true,duration:1,cooldown:50}:{followup:false,duration:0,cooldown:50};}
