@@ -1,5 +1,6 @@
 import {RSZ_NOTES,RSZ_STATS} from '../engine/styles/raichi-sendou-zantetsu.mjs?v=1';
 import {LBI_NOTES} from '../engine/styles/lorenzo-bunny-igaguri.mjs?v=1';
+import {REAPER_NOTES} from '../engine/styles/reaper-sae.mjs?v=1';
 import {MASTER_NOTES} from '../engine/styles/master-trio.mjs?v=2';
 import {CKK_NOTES} from '../engine/styles/charles-kurona-kiyora.mjs?v=1';
 import {YNN_NOTES,YNN} from '../engine/styles/yukimiya-niko-ness.mjs?v=1';
@@ -8,7 +9,7 @@ import {HKO_NOTES,HK_TIMING} from '../engine/styles/hiori-karasu-otoya.mjs?v=1';
 import {STYLE_NOTES,FAST_REACTIONS} from '../engine/styles/gagamaru-reo.mjs?v=1';
 import {ISAGI_BUFFS} from '../engine/styles/isagi.mjs?v=1';
 import {BACHIRA_BUFFS} from '../engine/styles/bachira.mjs?v=1';
-import {CHIGIRI_BUFFS} from '../engine/styles/chigiri.mjs?v=1';
+import {CHIGIRI_BUFFS} from '../engine/styles/chigiri.mjs?v=2';
 import {RIN_BUFF} from '../engine/styles/rin.mjs?v=2';
 import {NAGI_CATALOG,NAGI_MOVE_IDS,NAGI_SHOTS,NEL_NAGI_LEGACY} from '../engine/styles/nagi.mjs?v=1';
 import {getAiku,aikuStats} from '../engine/styles/aiku.mjs?v=1';
@@ -16,7 +17,7 @@ import {aikuEmbedOptions} from './aiku-preview.mjs?v=1';
 import {renderHitboxShowcase} from './hitbox-showcase.mjs?v=2';
 import {abilitySequenceInfo} from './ability-sequences.mjs?v=3';
 import {sourcePass,sourceShot,renderGuidedPass,renderSourceShots} from './flight-3d.mjs?v=24';
-import {sourceMovement,sourceCurve,curveStats,sourceMechanics,renderSourceMovement,renderSourceCurve} from './source-motion-review.mjs?v=34';
+import {sourceMovement,sourceCurve,curveStats,sourceMechanics,renderSourceMovement,renderSourceCurve} from './source-motion-review.mjs?v=35';
 import {MOVEMENT_REVIEW,renderMovementReview} from './movement-review.mjs?v=3';
 import {RARE_LUA_REVIEW,renderRarePass} from './rare-lua-review.mjs?v=2';
 import {EPIC_REVIEW} from './epic-review.mjs?v=2';
@@ -233,6 +234,7 @@ function previewShortcut(card,previews){
  card.insertBefore(row,previews[0]);
 }
 function prepareDerived(a,slug){
+ if(slug==='reaper-sae'&&REAPER_NOTES[a.name])a={...a,selection:[...a.selection,REAPER_NOTES[a.name]]};
  if(['don-lorenzo','bunny','igaguri'].includes(slug)&&LBI_NOTES[a.name])a={...a,selection:[...a.selection,LBI_NOTES[a.name]]};
  if(['loki','snuffy','lavinho'].includes(slug)&&MASTER_NOTES[a.name])a={...a,selection:[...a.selection,MASTER_NOTES[a.name]]};
  if(slug==='loki'&&a.name==='Explosive Acceleration')a={...a,selection:['Grounded C, on-ball or off-ball.',MASTER_NOTES[a.name]],implementations:a.implementations.map(i=>({...i,checks:i.checks.filter(c=>c!=='Possession').concat('Grounded')}))};
