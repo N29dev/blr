@@ -1,10 +1,20 @@
 [
   {
+    "id": "v481-balancing-comparison-2026-12-05",
+    "date": "2026-12-05",
+    "title": "Ability balancing comparison: v480 → v481",
+    "type": "Verification",
+    "text": "All 339 entries and 978 parameter fields in the client AbilityBalancing configuration match v480 after normalization of vector float precision. No entries or fields were added, removed or changed. This comparison does not establish that ability implementations, server rules, mastery overrides or effective gameplay behavior are unchanged.",
+    "evidence": "Client configuration comparison · v480 → v481",
+    "styles": [],
+    "flows": []
+  },
+  {
     "id": "v481-source-review-2026-12-05",
     "date": "2026-12-05",
     "title": "v481 gameplay data review",
     "type": "Research update",
-    "text": "The wiki rechecked 52 existing style profiles, 31 flow descriptions and 12 chemical reaction cooldown entries against the selected v481 client source export. Reviewed configuration entries matched the previous reference. Registered base and awakening slots were also reviewed for 12 styles. No blanket v480 → v481 balance change is claimed; the standalone ability balancing configuration was not included.",
+    "text": "The wiki rechecked 52 existing style profiles, 31 flow descriptions and 12 chemical reaction cooldown entries against the selected v481 client source export. Reviewed configuration entries matched the previous reference. Registered base and awakening slots were also reviewed for 12 styles. A subsequent complete AbilityBalancing comparison found no changes versus v480; individual implementations remain subject to review.",
     "evidence": "Client source review · v481",
     "styles": [],
     "flows": []
@@ -44,7 +54,7 @@
     "date": "2026-12-05",
     "title": "Rabona Cross: separate ability and chemical reaction",
     "type": "Clarification",
-    "text": "Charles's registered awakened C is Rabona Cross. The separate Charles–Loki chemical reaction has a configured 250-second cooldown and center-proximity/opponent penalty-area conditions. Do not apply that chemical cooldown to the standalone awakened ability; its numerical tuning has not been reverified for v481.",
+    "text": "Charles's registered awakened C is Rabona Cross. Its v481 balancing entry specifies an 80-second cooldown and 180 configured shot power, unchanged from v480. The separate Charles–Loki chemical reaction has a configured 250-second cooldown and center-proximity/opponent penalty-area conditions. These are distinct configurations, not interchangeable cooldowns.",
     "evidence": "Client configuration review · v481",
     "styles": [
       "charles"
