@@ -23,6 +23,19 @@ export function lokiGate(name,c={}){
  return '';
 }
 export function lokiSelect({awk=false,velocityShot=false}={}){return {C:'Explosive Acceleration',V:awk?'Too Slow':velocityShot?'Velocity Shot':'Velocity Dash',B:awk?'ItsSlow':'Swift Intercept'};}
+export const LAVINHO=Object.freeze({rising:{power:55,tilt:.75,distance:45,duration:.6,recast:1,window:2,cooldown:45},butterfly:{distance:55,start:.7,first:.95,second:.55},ginga:{range:25,angle:1.9039955476301778,distance:45,start:.17,duration:.65,window:10,cooldown:40},gingaShot:{power:155,tilt:.2,cooldown:47},counter:{duration:1.14,delay:.45,distance:45,dash:.5,cooldown:35},intercept:{range:75,minY:12,cooldown:80},dance:{possession:10,range:100,cooldown:150},tiki:{charges:3,recast:1,cooldown:45,speed:5,window:10}});
+export function lavinhoGate(name,c={}){
+ if(c.busy)return 'Finish current action';
+ if(name!=='Butterfly Dance'&&c.freefall)return 'Cannot activate in freefall';
+ if(['Rising Dance','Butterfly Dribble','Ginga Style','Ginga Shot','Butterfly Counter','Butterfly Dance'].includes(name)&&!c.onBall)return 'Possession required';
+ if(name==='Ginga Style'&&!c.gingaTarget)return 'Eligible opponent under 25 studs in facing sector required';
+ if(name==='Butterfly Intercept'&&(c.onBall||!(c.ballDistance<=75)||!(c.ballY>=12)))return 'Off-ball; ball within 75 studs and world Y ≥12 required';
+ if(name==='Butterfly Dance'&&(!(c.possessionTime>=10)||!(c.midDistance<=100)))return 'Hold ball for 10 s; within 100 studs of midfield required';
+ if(name==='Tiki Taka'&&!(c.onBall||c.tikiCharges>0))return 'Possession or active exchange required';
+ return '';
+}
+export function lavinhoGingaTarget(dx,dz,yaw,dy=0){const d=Math.hypot(dx,dz,dy),h=yaw*Math.PI/180;return d>0&&d<25&&(dx*Math.sin(h)+dz*Math.cos(h))/d>Math.cos(LAVINHO.ginga.angle);}
+export function lavinhoGingaExpired(stage,start,now){return stage>0&&stage<3&&start!==null&&now-start>=10;}
 export function lavinhoSelect({awk=false,onBall=false,butterfly=false,gingaStage=0,tikiCharges=0,danceReady=false}={}){return {C:awk&&danceReady?'Butterfly Dance':butterfly?'Butterfly Dribble':'Rising Dance',V:gingaStage===3?'Ginga Shot':'Ginga Style',B:awk?(onBall||tikiCharges>0?'Tiki Taka':'Butterfly Intercept'):'Butterfly Counter'};}
 export function snuffyCoreTarget(dx,dz,yaw){const distance=Math.hypot(dx,dz);if(!Number.isFinite(distance)||distance<=0||distance>15)return false;const h=yaw*Math.PI/180;return (dx*Math.sin(h)+dz*Math.cos(h))/distance>=Math.SQRT1_2-1e-10;}
 export const MASTER_NOTES=Object.freeze({
@@ -39,12 +52,12 @@ export const MASTER_NOTES=Object.freeze({
   "Tactical Vision": "B remains in the awakened kit. Off-ball only, blocked during Flow; full adaptation is required by the response. Accepted client response gives +7 speed and a temporary vision state; 45 s client cooldown. Do not assume activation from an empty adaptation bar.",
   "Rational Perfect Defense": "Awakened C replaces normal C; off-ball response; 30 s configured cooldown and 4 s configured duration. Server counter not reconstructed.",
   "Phoenix Intercept": "Awakened V replaces normal V; off-ball, 30 s configured cooldown, 9.7 s duration, 75-stud ball and 200-stud pass parameters. Server capture not reconstructed.",
-  "Rising Dance": "Grounded on-ball C before Butterfly Dribble state. Captured 1 s intermediate and 45 s normal cooldown arguments; ball-lift branch and subsequent possession are separate.",
-  "Butterfly Dribble": "C follow-up gated by ButterflyDribble attribute. Two separate body-relative dash stages (0.95 s and 0.55 s); configured travel distance is unresolved.",
-  "Ginga Style": "Grounded on-ball V; target-dependent stages increment the GingaStyle attribute. At stage 3 the next V dispatches Ginga Shot. Target distance uses MoveSpeedValue, not a velocity. 40 s client cooldown in the incomplete-stage timeout path.",
-  "Ginga Shot": "V follow-up at stage 3 in the captured client, despite older B-slot release notes. Captured 47 s cooldown argument; September announcement states 47.5 s. Launch power unresolved; do not invent a fixed shot distance.",
-  "Butterfly Counter": "Base B; counter-triggered dash samples body-left direction after 0.45 s, then targets 45 studs over 0.5 s. 35 s client cooldown. Protection flag is not proof of server immunity.",
-  "Tiki Taka": "Awakened B selects Tiki Taka if holding the ball or remaining charges are nonzero. Grounded wrapper; 45 s and 1 s client cooldown arguments describe different stages. Multi-player server response not reconstructed.",
-  "Butterfly Intercept": "Awakened B when off-ball with no Tiki Taka charges, not V as in older release notes. Wrapper rejects freefall/ragdoll. 80 s client cooldown; interception outcome unverified.",
-  "Butterfly Dance": "Awakened C branch; C wrapper mentions holding the ball 10 s to evolve. 150 s client cooldown argument; exact evolution and cutscene gates not reconstructed."
+  "Rising Dance": "On-ball, not Freefall. Accepted ball release (body forward +0.75 up) ×55, simultaneous 45-stud forward target over 0.6 s. C recast 1 s; cleanup arms Butterfly Dribble for 2 s, then 45 s cooldown.",
+  "Butterfly Dribble": "C follow-up gated by ButterflyDribble attribute. At 0.7 s, 55-stud left-forward target over 0.95 s; at 1.65 s, 55-stud right-forward target over 0.55 s. Facing sampled separately. Original Rising Dance expiry still starts 45 s cooldown.",
+  "Ginga Style": "On-ball, not Freefall. Eligible enemy strictly under 25 studs and body-relative angle <109.09°. Each activation increments stage and targets 45 studs from 0.17 to 0.82 s. Incomplete stages expire 10 s after first dash starts; stage 3 survives that timer, next V is Ginga Shot. 40 s cooldown if incomplete.",
+  "Ginga Shot": "V follow-up at stage 3 in the captured client, despite older B-slot release notes. Captured 47 s cooldown argument; September announcement states 47.5 s. Power 155, live camera +0.2 up + response vector/4. Curve starts 0.1 s after release, coefficient −43 increasing 50/s to −30, gain 8/s.",
+  "Butterfly Counter": "Base B requires possession and not Freefall; counter triggers on eligible contact or 1.14 s timeout. Counter-triggered dash samples body-left direction after 0.45 s, then targets 45 studs over 0.5 s. 35 s client cooldown. Protection flag is not proof of server immunity.",
+  "Tiki Taka": "Awakened B selects Tiki Taka if holding the ball or remaining charges are nonzero. Not Freefall. First activation initializes three charges and +5 speed, then two follow-ups decrement to 2 and 1; final branch resets and starts 45 s cooldown. 1 s recast and conditional 10 s cleanup. Initial pass power min(1.5d,150), +0.5 up, tracking min(2.75d,150) for up to 4 s. Actual multi-player return not reconstructed.",
+  "Butterfly Intercept": "Awakened B when off-ball with no Tiki Taka charges, not V as in older release notes. Wrapper rejects freefall/ragdoll. Ball distance ≤75 and world Y ≥12; no explicit loose-ball gate. 80 s cooldown at 8.8 s fallback; interception outcome unverified.",
+  "Butterfly Dance": "Awakened C branch; C wrapper mentions holding the ball 10 s to evolve. After PossessionTime reaches 10, requires possession and distance ≤100 from BallSpawn. 150 s cooldown on response or 30 s fallback. Two choice windows of 3 and 4 s; server outcomes unknown."
 });
