@@ -1,0 +1,7 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {PHANTOM,phantomSelect,phantomGate,phantomDribbleTarget} from './styles/phantom-isagi.mjs';
+test('Phantom Isagi selection',()=>{assert.equal(phantomSelect({onBall:true}).V,'Phantom Dribble');assert.equal(phantomSelect({awk:true}).V,'Phantom Step');assert.equal(phantomSelect({awk:true}).C,'Give Me The Ball.');assert.equal(phantomSelect().B,'Phantom Illusion');});
+test('Phantom target geometry',()=>{assert.ok(phantomDribbleTarget(0,30,0));assert.equal(phantomDribbleTarget(0,30.01,0),false);assert.equal(phantomDribbleTarget(30,0,0),false);assert.equal(phantomDribbleTarget(0,-10,0),false);});
+test('Phantom activation gates',()=>{assert.ok(phantomGate('Phantom Dribble',{onBall:true}));assert.equal(phantomGate('Phantom Dribble',{onBall:true,dribbleTarget:true}),'');assert.ok(phantomGate('Phantom Step',{hasShot:true}));assert.equal(phantomGate('Phantom Step',{}),'');assert.equal(phantomGate('Loser.',{visibleHolderDistance:25}),'');assert.ok(phantomGate('Loser.',{visibleHolderDistance:25.01}));assert.ok(phantomGate('Give Me The Ball.',{visibleHolderDistance:20,stepPlaying:true}));assert.equal(phantomGate('Phantom Illusion',{}),'');});
+test('Movement and cooldown values',()=>{assert.equal(PHANTOM.dribble.distance,60);assert.equal(PHANTOM.step.distance,70);assert.equal(PHANTOM.illusion.cooldown,40);assert.equal(PHANTOM.loser.cooldown,50);});
