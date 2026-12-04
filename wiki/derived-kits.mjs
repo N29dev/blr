@@ -1,5 +1,5 @@
 import {ISAGI_CATALOG} from '../engine/styles/isagi.mjs?v=1';
-import {BACHIRA_CATALOG} from '../engine/styles/bachira.mjs?v=1';
+import {BACHIRA_CATALOG} from '../engine/styles/bachira.mjs?v=2';
 import {CHIGIRI_CATALOG} from '../engine/styles/chigiri.mjs?v=1';
 import {SAE_CATALOG} from '../engine/styles/sae.mjs?v=1';
 import {KAISER_CATALOG} from '../engine/styles/kaiser.mjs?v=1';
