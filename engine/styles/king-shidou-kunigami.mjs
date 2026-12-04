@@ -41,6 +41,7 @@ export function shidouSelect({onBall=false,air=false,awk=false,mastery=0,disable
  if(awk){C=m(4)?'Unstoppable Demon Header':'Unstoppable Demon';V=m(4)?(header?'Dragon Header':'Demonic Rush'):(onBall?'Dragon Header':'Demon Drive');B='Big Bang Drive';}
  return {C,V,B,headerVariant:awk?m(4)?'Mastery IV':'Regular':m(2)?'Mastery II':'Regular'};
 }
+export const KUNIGAMI=Object.freeze({power:{cooldown:55,speed:35,deceleration:25,duration:8/15,power:150,tilt:.18},header:{cooldown:32,power:145,jumpVelocity:100,jumpDelay:.15,hitboxDelay:.35,cleanup:.8,gravityScale:1.75,teammateRange:125},block:{range:35,cooldown:55,lock:.35},joker:{range:30,minY:14,cooldown:40,power:200,tilt:.18},darkHorse:{range:60,cooldown:40,fallback:12},fallen:{range:12,dummyRange:30,power:220,tilt:.15,cooldown:45,lock:1}});
 export function kunigamiSelect({onBall=false,awk=false,darkUsed=false}={}){return {C:awk?'Joker Shot':onBall?'Power Shot':'Crushing Header',V:awk&&!darkUsed?'Dark Horse':'Body Block',B:awk?'Fallen Hero':null};}
 export function kskGate(name,c={}){
  if(c.busy)return 'Finish current action';
@@ -50,7 +51,10 @@ export function kskGate(name,c={}){
  if(name==='Dragon Drive'&&!c.air)return 'Airborne required';
  if(name==='Stealth Kill Shot'&&!c.near)return 'Eligible opponent within 10 studs required';
  if(name==='Lion Steal'&&!(c.enemyDistance<=16))return 'Eligible opponent within 16 studs required';
- if(name==='Fallen Hero'&&!(c.enemyDistance<12))return 'Eligible opponent within 12 studs required';
+ if(name==='Body Block'&&!(c.blockTargetDistance<=KUNIGAMI.block.range))return 'Visible eligible opponent within 35 studs required';
+ if(name==='Dark Horse'&&!(c.enemyHolder&&c.holderDistance<=KUNIGAMI.darkHorse.range))return 'Opponent holding the ball within 60 studs required';
+ if(name==='Fallen Hero'&&c.freefall)return 'Cannot activate in freefall';
+ if(name==='Fallen Hero'&&!(c.enemyDistance<KUNIGAMI.fallen.range||c.trainingDummyDistance<KUNIGAMI.fallen.dummyRange))return 'Eligible opponent within 12 studs required (training dummy: under 30)';
  if(name==='Joker Shot'&&(!c.loose||c.ballY<14||c.ballDistance>30))return 'Loose aerial ball within 30 studs required';
  return '';
 }
@@ -81,10 +85,10 @@ export const KSK_NOTES=Object.freeze({
   "Unstoppable Demon Header": "Mastery IV awakened C; 220 power, 80 s cooldown; response-dependent, no cutscene reconstruction.",
   "Unstoppable Demon": "Regular awakened C; 220 power, 80 s cooldown; regular awakening restores regular V selection even with Mastery II enabled.",
   "Big Bang Drive": "Awakened B for both regular and Mastery IV; 184 power, 70 s cooldown; server eligibility unresolved.",
-  "Power Shot": "On-ball C; 55 s cooldown, power 150 and additive 0.18 upward. Startup movement target begins at 35 studs/s and decelerates by 25 studs/s² for up to 0.5333 s; release is response-dependent.",
-  "Crushing Header": "Off-ball C; 32 s cooldown, 145 configured power; 125 is a player-selection parameter, not confirmed interception range.",
-  "Body Block": "V before awakening or after Dark Horse has been used; 55 s client cooldown, proximity check.",
+  "Power Shot": "On-ball C; 55 s cooldown, power 150 and additive 0.18 upward. Startup movement target follows camera X/Z and body Y, starts at 35 and decelerates by 25 studs/s² for up to 0.5333 s; fixed horizontal aim integrates to 15.11 studs before controller removal. Release is response-dependent; animation begins at 1.5× speed.",
+  "Crushing Header": "Off-ball C; 32 s cooldown. Accepted ball velocity is camera direction ×145, with no added tilt in this client callback. Jump sets vertical velocity 100 at 0.15 s; extra downward force 0.75× gravity during controller lifetime. Hitbox request offset 0.35 s; cleanup 0.8 s. 125 studs is teammate-selection range, not interception radius.",
+  "Body Block": "V before awakening or after Dark Horse has been used; selects eligible visible opponent closest to screen center, then requires distance ≤35 studs. No possession or grounded check in this module. 55 s cooldown and 0.35 s ability-state timer; animation 1.5× speed. Server block outcome unresolved.",
   "Joker Shot": "Awakened C always displayed, but off-ball loose aerial ball within default 30 studs and world Y at least 14 required; 200 power.",
-  "Dark Horse": "Awakened V until used; off-ball opponent holder and response required. Body Block returns afterward.",
-  "Fallen Hero": "Awakened B with possession, eligible rival strictly within 12 studs (training dummy exception 30); 45 s cooldown. Server response not reconstructed."
+  "Dark Horse": "Awakened V until used; off-ball opponent ball holder within 60 studs, excluding protected goalkeeper. 40 s configured cooldown; 12 s fallback. Body Block returns after request marks DarkHorseUsed.",
+  "Fallen Hero": "Awakened B with possession, not in Freefall, eligible rival strictly within 12 studs (training dummy exception strictly under 30); 45 s cooldown and 1 s ability-state timer. Accepted release velocity is (body LookVector + world-up ×0.15) ×220; server displacement and contact not reconstructed."
 });
