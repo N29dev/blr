@@ -154,7 +154,7 @@ export async function hydrateAnnouncements(){
   import('./technical-abilities.mjs?v=55').then(m=>m.renderTechnicalAbilities(target,slug)).catch(()=>{});
   import('./tested-ui.mjs?v=6').then(m=>m.renderTestedAbilities(target,slug,history)).catch(()=>{});
  }else if(flow)updateFlow(target,data);
- else if(route==='updates'){const observations=await fetch('/wiki/community-findings.json?v=1').then(r=>r.ok?r.json():[]).catch(()=>[]);renderUpdateViews(target,[...(qol?[qol.official]:[]),...(og?[ogPatch(og)]:[]),...data],qol?.audit,Array.isArray(observations)?observations:[]);}
+ else if(route==='updates'){const observations=await fetch('/wiki/community-findings.json?v=2').then(r=>r.ok?r.json():[]).catch(()=>[]);renderUpdateViews(target,[...(qol?[qol.official]:[]),...(og?[ogPatch(og)]:[]),...data],qol?.audit,Array.isArray(observations)?observations:[]);}
  else if(route==='codes'){const fresh=og?og.codes.map(c=>({...c,id:og.id,date:og.date,source:og.source,sourceLabel:og.sourceLabel})):[];renderCodes(target,[...(qol?.codes||[]),...fresh,...data]);}
  else if(route==='abilities')renderAbilityIndex(target,data);
  else if(route==='cosmetics'){
