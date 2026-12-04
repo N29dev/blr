@@ -1,6 +1,6 @@
 import {lokiSpeed} from '../engine/styles/master-trio.mjs?v=2';
 import {ISAGI_MOVEMENTS} from '../engine/styles/isagi.mjs?v=1';
-import {BACHIRA_MOVEMENTS} from '../engine/styles/bachira.mjs?v=1';
+import {BACHIRA_MOVEMENTS} from '../engine/styles/bachira.mjs?v=2';
 import {CHIGIRI_MOVEMENTS} from '../engine/styles/chigiri.mjs?v=1';
 import {SAE_MOVEMENTS,SAE_CURVES} from '../engine/styles/sae.mjs?v=1';
 import {KAISER_CURVES} from '../engine/styles/kaiser.mjs?v=1';
