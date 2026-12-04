@@ -1,5 +1,6 @@
 import {RSZ_NOTES,RSZ_STATS} from '../engine/styles/raichi-sendou-zantetsu.mjs?v=1';
 import {LBI_NOTES} from '../engine/styles/lorenzo-bunny-igaguri.mjs?v=1';
+import {DEMON_NOTES} from '../engine/styles/demon-shidou.mjs?v=1';
 import {REAPER_NOTES} from '../engine/styles/reaper-sae.mjs?v=1';
 import {MASTER_NOTES} from '../engine/styles/master-trio.mjs?v=2';
 import {CKK_NOTES} from '../engine/styles/charles-kurona-kiyora.mjs?v=1';
@@ -16,8 +17,8 @@ import {getAiku,aikuStats} from '../engine/styles/aiku.mjs?v=1';
 import {aikuEmbedOptions} from './aiku-preview.mjs?v=1';
 import {renderHitboxShowcase} from './hitbox-showcase.mjs?v=2';
 import {abilitySequenceInfo} from './ability-sequences.mjs?v=3';
-import {sourcePass,sourceShot,renderGuidedPass,renderSourceShots} from './flight-3d.mjs?v=24';
-import {sourceMovement,sourceCurve,curveStats,sourceMechanics,renderSourceMovement,renderSourceCurve} from './source-motion-review.mjs?v=35';
+import {sourcePass,sourceShot,renderGuidedPass,renderSourceShots} from './flight-3d.mjs?v=25';
+import {sourceMovement,sourceCurve,curveStats,sourceMechanics,renderSourceMovement,renderSourceCurve} from './source-motion-review.mjs?v=36';
 import {MOVEMENT_REVIEW,renderMovementReview} from './movement-review.mjs?v=3';
 import {RARE_LUA_REVIEW,renderRarePass} from './rare-lua-review.mjs?v=2';
 import {EPIC_REVIEW} from './epic-review.mjs?v=2';
@@ -234,6 +235,7 @@ function previewShortcut(card,previews){
  card.insertBefore(row,previews[0]);
 }
 function prepareDerived(a,slug){
+ if(slug==='demon-shidou'&&DEMON_NOTES[a.name])a={...a,selection:[...a.selection,DEMON_NOTES[a.name]],implementations:a.implementations.map(i=>a.name==='Inferno Dragon Drive'?{...i,checks:['No possession','Eligible opponent holder strictly under 75 studs','Not Freefall']}:i)};
  if(slug==='reaper-sae'&&REAPER_NOTES[a.name])a={...a,selection:[...a.selection,REAPER_NOTES[a.name]]};
  if(['don-lorenzo','bunny','igaguri'].includes(slug)&&LBI_NOTES[a.name])a={...a,selection:[...a.selection,LBI_NOTES[a.name]]};
  if(['loki','snuffy','lavinho'].includes(slug)&&MASTER_NOTES[a.name])a={...a,selection:[...a.selection,MASTER_NOTES[a.name]]};
