@@ -154,7 +154,7 @@ export async function hydrateAnnouncements(){
   import('./technical-abilities.mjs?v=55').then(m=>m.renderTechnicalAbilities(target,slug)).catch(()=>{});
   import('./tested-ui.mjs?v=6').then(m=>m.renderTestedAbilities(target,slug,history)).catch(()=>{});
  }else if(flow)updateFlow(target,data);
- else if(route==='updates'){const observations=await fetch('/wiki/community-findings.json?v=2').then(r=>r.ok?r.json():[]).catch(()=>[]);renderUpdateViews(target,[...(qol?[qol.official]:[]),...(og?[ogPatch(og)]:[]),...data],qol?.audit,Array.isArray(observations)?observations:[]);}
+ else if(route==='updates'){const observations=await fetch('/wiki/community-findings.json?v=3').then(r=>r.ok?r.json():[]).catch(()=>[]);renderUpdateViews(target,[...(qol?[qol.official]:[]),...(og?[ogPatch(og)]:[]),...data],qol?.audit,Array.isArray(observations)?observations:[]);}
  else if(route==='codes'){const fresh=og?og.codes.map(c=>({...c,id:og.id,date:og.date,source:og.source,sourceLabel:og.sourceLabel})):[];renderCodes(target,[...(qol?.codes||[]),...fresh,...data]);}
  else if(route==='abilities')renderAbilityIndex(target,data);
  else if(route==='cosmetics'){
@@ -162,6 +162,6 @@ export async function hydrateAnnouncements(){
   target.replaceChildren(node('p',note,'wiki-muted'));block(target,'Documented announcements',[...(qol?[{...qol.official,title:'BIG QOL limited shop',text:qol.official.shop.join(' · ')}]:[]),...(extra?[extra]:[]),...data]);
  }else{target.replaceChildren(node('p',note,'wiki-muted'));block(target,'Documented announcements',data);}
  }catch{if(!style&&!flow)target.replaceChildren(node('p','The announcement archive could not be loaded. Reload to retry.','wiki-muted'));else target.prepend(node('p','Announcement records could not be loaded. Reload to retry.','wiki-muted'));}
- if(style||flow||['mechanics','progression','evolutions'].includes(route))import('./gameplay-reference.mjs?v=7').then(m=>{if(style)m.renderStyleReference(target,route.split('/')[1]);else if(flow)m.renderFlowReference(target,route.split('/')[1]);else m.renderMechanicsReference(target,route);}).catch(console.error);
+ if(style||flow||['mechanics','progression','evolutions'].includes(route))import('./gameplay-reference.mjs?v=8').then(m=>{if(style)m.renderStyleReference(target,route.split('/')[1]);else if(flow)m.renderFlowReference(target,route.split('/')[1]);else m.renderMechanicsReference(target,route);}).catch(console.error);
  if(style||flow||['mechanics','progression','evolutions'].includes(route))import('./community-ui.mjs?v=1').then(m=>m.addCommunityReferences(target,route)).catch(()=>{});
 }
