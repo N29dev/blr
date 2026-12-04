@@ -9,7 +9,7 @@ import {KSK_NOTES} from '../engine/styles/king-shidou-kunigami.mjs?v=1';
 import {HKO_NOTES,HK_TIMING} from '../engine/styles/hiori-karasu-otoya.mjs?v=1';
 import {STYLE_NOTES,FAST_REACTIONS} from '../engine/styles/gagamaru-reo.mjs?v=1';
 import {ISAGI_BUFFS} from '../engine/styles/isagi.mjs?v=1';
-import {BACHIRA_BUFFS} from '../engine/styles/bachira.mjs?v=1';
+import {BACHIRA_BUFFS} from '../engine/styles/bachira.mjs?v=2';
 import {CHIGIRI_BUFFS} from '../engine/styles/chigiri.mjs?v=2';
 import {RIN_BUFF} from '../engine/styles/rin.mjs?v=2';
 import {NAGI_CATALOG,NAGI_MOVE_IDS,NAGI_SHOTS,NEL_NAGI_LEGACY} from '../engine/styles/nagi.mjs?v=1';
@@ -17,12 +17,12 @@ import {getAiku,aikuStats} from '../engine/styles/aiku.mjs?v=1';
 import {aikuEmbedOptions} from './aiku-preview.mjs?v=1';
 import {renderHitboxShowcase} from './hitbox-showcase.mjs?v=2';
 import {abilitySequenceInfo} from './ability-sequences.mjs?v=3';
-import {sourcePass,sourceShot,renderGuidedPass,renderSourceShots} from './flight-3d.mjs?v=25';
-import {sourceMovement,sourceCurve,curveStats,sourceMechanics,renderSourceMovement,renderSourceCurve} from './source-motion-review.mjs?v=36';
+import {sourcePass,sourceShot,renderGuidedPass,renderSourceShots} from './flight-3d.mjs?v=26';
+import {sourceMovement,sourceCurve,curveStats,sourceMechanics,renderSourceMovement,renderSourceCurve} from './source-motion-review.mjs?v=37';
 import {MOVEMENT_REVIEW,renderMovementReview} from './movement-review.mjs?v=3';
 import {RARE_LUA_REVIEW,renderRarePass} from './rare-lua-review.mjs?v=2';
 import {EPIC_REVIEW} from './epic-review.mjs?v=2';
-import {DERIVED_KITS} from './derived-kits.mjs?v=10';
+import {DERIVED_KITS} from './derived-kits.mjs?v=11';
 import {renderAbilityMath} from './ability-math.mjs?v=23';
 // Community gameplay reference. Only derived statistics; no original game source.
 // Separate from manually tested values. Do not promote client timers to server-confirmed mechanics.
