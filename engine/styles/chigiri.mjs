@@ -88,7 +88,7 @@ export const CHIGIRI_CATALOG={
       "input": "C",
       "variant": "Mastery I",
       "selection": [
-        "Mastery I speed boost; Parkour Shot is conditional follow-up."
+        "Mastery I speed boost arms Parkour Shot immediately. C locks for 4.5 s; after normal boost cleanup there is a 1.4 s follow-up window. Unused follow-up starts 49 s cooldown at expiry."
       ],
       "sourceLine": 44315,
       "implementations": [
@@ -151,7 +151,7 @@ export const CHIGIRI_CATALOG={
       "input": "C",
       "variant": "Mastery I",
       "selection": [
-        "Mastery I follow-up; nearest enemy check and actual acceptance are server-dependent."
+        "Mastery I follow-up: grounded possession and nearest eligible non-GK enemy search distance 20 studs. C cooldown 40 s; B lock at least 3 s. Shot response acceptance is separate."
       ],
       "sourceLine": 44665,
       "implementations": [
@@ -254,7 +254,7 @@ export const CHIGIRI_CATALOG={
       "input": "B",
       "variant": "Mastery III",
       "selection": [
-        "Steerable dash callback, plus server-supplied ball velocity. Ideal fixed-facing movement model only."
+        "Camera direction recalculated during dash; 2-stud forward wall ray; server-supplied ball velocity not reproduced. If Mastery I is enabled, C cooldown is raised to at least 2 s."
       ],
       "sourceLine": 44481,
       "implementations": [
@@ -712,7 +712,8 @@ export const CHIGIRI_MOVEMENTS={
     ],
     "total": 0.8,
     "params": [],
-    "locked": true
+    "locked": true,
+    "lokiSteer": true
   }
 };
 export const CHIGIRI_SHOTS={
@@ -743,7 +744,8 @@ export const CHIGIRI_BUFFS={
     "cooldown": 49,
     "stamina": 20,
     "otherSlotLock": 3,
-    "followup": 1.4
+    "followup": 1.4,
+    "recast": 4.5
   },
   "8334": {
     "speedBoost": 15,
@@ -754,3 +756,8 @@ export const CHIGIRI_BUFFS={
 };
 const enabled=(c,n)=>c.masteryEnabled!==false&&(c.mastery||0)>=n&&!(c.disabled||[]).includes(n);
 export function chigiriSelect(c={}){let C='Speedster',V='Accelerate',B=c.awk?'Blast':null;if(c.awk){if(enabled(c,4)){C='44° Red Panther Sniper';V='Panther Illusion';B='Match Cut-In';}}else{if(enabled(c,1))C=c.parkour?'Parkour Shot':'High-Speed Speedster';if(enabled(c,2))V='Panther Illusion';if(enabled(c,3))B='No-Break Dribble';}return {C,V,B};}
+
+export const CHIGIRI_TIMING=Object.freeze({parkour:{lock:4.5,expires:5.9,cooldown:49,shotCooldown:40,range:20,otherSlotLock:3},noBreak:{otherSlotLock:2,wallRay:2,boost:10,duration:.8},panther:{first:1.5,second:30},blast:{first:1.5,second:100}});
+export function parkourState(start,now){const t=CHIGIRI_TIMING.parkour;return {active:start!==null&&now-start<t.expires,ready:start!==null&&now-start>=t.lock&&now-start<t.expires,expired:start!==null&&now-start>=t.expires};}
+export function chigiriGate(name,c={}){if(name==='Parkour Shot'){if(!c.onBall)return 'Possession required';if(c.air)return 'Grounded required';if(!(c.enemyDistance<=CHIGIRI_TIMING.parkour.range))return 'Eligible enemy within 20 studs required';}return '';}
+export function chigiriCharge(used,kind){const cfg=CHIGIRI_TIMING[kind];return used?{used:false,cooldown:cfg.second}:{used:true,cooldown:cfg.first};}
