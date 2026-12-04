@@ -63,7 +63,7 @@ export const KSK_NOTES=Object.freeze({
   "Dragonic Volley": "Mastery I C displayed while grounded, even with possession; actual activation needs off-ball. Configured power 185; 100 is a jump parameter, not measured jump height.",
   "Dragon Drive": "Mastery I C displayed airborne; off-ball activation and response-dependent contact.",
   "Demonic Rush": "Mastery II V, or Mastery IV awakened V; off-ball grounded. Speed parameter 80; recast lock 1.7 s, cleanup then 3 s unused-header window and 45 s cooldown.",
-  "Dragon Header": "Regular V depends on possession; Mastery II / awakened IV V uses a separate follow-up implementation with configured 40 s cooldown and 160 shot power. Server contact is not guaranteed.",
+  "Dragon Header": "Regular V requires possession and stamina strictly above 20; 60 s client cooldown. Accepted release velocity is (camera direction + world-up ×0.2) ×175, equivalent to 175 camera-directed plus 35 upward. Mastery II / awakened IV V is a separate follow-up with configured 40 s cooldown and 160 shot power; server contact is not guaranteed.",
   "Demon Drive": "Regular V off-ball; configured speed parameter 150 and client cooldown 45 s.",
   "Demon Shot": "Mastery III B, possession, configured v480 power 136 and minimum vertical component 0.25.",
   "Unstoppable Demon Header": "Mastery IV awakened C; 220 power, 80 s cooldown; response-dependent, no cutscene reconstruction.",
