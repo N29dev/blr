@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {ISAGI_CATALOG,ISAGI_MOVEMENTS,ISAGI_SHOTS,ISAGI_BUFFS,isagiSelect} from './styles/isagi.mjs';
-import {BACHIRA_CATALOG,BACHIRA_MOVEMENTS,BACHIRA_SHOTS,BACHIRA_PASSES,bachiraSelect} from './styles/bachira.mjs';
+import {BACHIRA_CATALOG,BACHIRA_MOVEMENTS,BACHIRA_SHOTS,BACHIRA_PASSES,bachiraSelect,bachiraGate,bachiraRouletteCleanup,BACHIRA_TIMING} from './styles/bachira.mjs';
 import {CHIGIRI_CATALOG,CHIGIRI_MOVEMENTS,CHIGIRI_BUFFS,chigiriSelect,parkourState,chigiriGate,chigiriCharge} from './styles/chigiri.mjs';
 test('all ordinary mastery and awakening slot branches resolve',()=>{
  for(const [catalog,select] of [[ISAGI_CATALOG,isagiSelect],[BACHIRA_CATALOG,bachiraSelect],[CHIGIRI_CATALOG,chigiriSelect]])for(let mastery=0;mastery<=4;mastery++)for(let mask=0;mask<16;mask++)for(const awk of [false,true])for(const onBall of [false,true])for(const follow of [false,true]){
@@ -42,3 +42,5 @@ test('Chigiri buffs and movement stages',()=>{
 });
 
 test('NEL Chigiri follow-up timing and range',()=>{assert.equal(parkourState(0,4.49).ready,false);assert.equal(parkourState(0,4.5).ready,true);assert.equal(parkourState(0,5.9).expired,true);assert.equal(parkourState(null,6).expired,false);assert.ok(chigiriGate('Parkour Shot',{onBall:true,enemyDistance:21}));assert.equal(chigiriGate('Parkour Shot',{onBall:true,enemyDistance:19.99}),'');assert.ok(chigiriGate('Parkour Shot',{onBall:true,air:true,enemyDistance:10}));assert.deepEqual(chigiriCharge(false,'panther'),{used:true,cooldown:1.5});assert.deepEqual(chigiriCharge(true,'panther'),{used:false,cooldown:30});});
+
+test('NEL Bachira target limits and cleanup',()=>{assert.equal(bachiraGate('The Butterfly',{visibleEnemyDistance:14}),'');assert.ok(bachiraGate('The Butterfly',{visibleEnemyDistance:14.01}));assert.equal(bachiraGate('Heel Center',{onBall:true,teammateDistance:149.99}),'');assert.ok(bachiraGate('Heel Center',{onBall:true,teammateDistance:150}));assert.ok(bachiraGate('Heel Center',{onBall:true,air:true,teammateDistance:10}));assert.deepEqual(bachiraRouletteCleanup(true),{followup:true,duration:1,cooldown:50});assert.equal(bachiraRouletteCleanup(false).followup,false);assert.equal(BACHIRA_TIMING.butterfly.recast,1.5);assert.equal(BACHIRA_SHOTS[3928][0].captureAim,true);});
