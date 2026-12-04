@@ -12,7 +12,7 @@ export const KSK_TIMING=Object.freeze({
   },
   "predator": {
     "lock": 1,
-    "expires": 2,
+    "expires": 2.15,
     "cooldown": 50
   }
 });
@@ -24,9 +24,9 @@ export function kingChopMovement(awk=false){
  const stages=[];
  for(let i=0;i<3;i++)for(let j=0;j<steps;j++){
   const length=integral((j+1)/steps)-integral(j/steps);
-  stages.push({at:i*.35+j*duration/steps,d:duration/steps,x:length*15/norm*(i===1?-1:1),z:length*10/norm,linear:true,name:'Chop '+(i+1)});
+  stages.push({at:i*.4+j*duration/steps,d:duration/steps,x:length*15/norm*(i===1?-1:1),z:length*10/norm,linear:true,name:'Chop '+(i+1)});
  }
- return {description:'Fixed body-frame velocity target; nominal dash path without late input steering or collision response.',stages,total:1,params:[],locked:true};
+ return {description:'Fixed body-frame velocity target; nominal dash path without late input steering or collision response.',stages,total:1.15,params:[],locked:true};
 }
 export function kingSelect({onBall=false,awk=false,mastery=0,disabled=[],near=false,predator=false,heel=false,doubleUsed=false,chem=false}={}){
  const m=n=>mastery>=n&&!disabled.includes(n);
@@ -58,7 +58,7 @@ export function followState(start,now,timing){return start===null?{active:false,
 export const KSK_NOTES=Object.freeze({
   "Chop Feint": "Regular C and Mastery II V use different motion axes; both configured FeintDistance 10 and TravelDistance 60 studs. Mastery II remains selected in awakening; displayed movement target is not measured displacement.",
   "Lion Steal": "Off-ball regular C; configured selection range 16 studs, not the travel or steal radius.",
-  "Chop Dribble": "On-ball regular V; three alternating diagonals (forward:lateral 10:15), each 0.3 s, with 200 normal or 300 awakened initial speed decaying to 30%. Each dash has quadratic ease-out velocity decay toward 30%, separated by 0.05 s gaps; nominal travel along each dash is 32 studs (48 awakened). PredatorShot unlocks at 1 s and unused follow-up expires around 2 s after activation, then 50 s cooldown. Local preview ignores late movement steering and collisions.",
+  "Chop Dribble": "On-ball regular V; three alternating diagonals (forward:lateral 10:15), each 0.3 s, with 200 normal or 300 awakened initial speed decaying to 30%. Each dash has quadratic ease-out velocity decay toward 30%, separated by 0.10 s gaps (0.05 inside the dash helper plus 0.05 outside); nominal travel along each dash is 32 studs (48 awakened). Slot lock is 1 s, but the sequence cleans up at 1.15 s; unused follow-up expires around 2.15 s after activation, then 50 s cooldown. Local preview ignores late movement steering and collisions.",
   "PredatorShot": "Regular V follow-up, additive upward launch component 0.18 at power 160; 50 s cooldown.",
   "Chop Feast": "Regular off-ball V; grounded branch, 40 s initial cooldown and 3 s scheduled cleanup; server steal outcome unresolved.",
   "Stealth Kill Shot": "Mastery I C selected by eligible rival within 10 studs, independent of possession. Actual use needs possession; curve launch branch differs by aerial state.",
