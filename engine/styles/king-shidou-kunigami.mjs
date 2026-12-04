@@ -12,10 +12,22 @@ export const KSK_TIMING=Object.freeze({
   },
   "predator": {
     "lock": 1,
-    "expires": 2.15,
+    "expires": 2,
     "cooldown": 50
   }
 });
+// Integrate the nominal velocity target over each dash. Fixed initial body frame;
+// input-dependent steering in the last quarter and collisions are not reproduced.
+export function kingChopMovement(awk=false){
+ const speed=awk?300:200, duration=.3, norm=Math.hypot(10,15), steps=24;
+ const integral=u=>duration*speed*(.3*u+.7*(u-u*u+u*u*u/3));
+ const stages=[];
+ for(let i=0;i<3;i++)for(let j=0;j<steps;j++){
+  const length=integral((j+1)/steps)-integral(j/steps);
+  stages.push({at:i*.35+j*duration/steps,d:duration/steps,x:length*15/norm*(i===1?-1:1),z:length*10/norm,linear:true,name:'Chop '+(i+1)});
+ }
+ return {description:'Fixed body-frame velocity target; nominal dash path without late input steering or collision response.',stages,total:1,params:[],locked:true};
+}
 export function kingSelect({onBall=false,awk=false,mastery=0,disabled=[],near=false,predator=false,heel=false,doubleUsed=false,chem=false}={}){
  const m=n=>mastery>=n&&!disabled.includes(n);
  let C=m(1)?(near?'Stealth Kill Shot':'Lion Shot'):(onBall?'Chop Feint':'Lion Steal'),V=m(2)?'Chop Feint':onBall?(predator?'PredatorShot':'Chop Dribble'):'Chop Feast',B=m(3)?(onBall?(heel?'Tyrant Heel Flick':'Tyrant Twisted Path'):'Predator Eye'):null;
@@ -34,7 +46,7 @@ export function kskGate(name,c={}){
  if(c.busy)return 'Finish current action';
  if(['Chop Feint','Chop Dribble','PredatorShot','Stealth Kill Shot','Lion Shot','Tyrant Twisted Path','Tyrant Heel Flick','Stealth Kill','Double Nutmeg','Kablamo','Demon Shot','Power Shot','Fallen Hero','Rebellion'].includes(name)&&!c.onBall)return 'Possession required';
  if(['Lion Steal','Chop Feast','Predator Eye','Dragonic Volley','Dragon Drive','Demonic Rush','Crushing Header','Joker Shot','Dark Horse'].includes(name)&&c.onBall)return 'Off-ball required';
- if(['Kablamo','Tyrant Twisted Path','Demonic Rush','Dragonic Volley'].includes(name)&&c.air)return 'Grounded required';
+ if(['Kablamo','Tyrant Twisted Path','Demonic Rush','Dragonic Volley','PredatorShot','Chop Feast'].includes(name)&&c.air)return 'Grounded required';
  if(name==='Dragon Drive'&&!c.air)return 'Airborne required';
  if(name==='Stealth Kill Shot'&&!c.near)return 'Eligible opponent within 10 studs required';
  if(name==='Lion Steal'&&!(c.enemyDistance<=16))return 'Eligible opponent within 16 studs required';
@@ -46,7 +58,7 @@ export function followState(start,now,timing){return start===null?{active:false,
 export const KSK_NOTES=Object.freeze({
   "Chop Feint": "Regular C and Mastery II V use different motion axes; both configured FeintDistance 10 and TravelDistance 60 studs. Mastery II remains selected in awakening; displayed movement target is not measured displacement.",
   "Lion Steal": "Off-ball regular C; configured selection range 16 studs, not the travel or steal radius.",
-  "Chop Dribble": "On-ball regular V; three alternating diagonals (forward:lateral 10:15), each 0.3 s, with 200 normal or 300 awakened initial speed decaying to 30%. A 1 s recast lock precedes PredatorShot; unused follow-up clears after the sequence and 1 s. Fixed heading preview ignores late movement steering.",
+  "Chop Dribble": "On-ball regular V; three alternating diagonals (forward:lateral 10:15), each 0.3 s, with 200 normal or 300 awakened initial speed decaying to 30%. Each dash has quadratic ease-out velocity decay toward 30%, separated by 0.05 s gaps; nominal travel along each dash is 32 studs (48 awakened). PredatorShot unlocks at 1 s and unused follow-up expires around 2 s after activation, then 50 s cooldown. Local preview ignores late movement steering and collisions.",
   "PredatorShot": "Regular V follow-up, additive upward launch component 0.18 at power 160; 50 s cooldown.",
   "Chop Feast": "Regular off-ball V; grounded branch, 40 s initial cooldown and 3 s scheduled cleanup; server steal outcome unresolved.",
   "Stealth Kill Shot": "Mastery I C selected by eligible rival within 10 studs, independent of possession. Actual use needs possession; curve launch branch differs by aerial state.",
