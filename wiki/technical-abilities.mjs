@@ -1,5 +1,6 @@
 import {RSZ_NOTES,RSZ_STATS} from '../engine/styles/raichi-sendou-zantetsu.mjs?v=1';
 import {LBI_NOTES} from '../engine/styles/lorenzo-bunny-igaguri.mjs?v=1';
+import {PHANTOM_NOTES} from '../engine/styles/phantom-isagi.mjs?v=1';
 import {DEMON_NOTES} from '../engine/styles/demon-shidou.mjs?v=1';
 import {REAPER_NOTES} from '../engine/styles/reaper-sae.mjs?v=1';
 import {MASTER_NOTES} from '../engine/styles/master-trio.mjs?v=3';
@@ -235,6 +236,7 @@ function previewShortcut(card,previews){
  card.insertBefore(row,previews[0]);
 }
 function prepareDerived(a,slug){
+ if(slug==='phantom-isagi'&&PHANTOM_NOTES[a.name])a={...a,selection:[...a.selection,PHANTOM_NOTES[a.name]],implementations:a.implementations.map(i=>{const n=a.name,stats=i.stats.map(s=>s.label==='Movement speed parameter'?{...s,label:'Position target distance',unit:'stud'}:s);if(n==='Phantom Illusion'||n==='Loser.')stats.push({label:'Cooldown',value:n==='Phantom Illusion'?40:50,unit:'s',kind:'Configured · v480'});if(n==='Phantom Step'||n==='Phantom Dribble')stats.push({label:'Opponent search range',value:30,unit:'stud',kind:'Configured · v480'});return {...i,stats};})};
  if(slug==='demon-shidou'&&DEMON_NOTES[a.name])a={...a,selection:[...a.selection,DEMON_NOTES[a.name]],implementations:a.implementations.map(i=>a.name==='Inferno Dragon Drive'?{...i,checks:['No possession','Eligible opponent holder strictly under 75 studs','Not Freefall']}:i)};
  if(slug==='reaper-sae'&&REAPER_NOTES[a.name])a={...a,selection:[...a.selection,REAPER_NOTES[a.name]]};
  if(['don-lorenzo','bunny','igaguri'].includes(slug)&&LBI_NOTES[a.name])a={...a,selection:[...a.selection,LBI_NOTES[a.name]]};
