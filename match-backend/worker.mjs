@@ -358,6 +358,17 @@ export default {async fetch(request,env){
    const version=await first(db,'SELECT MAX(version) AS version FROM schema_migrations');
    return response({status:'ok',schemaVersion:version?.version,publishingEnabled:true});
   }
+  if(parts.length===1&&parts[0]==='leaderboard'){
+   const p=page(url),mode=modeFilter(url);
+   if(!mode)return fail('mode_required',400);
+   const metric=url.searchParams.get('metric')||'saves';
+   const metrics={saves:'mp.saves',goals:'mp.goals',assists:'mp.assists',steals:'mp.steals',points:'mp.points',wins:"CASE WHEN (mp.team='home' AND m.home_score>m.away_score) OR (mp.team='away' AND m.away_score>m.home_score) THEN 1 WHEN mp.team IN ('home','away') THEN 0 END"};
+   if(!Object.hasOwn(metrics,metric))return fail('invalid_metric',400);
+   const minRaw=url.searchParams.get('minMatches')||'1';if(!/^\d{1,3}$/.test(minRaw)||Number(minRaw)<1||Number(minRaw)>100)return fail('invalid_min_matches',400);
+   const min=Number(minRaw),expr=metrics[metric];
+   const sql="WITH totals AS (SELECT mp.roblox_id,p.username,SUM("+expr+") AS total,COUNT("+expr+") AS known_matches,COUNT(*) AS observed_matches FROM match_players mp JOIN matches m ON m.id=mp.match_id JOIN players p ON p.roblox_id=mp.roblox_id WHERE m.status='published' AND m.mode=? AND mp.stats_quality='final_observed' GROUP BY mp.roblox_id,p.username HAVING COUNT("+expr+")>=?), ranked AS (SELECT *,RANK() OVER(ORDER BY total DESC) AS rank FROM totals) SELECT * FROM ranked ORDER BY rank,known_matches DESC,roblox_id LIMIT ? OFFSET ?";
+   return response({...paginated(await rows(db,sql,[mode,min,p.limit+1,p.offset]),p),mode,metric,minMatches:min,scope:'published_final_observed'});
+  }
   if(parts[0]==='matches'){
    if(parts.length===1){
     const p=page(url),mode=modeFilter(url),params=[];
