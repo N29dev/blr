@@ -7,6 +7,7 @@ const FLOW_PALETTES={
   red:['Bee Freestyle','Contrarian','King\'s Authority','Snake']
 };
 const FLOW_COLORS=new Map(Object.entries(FLOW_PALETTES).flatMap(([palette,names])=>names.map(name=>[name.toLowerCase(),palette])));
+const MASTER_FLOW_PALETTES={'butterfly dancer':'lavinho','crown messenger':'crown','godspeed':'loki'};
 const STYLE_COLORS={rare:'blue',epic:'purple',legendary:'gold',mythic:'red',world:'silver',limited:'silver',other:'silver',master:'silver'};
 const STYLE_OVERRIDES={igaguri:'blue',karasu:'purple',loki:'loki',lavinho:'lavinho'};
 // The reference tiles wrap selected names at spaces, never inside a word.
@@ -46,6 +47,6 @@ export function labelLayout(title,measure=text=>text.length*.72){
 }
 export function iconSpec(name,type='style',rarity='',nel=false,measure){
   const title=(nel&&type==='style'?'NEL ':'')+name;
-  const palette=type==='flow'?(FLOW_COLORS.get(name.toLowerCase())||'silver'):(nel?'silver':STYLE_OVERRIDES[name.toLowerCase()]||STYLE_COLORS[rarity]||'silver');
-  return {palette,master:type==='style'&&rarity==='master',...labelLayout(title,measure)};
+  const palette=type==='flow'?(rarity==='master'&&MASTER_FLOW_PALETTES[name.toLowerCase()]||FLOW_COLORS.get(name.toLowerCase())||'silver'):(nel?'silver':STYLE_OVERRIDES[name.toLowerCase()]||STYLE_COLORS[rarity]||'silver');
+  return {palette,master:rarity==='master',...labelLayout(title,measure)};
 }

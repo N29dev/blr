@@ -1,7 +1,7 @@
 import {STYLES_WIKI,RARITIES,ARTICLES,PATCHES,PRACTICE,ROSTER_AS_OF,filterStyles,byId,searchWiki,matchesQuery} from './content.mjs?v=5';
 // One lightweight icon renderer for existing static wiki cards and article infoboxes.
 // The accessible name remains in the surrounding link or heading.
-import {iconSpec,ICON_FONT_FAMILY} from './icons.mjs?v=3';
+import {iconSpec,ICON_FONT_FAMILY} from './icons.mjs?v=4';
 const $=id=>document.getElementById(id);
 function el(tag,text,cls){const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n;}
 function link(label,url){const a=el('a',label);a.href=url;return a;}
