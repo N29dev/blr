@@ -8,7 +8,24 @@
       "rarity": "Rare",
       "unobtainable": true,
       "description": "Additional 25% chance to ankle break opponent when not using dribble, increased movement speed, increased shooting power.",
-      "stats": null
+      "stats": null,
+      "compatibility": {
+        "type": "universal",
+        "styleInteractions": []
+      },
+      "effects": [
+        {
+          "effect": "Movement speed",
+          "formula": "Sprint 33/30 → 34.5/31.5; walk 23/20 → 24.5/21.5 studs/s.",
+          "evidence": "Client formula"
+        },
+        {
+          "effect": "Ankle break / shot power",
+          "formula": "Additional 25% ankle-break chance without dribbling; shot power coefficient unknown.",
+          "evidence": "Description"
+        }
+      ],
+      "evidenceVersion": 480
     },
     {
       "name": "Lightning",
@@ -16,7 +33,24 @@
       "rarity": "Rare",
       "unobtainable": false,
       "description": "Shoot stronger than ever before!",
-      "stats": null
+      "stats": null,
+      "compatibility": {
+        "type": "universal",
+        "styleInteractions": []
+      },
+      "effects": [
+        {
+          "effect": "Movement speed",
+          "formula": "Sprint 33/30 → 35/32; walk 23/20 → 25/22 studs/s.",
+          "evidence": "Client formula"
+        },
+        {
+          "effect": "Shot power",
+          "formula": "Increased; exact coefficient not recovered.",
+          "evidence": "Description"
+        }
+      ],
+      "evidenceVersion": 480
     },
     {
       "name": "Puzzle",
@@ -24,7 +58,24 @@
       "rarity": "Rare",
       "unobtainable": false,
       "description": "Increases your general speed and reduces stamina consumption.",
-      "stats": null
+      "stats": null,
+      "compatibility": {
+        "type": "universal",
+        "styleInteractions": []
+      },
+      "effects": [
+        {
+          "effect": "Movement speed",
+          "formula": "Sprint 33/30 → 36/33; walk 23/20 → 26/23 studs/s.",
+          "evidence": "Client formula"
+        },
+        {
+          "effect": "Stamina drain",
+          "formula": "Reduced; exact coefficient not recovered.",
+          "evidence": "Description"
+        }
+      ],
+      "evidenceVersion": 480
     },
     {
       "name": "Genius",
@@ -32,7 +83,19 @@
       "rarity": "Epic",
       "unobtainable": false,
       "description": "Gives everyone on your team 30% flow on activation.",
-      "stats": null
+      "stats": null,
+      "compatibility": {
+        "type": "universal",
+        "styleInteractions": []
+      },
+      "effects": [
+        {
+          "effect": "Team flow",
+          "formula": "+30 flow points on activation for teammates; server application not recovered.",
+          "evidence": "Description"
+        }
+      ],
+      "evidenceVersion": 480
     },
     {
       "name": "Ice",
@@ -45,7 +108,39 @@
         "HomingPass": 2.8,
         "TeamMateFlowGain": 15,
         "RecieveSpeed": 1.15
-      }
+      },
+      "compatibility": {
+        "type": "universal",
+        "styleInteractions": []
+      },
+      "effects": [
+        {
+          "effect": "Sprint speed",
+          "formula": "Sprint off/on-ball: 33/30 → 36/33 studs/s. Walking branch differs.",
+          "evidence": "Client formula"
+        },
+        {
+          "effect": "Homing pass",
+          "formula": "Steering α = 1 − exp(−2.8 × Δt); 0.45 s tracking window vs normal 0.15 s, initial distance ≥40 studs (excluding special lens branch).",
+          "evidence": "Client formula"
+        },
+        {
+          "effect": "Teammate flow",
+          "formula": "+15 flow units configured; server trigger/application not verified.",
+          "evidence": "Configuration only"
+        },
+        {
+          "effect": "Receiver speed",
+          "formula": "X = X₀ × 1.15 (+15%); configured multiplier, runtime application not fully recovered.",
+          "evidence": "Configuration only"
+        },
+        {
+          "effect": "Receiver speed",
+          "formula": "Receiver speed multiplier adds 0.15 while buff active; duration unknown.",
+          "evidence": "Client formula"
+        }
+      ],
+      "evidenceVersion": 480
     },
     {
       "name": "Monster",
@@ -53,7 +148,33 @@
       "rarity": "Epic",
       "unobtainable": false,
       "description": "You get a shorter dribble cooldown & get no speed reduction when acquiring ball.",
-      "stats": null
+      "stats": null,
+      "compatibility": {
+        "type": "universal",
+        "styleInteractions": [
+          {
+            "style": "Bachira (awakening)",
+            "effect": "Base dribble interval 2 / 1.25 = 1.6 s; last-charge reset can override to 3 s."
+          },
+          {
+            "style": "Reo (offensive mode)",
+            "effect": "Base interval 3 / 1.25 / 1.15 ≈ 2.087 s; charge branches can override."
+          }
+        ]
+      },
+      "effects": [
+        {
+          "effect": "Movement speed",
+          "formula": "Sprint 33/30 → 33/33; walk 23/20 → 23/23 studs/s.",
+          "evidence": "Client formula"
+        },
+        {
+          "effect": "Dribble interval",
+          "formula": "Base interval ÷ 1.25 (3 → 2.4 s); last-charge reset sets 3 s.",
+          "evidence": "Client formula"
+        }
+      ],
+      "evidenceVersion": 480
     },
     {
       "name": "Stealth",
@@ -61,7 +182,24 @@
       "rarity": "Epic",
       "unobtainable": false,
       "description": "Increases your Stamina Regeneration speed, and makes your shots quicker to release.",
-      "stats": null
+      "stats": null,
+      "compatibility": {
+        "type": "universal",
+        "styleInteractions": []
+      },
+      "effects": [
+        {
+          "effect": "Shot charge",
+          "formula": "125 → 137.5 units/s (×1.1). Same charge target takes 90.91% of normal time.",
+          "evidence": "Client formula"
+        },
+        {
+          "effect": "Stamina regeneration",
+          "formula": "Increased; coefficient unknown.",
+          "evidence": "Description"
+        }
+      ],
+      "evidenceVersion": 480
     },
     {
       "name": "Crow",
@@ -69,7 +207,29 @@
       "rarity": "Legendary",
       "unobtainable": false,
       "description": "Increased shooting strength and faster tackle speed.",
-      "stats": null
+      "stats": null,
+      "compatibility": {
+        "type": "universal",
+        "styleInteractions": [
+          {
+            "style": "Loki / defensive Reo",
+            "effect": "Crow's fixed 75 studs/s tackle launch overrides style-specific 72.5 or 72."
+          }
+        ]
+      },
+      "effects": [
+        {
+          "effect": "Tackle launch",
+          "formula": "65 → 75 studs/s. Deceleration 60 studs/s²; cutoff 9. Ideal travel (75²−9²)/120 = 46.2 studs vs 34.53; not hitbox range.",
+          "evidence": "Client formula"
+        },
+        {
+          "effect": "Shot strength",
+          "formula": "Increased; factor unknown.",
+          "evidence": "Description"
+        }
+      ],
+      "evidenceVersion": 480
     },
     {
       "name": "Demon Wings",
@@ -77,7 +237,29 @@
       "rarity": "Legendary",
       "unobtainable": false,
       "description": "Your wings increase your jump height, makes your headers stronger, and increases your shot speed.",
-      "stats": null
+      "stats": null,
+      "compatibility": {
+        "type": "universal",
+        "styleInteractions": [
+          {
+            "style": "Reo (non-Strike)",
+            "effect": "Jump height 11.3 overrides Reo baseline 10 studs; ordinary baseline 8.15."
+          }
+        ]
+      },
+      "effects": [
+        {
+          "effect": "Jump height",
+          "formula": "8.15 → 11.3 studs (+38.65%).",
+          "evidence": "Client formula"
+        },
+        {
+          "effect": "Header velocity",
+          "formula": "Standard branch ×1.2; alternate branch ×1.4 instead of ×1.2 (+16.67% relative).",
+          "evidence": "Client formula"
+        }
+      ],
+      "evidenceVersion": 480
     },
     {
       "name": "Dribbler",
@@ -85,7 +267,24 @@
       "rarity": "Legendary",
       "unobtainable": false,
       "description": "Increased shooting strength, faster movement with the ball, longer dribbles, and bonus flow gained on ankle breaks.",
-      "stats": null
+      "stats": null,
+      "compatibility": {
+        "type": "universal",
+        "styleInteractions": []
+      },
+      "effects": [
+        {
+          "effect": "Ball-carrier speed",
+          "formula": "+4 studs/s with ball: sprint 30 → 34; walk 20 → 24.",
+          "evidence": "Client formula"
+        },
+        {
+          "effect": "Other buffs",
+          "formula": "Shot strength, dribble duration and ankle-break flow increased; exact coefficients unknown.",
+          "evidence": "Description"
+        }
+      ],
+      "evidenceVersion": 480
     },
     {
       "name": "Magician Flow",
@@ -98,7 +297,34 @@
         "HomingPass": 2.8,
         "RecieveSpeed": 1.15,
         "RecieveShotPower": 1.15
-      }
+      },
+      "compatibility": {
+        "type": "universal",
+        "styleInteractions": []
+      },
+      "effects": [
+        {
+          "effect": "Sprint speed",
+          "formula": "Sprint off/on-ball: 33/30 → 34.5/31.5 studs/s. Walking branch differs.",
+          "evidence": "Client formula"
+        },
+        {
+          "effect": "Homing pass",
+          "formula": "Steering α = 1 − exp(−2.8 × Δt); 0.45 s tracking window vs normal 0.15 s, initial distance ≥40 studs (excluding special lens branch).",
+          "evidence": "Client formula"
+        },
+        {
+          "effect": "Receiver speed",
+          "formula": "X = X₀ × 1.15 (+15%); configured multiplier, runtime application not fully recovered.",
+          "evidence": "Configuration only"
+        },
+        {
+          "effect": "Receiver shot power",
+          "formula": "X = X₀ × 1.15 (+15%); configured multiplier, runtime application not fully recovered.",
+          "evidence": "Configuration only"
+        }
+      ],
+      "evidenceVersion": 480
     },
     {
       "name": "Trap",
@@ -106,7 +332,29 @@
       "rarity": "Legendary",
       "unobtainable": false,
       "description": "Speed boost and shot power when receiving ball. -50% Trap & Dash cooldown.",
-      "stats": null
+      "stats": null,
+      "compatibility": {
+        "type": "universal",
+        "styleInteractions": [
+          {
+            "style": "Nagi",
+            "effect": "AirDribble (Trap) and AirDash: C = 0.5 × C₀. Other ability IDs unchanged."
+          }
+        ]
+      },
+      "effects": [
+        {
+          "effect": "Ability cooldown",
+          "formula": "AirDribble and AirDash: C = 0.5 × C₀ (−50%); other IDs unchanged.",
+          "evidence": "Client formula"
+        },
+        {
+          "effect": "Teammate pass reception",
+          "formula": "3 s window; sprint speed +2, shot multiplier ×1.2. Walking branch instead uses sprint baseline +3 and shot multiplier ×1.3.",
+          "evidence": "Client formula"
+        }
+      ],
+      "evidenceVersion": 480
     },
     {
       "name": "Wild Card",
@@ -114,7 +362,24 @@
       "rarity": "Legendary",
       "unobtainable": false,
       "description": "Gives you a random boost (Either increased speed, strength, or stamina. Has a Chance to jackpot and give you all 3 buffs at once)",
-      "stats": null
+      "stats": null,
+      "compatibility": {
+        "type": "universal",
+        "styleInteractions": []
+      },
+      "effects": [
+        {
+          "effect": "Speed outcome",
+          "formula": "RNG state 3 or 4: sprint 33/30 → 36/33; walk 23/20 → 26/23 studs/s.",
+          "evidence": "Client formula"
+        },
+        {
+          "effect": "Random outcomes",
+          "formula": "Speed, strength, stamina or jackpot; exact odds and remaining multipliers unknown.",
+          "evidence": "Description"
+        }
+      ],
+      "evidenceVersion": 480
     },
     {
       "name": "Bee Freestyle",
@@ -122,7 +387,34 @@
       "rarity": "Mythic",
       "unobtainable": false,
       "description": "Increased Dribble amount, dribble cooldown reduction, increased movement speed, increased ankle break.",
-      "stats": null
+      "stats": null,
+      "compatibility": {
+        "type": "universal",
+        "styleInteractions": [
+          {
+            "style": "Bachira / Reo",
+            "effect": "Base interval calculation stacks with awakened Bachira's 2 s baseline or Reo offensive mode's 1.15 divisor. Multi-charge branches override with 1 or 3 s."
+          }
+        ]
+      },
+      "effects": [
+        {
+          "effect": "Movement speed",
+          "formula": "Sprint 36.8/36.8; walk 26.8/26.8 studs/s.",
+          "evidence": "Client formula"
+        },
+        {
+          "effect": "Dribble charges",
+          "formula": "Activation/refresh sets 3 charges; depletion reset sets 1 + 3 = 4. Between charges 1 s; depletion 3 s.",
+          "evidence": "Client formula"
+        },
+        {
+          "effect": "Ankle break",
+          "formula": "Increased; exact duration unknown.",
+          "evidence": "Description"
+        }
+      ],
+      "evidenceVersion": 480
     },
     {
       "name": "Contrarian",
@@ -134,7 +426,29 @@
         "SpeedAddition": 5,
         "TeamMateFlowGain": 10,
         "PassArc": 0.35
-      }
+      },
+      "compatibility": {
+        "type": "universal",
+        "styleInteractions": []
+      },
+      "effects": [
+        {
+          "effect": "Sprint speed",
+          "formula": "Sprint off/on-ball: 33/30 → 38/35 studs/s. Walking branch differs.",
+          "evidence": "Client formula"
+        },
+        {
+          "effect": "Teammate flow",
+          "formula": "+10 flow units configured; server trigger/application not verified.",
+          "evidence": "Configuration only"
+        },
+        {
+          "effect": "Pass arc",
+          "formula": "Vertical direction component +0.35 vs normal +0.1, only if accurate-pass tracking is not selected; not an angle.",
+          "evidence": "Client formula"
+        }
+      ],
+      "evidenceVersion": 480
     },
     {
       "name": "King's Authority",
@@ -147,7 +461,34 @@
         "ShotPowerMultiplier": 1.2,
         "SlideCooldown": 2.25,
         "StaminaDrainMultiplier": 0.8
-      }
+      },
+      "compatibility": {
+        "type": "universal",
+        "styleInteractions": []
+      },
+      "effects": [
+        {
+          "effect": "Ankle-break ragdoll time",
+          "formula": "1.75 configured; exact runtime timing not established.",
+          "evidence": "Configuration only"
+        },
+        {
+          "effect": "Shot power",
+          "formula": "X = X₀ × 1.2 (+20%); configured multiplier, runtime application not fully recovered.",
+          "evidence": "Configuration only"
+        },
+        {
+          "effect": "Tackle cooldown",
+          "formula": "3 → 2.25 s (-25%); field-player tackle, not GK dive/slide.",
+          "evidence": "Client formula"
+        },
+        {
+          "effect": "Stamina drain",
+          "formula": "X = X₀ × 0.8 (-20%); configured multiplier, runtime application not fully recovered.",
+          "evidence": "Configuration only"
+        }
+      ],
+      "evidenceVersion": 480
     },
     {
       "name": "Snake",
@@ -160,7 +501,34 @@
         "HeaderPowerMultiplier": 1.25,
         "SlideCooldown": 2.5,
         "SpeedAddition": 2
-      }
+      },
+      "compatibility": {
+        "type": "universal",
+        "styleInteractions": []
+      },
+      "effects": [
+        {
+          "effect": "Extra headers",
+          "formula": "+2 headers configured; consumption/reset not established.",
+          "evidence": "Configuration only"
+        },
+        {
+          "effect": "Header power",
+          "formula": "X = X₀ × 1.25 (+25%); configured multiplier, runtime application not fully recovered.",
+          "evidence": "Configuration only"
+        },
+        {
+          "effect": "Tackle cooldown",
+          "formula": "3 → 2.5 s (-16.6667%); field-player tackle, not GK dive/slide.",
+          "evidence": "Client formula"
+        },
+        {
+          "effect": "Sprint speed",
+          "formula": "Sprint off/on-ball: 33/30 → 35/32 studs/s. Walking branch differs.",
+          "evidence": "Client formula"
+        }
+      ],
+      "evidenceVersion": 480
     },
     {
       "name": "Ace Eater",
@@ -174,7 +542,39 @@
         "AbilityCooldown": 0.9,
         "DribbleCooldown": 0.8,
         "ExtraHeaders": 1
-      }
+      },
+      "compatibility": {
+        "type": "universal",
+        "styleInteractions": []
+      },
+      "effects": [
+        {
+          "effect": "Extra dribbles",
+          "formula": "Configured +1; depletion reset normally base + 1; 1 s between charges, 3 s on depletion. Refresh overrides may apply.",
+          "evidence": "Client formula"
+        },
+        {
+          "effect": "Sprint speed",
+          "formula": "Sprint off/on-ball: 33/30 → 36/33 studs/s. Walking branch differs.",
+          "evidence": "Client formula"
+        },
+        {
+          "effect": "Ability cooldown",
+          "formula": "C = C₀ × 0.9 (-10%); 40 → 36 s. Advance Ubers factor also applies if active.",
+          "evidence": "Client formula"
+        },
+        {
+          "effect": "Dribble cooldown",
+          "formula": "X = X₀ × 0.8 (-20%); configured multiplier, runtime application not fully recovered.",
+          "evidence": "Configuration only"
+        },
+        {
+          "effect": "Extra headers",
+          "formula": "+1 headers configured; consumption/reset not established.",
+          "evidence": "Configuration only"
+        }
+      ],
+      "evidenceVersion": 480
     },
     {
       "name": "Awakened Genius",
@@ -191,7 +591,69 @@
         "StaminaDrainMultiplier": 0.95,
         "ShotCurveDivisor": 4,
         "ShotCurveLaunchDivisor": 3
-      }
+      },
+      "compatibility": {
+        "type": "universal",
+        "styleInteractions": [
+          {
+            "style": "NEL Rin (awakening)",
+            "effect": "Flow curve parameters take precedence over awakened NEL Rin fallback divisor 3.5."
+          }
+        ]
+      },
+      "effects": [
+        {
+          "effect": "Shot power",
+          "formula": "X = X₀ × 1.2 (+20%); configured multiplier, runtime application not fully recovered.",
+          "evidence": "Configuration only"
+        },
+        {
+          "effect": "Volley power",
+          "formula": "X = X₀ × 1.2 (+20%); configured multiplier, runtime application not fully recovered.",
+          "evidence": "Configuration only"
+        },
+        {
+          "effect": "Dribble cooldown",
+          "formula": "X = X₀ × 0.8 (-20%); configured multiplier, runtime application not fully recovered.",
+          "evidence": "Configuration only"
+        },
+        {
+          "effect": "Teammate flow",
+          "formula": "+20 flow units configured; server trigger/application not verified.",
+          "evidence": "Configuration only"
+        },
+        {
+          "effect": "Homing pass",
+          "formula": "Steering α = 1 − exp(−3.5 × Δt); 0.45 s tracking window vs normal 0.15 s, initial distance ≥40 studs (excluding special lens branch).",
+          "evidence": "Client formula"
+        },
+        {
+          "effect": "Stamina drain",
+          "formula": "X = X₀ × 0.95 (-5%); configured multiplier, runtime application not fully recovered.",
+          "evidence": "Configuration only"
+        },
+        {
+          "effect": "Shot curve strength",
+          "formula": "Initial curve term −q/4; increases by q × Δt/6 until ≥ −q/8; q = charge variable.",
+          "evidence": "Client formula"
+        },
+        {
+          "effect": "Shot curve launch",
+          "formula": "Launch direction = look + vertical tilt + curve direction/3.",
+          "evidence": "Client formula"
+        },
+        {
+          "effect": "Dribble charges",
+          "formula": "Refresh sets 2 total; depletion reset adds 1 to base. 1 s between charges; depletion 3 s.",
+          "evidence": "Client formula"
+        },
+        {
+          "effect": "Receiver speed",
+          "formula": "Active AGReceiveBoost attribute adds 4 studs/s; duration unknown.",
+          "evidence": "Client formula"
+        }
+      ],
+      "evidenceVersion": 480
     },
     {
       "name": "Demon King",
@@ -205,7 +667,44 @@
         "ShotPowerMultiplier": 1.3,
         "SpeedAddition": 4,
         "StaminaDrainMultiplier": 0.9
-      }
+      },
+      "compatibility": {
+        "type": "universal",
+        "styleInteractions": [
+          {
+            "style": "Loki / defensive Reo",
+            "effect": "Running Loki tackle launch: 72.5 + 6 = 78.5; defensive Reo's later fixed 72 branch can override the addition."
+          }
+        ]
+      },
+      "effects": [
+        {
+          "effect": "Tackle launch speed",
+          "formula": "Launch velocity 65 + 6 = 71 studs/s; ideal straight-line travel (v²−9²)/120 ≈ 41.3333 studs; not hitbox range.",
+          "evidence": "Client formula"
+        },
+        {
+          "effect": "Volley power",
+          "formula": "X = X₀ × 1.25 (+25%); configured multiplier, runtime application not fully recovered.",
+          "evidence": "Configuration only"
+        },
+        {
+          "effect": "Shot power",
+          "formula": "X = X₀ × 1.3 (+30%); configured multiplier, runtime application not fully recovered.",
+          "evidence": "Configuration only"
+        },
+        {
+          "effect": "Sprint speed",
+          "formula": "Sprint off/on-ball: 33/30 → 37/34 studs/s. Walking branch differs.",
+          "evidence": "Client formula"
+        },
+        {
+          "effect": "Stamina drain",
+          "formula": "X = X₀ × 0.9 (-10%); configured multiplier, runtime application not fully recovered.",
+          "evidence": "Configuration only"
+        }
+      ],
+      "evidenceVersion": 480
     },
     {
       "name": "Destructive Impulses",
@@ -222,7 +721,64 @@
         "ShotSpeedMultiplier": 0.9,
         "StealFlowGain": 5,
         "RagdollRecoveryMultiplier": 0.6
-      }
+      },
+      "compatibility": {
+        "type": "universal",
+        "styleInteractions": [
+          {
+            "style": "NEL Rin (awakening)",
+            "effect": "Flow curve divisor 2.75 takes precedence over awakened NEL Rin fallback divisor 3.5."
+          }
+        ]
+      },
+      "effects": [
+        {
+          "effect": "Shot power",
+          "formula": "X = X₀ × 1.215 (+21.5%); configured multiplier, runtime application not fully recovered.",
+          "evidence": "Configuration only"
+        },
+        {
+          "effect": "Volley power",
+          "formula": "X = X₀ × 1.215 (+21.5%); configured multiplier, runtime application not fully recovered.",
+          "evidence": "Configuration only"
+        },
+        {
+          "effect": "Tackle cooldown",
+          "formula": "3 → 1.5 s (-50%); field-player tackle, not GK dive/slide.",
+          "evidence": "Client formula"
+        },
+        {
+          "effect": "Shot curve strength",
+          "formula": "Initial curve term −q/2.75; increases by q × Δt/6 until ≥ −q/8; q = charge variable.",
+          "evidence": "Client formula"
+        },
+        {
+          "effect": "Shot curve launch",
+          "formula": "Launch direction = look + vertical tilt + curve direction/2.",
+          "evidence": "Client formula"
+        },
+        {
+          "effect": "Curve launch speed",
+          "formula": "Curve launch speed ×0.9 (-10%).",
+          "evidence": "Client formula"
+        },
+        {
+          "effect": "Flow on steal",
+          "formula": "+5 flow units configured; server trigger/application not verified.",
+          "evidence": "Configuration only"
+        },
+        {
+          "effect": "Ragdoll recovery",
+          "formula": "X = X₀ × 0.6 (-40%); configured multiplier, runtime application not fully recovered.",
+          "evidence": "Configuration only"
+        },
+        {
+          "effect": "Movement speed",
+          "formula": "Sprint 33/30 → 36/37; walk 23/20 → 26/27 studs/s (+3 general, another +4 on-ball).",
+          "evidence": "Client formula"
+        }
+      ],
+      "evidenceVersion": 480
     },
     {
       "name": "Emperor",
@@ -230,7 +786,29 @@
       "rarity": "World Class",
       "unobtainable": false,
       "description": "Increased shooting power, increased speed, and 20% reduced ability cooldowns.",
-      "stats": null
+      "stats": null,
+      "compatibility": {
+        "type": "universal",
+        "styleInteractions": []
+      },
+      "effects": [
+        {
+          "effect": "Movement speed",
+          "formula": "Sprint 33/30 → 35.5/32.5; walk 23/20 → 25.5/22.5 studs/s.",
+          "evidence": "Client formula"
+        },
+        {
+          "effect": "Ability cooldown",
+          "formula": "C = 0.8 × C₀ (−20%); 40 → 32 s.",
+          "evidence": "Client formula"
+        },
+        {
+          "effect": "Shot power",
+          "formula": "Increased; exact factor unknown.",
+          "evidence": "Description"
+        }
+      ],
+      "evidenceVersion": 480
     },
     {
       "name": "Master Of All Trades",
@@ -248,7 +826,73 @@
         "AccuratePassesTime": 0.75,
         "AbilityCooldown": 0.75,
         "PassArc": 0.35
-      }
+      },
+      "compatibility": {
+        "type": "universal",
+        "styleInteractions": [
+          {
+            "style": "Reo",
+            "effect": "Chameleon is named in the description; shared cooldown helper returns 0.75 for all ability identifiers, not just Chameleon."
+          },
+          {
+            "style": "Bachira / Reo",
+            "effect": "Dribble base interval can stack with awakened Bachira's 2 s baseline or Reo offensive mode's 1.15 divisor; multi-charge branches override."
+          }
+        ]
+      },
+      "effects": [
+        {
+          "effect": "Sprint speed",
+          "formula": "Sprint off/on-ball: 33/30 → 34.5/31.5 studs/s. Walking branch differs.",
+          "evidence": "Client formula"
+        },
+        {
+          "effect": "Dribble cooldown",
+          "formula": "X = X₀ × 0.8 (-20%); configured multiplier, runtime application not fully recovered.",
+          "evidence": "Configuration only"
+        },
+        {
+          "effect": "Extra dribbles",
+          "formula": "Configured +1; depletion reset normally base + 1; 1 s between charges, 3 s on depletion. Refresh overrides may apply.",
+          "evidence": "Client formula"
+        },
+        {
+          "effect": "Tackle cooldown",
+          "formula": "3 → 2.1 s (-30%); field-player tackle, not GK dive/slide.",
+          "evidence": "Client formula"
+        },
+        {
+          "effect": "Shot power",
+          "formula": "X = X₀ × 1.05 (+5%); configured multiplier, runtime application not fully recovered.",
+          "evidence": "Configuration only"
+        },
+        {
+          "effect": "Volley power",
+          "formula": "X = X₀ × 1.05 (+5%); configured multiplier, runtime application not fully recovered.",
+          "evidence": "Configuration only"
+        },
+        {
+          "effect": "Accurate-pass tracking",
+          "formula": "Follow selected teammate for 0.75 s; takes precedence over normal arc/homing branch.",
+          "evidence": "Client formula"
+        },
+        {
+          "effect": "Ability cooldown",
+          "formula": "C = C₀ × 0.75 (-25%); 40 → 30 s. Advance Ubers factor also applies if active.",
+          "evidence": "Client formula"
+        },
+        {
+          "effect": "Pass arc",
+          "formula": "Vertical direction component +0.35 vs normal +0.1, only if accurate-pass tracking is not selected; not an angle.",
+          "evidence": "Client formula"
+        },
+        {
+          "effect": "Dribble charges",
+          "formula": "Refresh sets 2 total; depletion reset adds 1 to base (Reo Strike can add another). 1 s between charges, depletion 3 s.",
+          "evidence": "Client formula"
+        }
+      ],
+      "evidenceVersion": 480
     },
     {
       "name": "Singularity",
@@ -263,7 +907,67 @@
         "AccuratePassesTime": 0.75,
         "SpeedAddition": 3,
         "NoBallSpeedReduction": true
-      }
+      },
+      "compatibility": {
+        "type": "universal",
+        "styleInteractions": [
+          {
+            "style": "Nagi / NEL Nagi",
+            "effect": "Legacy NEL Trap, Side Trap Shot and Trap Shot: 40 → 32 s (−20%). Legacy Nagi AirDribble: 45 → 38 s (−15.56%); one delayed branch checks selected flow without checking activation."
+          },
+          {
+            "style": "NEL Nagi",
+            "effect": "Skull Trap, Direct Heel Lift, Bunny Hop Trap and Zero Reset Turn: C = 0.85 × C₀ (−15%)."
+          },
+          {
+            "style": "NEL Isagi",
+            "effect": "Side Step Dribble: C = 0.85 × C₀ (−15%)."
+          }
+        ]
+      },
+      "effects": [
+        {
+          "effect": "Shot charge",
+          "formula": "125 × 1.15 = 143.75 units/s (+15%); same charge target takes 86.9565% of normal time. Reo offensive base 138.",
+          "evidence": "Client formula"
+        },
+        {
+          "effect": "Volley power",
+          "formula": "X = X₀ × 1.2 (+20%); configured multiplier, runtime application not fully recovered.",
+          "evidence": "Configuration only"
+        },
+        {
+          "effect": "Extra dribbles",
+          "formula": "Configured +2; depletion reset normally base + 2; 1 s between charges, 3 s on depletion. Refresh overrides may apply.",
+          "evidence": "Client formula"
+        },
+        {
+          "effect": "Accurate-pass tracking",
+          "formula": "Follow selected teammate for 0.75 s; takes precedence over normal arc/homing branch.",
+          "evidence": "Client formula"
+        },
+        {
+          "effect": "Sprint speed",
+          "formula": "Sprint off/on-ball: 33/30 → 36/36 studs/s. Walking branch differs.",
+          "evidence": "Client formula"
+        },
+        {
+          "effect": "Ball-carrier sprint penalty",
+          "formula": "Sprint uses 33 studs/s base with or without ball; then adds configured speed bonus.",
+          "evidence": "Client formula"
+        },
+        {
+          "effect": "Pass reception",
+          "formula": "1.5 s window. Configured sprint speed branch takes precedence over legacy +6 receive-speed branch; do not add them together. Non-running branch uses sprint baseline +3 and ×1.3 shot multiplier.",
+          "evidence": "Client formula"
+        },
+        {
+          "effect": "Dribble charges",
+          "formula": "Refresh sets 2 total; depletion reset normally yields 3 total. 1 s between charges, 3 s on depletion.",
+          "evidence": "Client formula"
+        }
+      ],
+      "evidenceVersion": 480
     },
     {
       "name": "Target Man",
@@ -278,7 +982,44 @@
         "ShotPowerMultiplier": 1.25,
         "VolleyPowerMultiplier": 1.5,
         "NoBallSpeedReduction": true
-      }
+      },
+      "compatibility": {
+        "type": "universal",
+        "styleInteractions": []
+      },
+      "effects": [
+        {
+          "effect": "Header power",
+          "formula": "X = X₀ × 1.5 (+50%); configured multiplier, runtime application not fully recovered.",
+          "evidence": "Configuration only"
+        },
+        {
+          "effect": "Sprint speed",
+          "formula": "Sprint off/on-ball: 33/30 → 38/38 studs/s. Walking branch differs.",
+          "evidence": "Client formula"
+        },
+        {
+          "effect": "Jump addition",
+          "formula": "+4 configured; final jump height not established.",
+          "evidence": "Configuration only"
+        },
+        {
+          "effect": "Shot power",
+          "formula": "X = X₀ × 1.25 (+25%); configured multiplier, runtime application not fully recovered.",
+          "evidence": "Configuration only"
+        },
+        {
+          "effect": "Volley power",
+          "formula": "X = X₀ × 1.5 (+50%); configured multiplier, runtime application not fully recovered.",
+          "evidence": "Configuration only"
+        },
+        {
+          "effect": "Ball-carrier sprint penalty",
+          "formula": "Sprint uses 33 studs/s base with or without ball; then adds configured speed bonus.",
+          "evidence": "Client formula"
+        }
+      ],
+      "evidenceVersion": 480
     },
     {
       "name": "Butterfly Dancer",
@@ -294,7 +1035,49 @@
         "AccuratePassesTime": 0.75,
         "SpeedAddition": 4,
         "NoBallSpeedReduction": true
-      }
+      },
+      "compatibility": {
+        "type": "universal",
+        "styleInteractions": []
+      },
+      "effects": [
+        {
+          "effect": "Shot charge",
+          "formula": "125 × 1.25 = 156.25 units/s (+25%); same charge target takes 80% of normal time. Reo offensive base 138.",
+          "evidence": "Client formula"
+        },
+        {
+          "effect": "Volley power",
+          "formula": "X = X₀ × 1.2 (+20%); configured multiplier, runtime application not fully recovered.",
+          "evidence": "Configuration only"
+        },
+        {
+          "effect": "Dribble cooldown",
+          "formula": "X = X₀ × 0.8 (-20%); configured multiplier, runtime application not fully recovered.",
+          "evidence": "Configuration only"
+        },
+        {
+          "effect": "Extra dribbles",
+          "formula": "Configured +3; depletion reset normally base + 3; 1 s between charges, 3 s on depletion. Refresh overrides may apply.",
+          "evidence": "Client formula"
+        },
+        {
+          "effect": "Accurate-pass tracking",
+          "formula": "Follow selected teammate for 0.75 s; takes precedence over normal arc/homing branch.",
+          "evidence": "Client formula"
+        },
+        {
+          "effect": "Sprint speed",
+          "formula": "Sprint off/on-ball: 33/30 → 37/37 studs/s. Walking branch differs.",
+          "evidence": "Client formula"
+        },
+        {
+          "effect": "Ball-carrier sprint penalty",
+          "formula": "Sprint uses 33 studs/s base with or without ball; then adds configured speed bonus.",
+          "evidence": "Client formula"
+        }
+      ],
+      "evidenceVersion": 480
     },
     {
       "name": "Crown Messenger",
@@ -312,7 +1095,59 @@
         "ExtraDribbles": 2,
         "TeamMateFlowGain": 30,
         "AbilityCooldown": 0.85
-      }
+      },
+      "compatibility": {
+        "type": "universal",
+        "styleInteractions": []
+      },
+      "effects": [
+        {
+          "effect": "Accurate-pass tracking",
+          "formula": "Follow selected teammate for 0.75 s; takes precedence over normal arc/homing branch.",
+          "evidence": "Client formula"
+        },
+        {
+          "effect": "Sprint speed",
+          "formula": "Sprint off/on-ball: 33/30 → 35.3/32.3 studs/s. Walking branch differs.",
+          "evidence": "Client formula"
+        },
+        {
+          "effect": "Stamina drain",
+          "formula": "X = X₀ × 0.9 (-10%); configured multiplier, runtime application not fully recovered.",
+          "evidence": "Configuration only"
+        },
+        {
+          "effect": "Tackle cooldown",
+          "formula": "3 → 2.25 s (-25%); field-player tackle, not GK dive/slide.",
+          "evidence": "Client formula"
+        },
+        {
+          "effect": "Ragdoll recovery",
+          "formula": "X = X₀ × 0.75 (-25%); configured multiplier, runtime application not fully recovered.",
+          "evidence": "Configuration only"
+        },
+        {
+          "effect": "Ankle-break ragdoll time",
+          "formula": "1.75 configured; exact runtime timing not established.",
+          "evidence": "Configuration only"
+        },
+        {
+          "effect": "Extra dribbles",
+          "formula": "Configured +2; depletion reset normally base + 2; 1 s between charges, 3 s on depletion. Refresh overrides may apply.",
+          "evidence": "Client formula"
+        },
+        {
+          "effect": "Teammate flow",
+          "formula": "+30 flow units configured; server trigger/application not verified.",
+          "evidence": "Configuration only"
+        },
+        {
+          "effect": "Ability cooldown",
+          "formula": "C = C₀ × 0.85 (-15%); 40 → 34 s. Advance Ubers factor also applies if active.",
+          "evidence": "Client formula"
+        }
+      ],
+      "evidenceVersion": 480
     },
     {
       "name": "Godspeed",
@@ -320,7 +1155,44 @@
       "rarity": "Master",
       "unobtainable": false,
       "description": "Increased velocity, acceleration, stamina regen, shot power and shot-charge speed, with reduced skill cooldown.",
-      "stats": null
+      "stats": null,
+      "compatibility": {
+        "type": "universal",
+        "styleInteractions": [
+          {
+            "style": "Loki",
+            "effect": "Running tackle launch: 72.5 + 7 = 79.5 studs/s; ordinary styles 65 + 7 = 72."
+          }
+        ]
+      },
+      "effects": [
+        {
+          "effect": "Sprint",
+          "formula": "33/30 → 38/38 studs/s; no ball-carrier sprint penalty. Walking branch has no Godspeed addition.",
+          "evidence": "Client formula"
+        },
+        {
+          "effect": "Ability cooldown",
+          "formula": "C = 0.65 × C₀ (−35%); 40 → 26 s.",
+          "evidence": "Client formula"
+        },
+        {
+          "effect": "Shot charge",
+          "formula": "125 → 137.5 units/s (+10%); duration ×0.9091.",
+          "evidence": "Client formula"
+        },
+        {
+          "effect": "Tackle launch",
+          "formula": "65 + 7 = 72 studs/s; running Loki 79.5.",
+          "evidence": "Client formula"
+        },
+        {
+          "effect": "Other buffs",
+          "formula": "Stamina regen, acceleration, shot power listed; coefficients unknown.",
+          "evidence": "Description"
+        }
+      ],
+      "evidenceVersion": 480
     },
     {
       "name": "Brazil",
@@ -334,7 +1206,39 @@
         "BallSpeedAddition": 4,
         "DribbleDuration": 1,
         "AnkleBreakFlowGainMultiplier": 1.05
-      }
+      },
+      "compatibility": {
+        "type": "universal",
+        "styleInteractions": []
+      },
+      "effects": [
+        {
+          "effect": "Shot power",
+          "formula": "X = X₀ × 1.125 (+12.5%); configured multiplier, runtime application not fully recovered.",
+          "evidence": "Configuration only"
+        },
+        {
+          "effect": "Volley power",
+          "formula": "X = X₀ × 1.125 (+12.5%); configured multiplier, runtime application not fully recovered.",
+          "evidence": "Configuration only"
+        },
+        {
+          "effect": "Ball-carrier speed",
+          "formula": "+4 studs/s while carrying ball, after base movement calculation.",
+          "evidence": "Client formula"
+        },
+        {
+          "effect": "Dribble duration",
+          "formula": "1 configured; exact runtime timing not established.",
+          "evidence": "Configuration only"
+        },
+        {
+          "effect": "Ankle-break flow",
+          "formula": "X = X₀ × 1.05 (+5%); configured multiplier, runtime application not fully recovered.",
+          "evidence": "Configuration only"
+        }
+      ],
+      "evidenceVersion": 480
     },
     {
       "name": "Easter",
@@ -347,7 +1251,34 @@
         "SpeedAddition": 2.5,
         "JumpAddition": 2.5,
         "ShotPowerMultiplier": 1.2
-      }
+      },
+      "compatibility": {
+        "type": "universal",
+        "styleInteractions": []
+      },
+      "effects": [
+        {
+          "effect": "Header power",
+          "formula": "X = X₀ × 1.2 (+20%); configured multiplier, runtime application not fully recovered.",
+          "evidence": "Configuration only"
+        },
+        {
+          "effect": "Sprint speed",
+          "formula": "Sprint off/on-ball: 33/30 → 35.5/32.5 studs/s. Walking branch differs.",
+          "evidence": "Client formula"
+        },
+        {
+          "effect": "Jump addition",
+          "formula": "+2.5 configured; final jump height not established.",
+          "evidence": "Configuration only"
+        },
+        {
+          "effect": "Shot power",
+          "formula": "X = X₀ × 1.2 (+20%); configured multiplier, runtime application not fully recovered.",
+          "evidence": "Configuration only"
+        }
+      ],
+      "evidenceVersion": 480
     },
     {
       "name": "Spain",
@@ -359,7 +1290,34 @@
         "ShotPowerMultiplier": 1.25,
         "VolleyPowerMultiplier": 1.25,
         "WildCardRNG": true
-      }
+      },
+      "compatibility": {
+        "type": "universal",
+        "styleInteractions": []
+      },
+      "effects": [
+        {
+          "effect": "Shot power",
+          "formula": "X = X₀ × 1.25 (+25%); configured multiplier, runtime application not fully recovered.",
+          "evidence": "Configuration only"
+        },
+        {
+          "effect": "Volley power",
+          "formula": "X = X₀ × 1.25 (+25%); configured multiplier, runtime application not fully recovered.",
+          "evidence": "Configuration only"
+        },
+        {
+          "effect": "Random buff",
+          "formula": "Random buff enabled; probabilities unknown.",
+          "evidence": "Configuration only"
+        },
+        {
+          "effect": "Random speed outcome",
+          "formula": "RNG state 3 or 4 adds 3 studs/s to baseline. Odds and other outcome factors unknown.",
+          "evidence": "Client formula"
+        }
+      ],
+      "evidenceVersion": 480
     },
     {
       "name": "Homeless Man",
@@ -371,7 +1329,29 @@
         "SpeedAddition": 8,
         "ShotPowerMultiplier": 3,
         "ExtraDribbles": 2
-      }
+      },
+      "compatibility": {
+        "type": "developer",
+        "styleInteractions": []
+      },
+      "effects": [
+        {
+          "effect": "Sprint speed",
+          "formula": "Sprint off/on-ball: 33/30 → 41/38 studs/s. Walking branch differs.",
+          "evidence": "Client formula"
+        },
+        {
+          "effect": "Shot power",
+          "formula": "X = X₀ × 3 (+200%); configured multiplier, runtime application not fully recovered.",
+          "evidence": "Configuration only"
+        },
+        {
+          "effect": "Extra dribbles",
+          "formula": "Configured +2; depletion reset normally base + 2; 1 s between charges, 3 s on depletion. Refresh overrides may apply.",
+          "evidence": "Client formula"
+        }
+      ],
+      "evidenceVersion": 480
     },
     {
       "name": "Spade",
@@ -382,7 +1362,24 @@
       "stats": {
         "SpeedAddition": 16,
         "ShotPowerMultiplier": 1.75
-      }
+      },
+      "compatibility": {
+        "type": "developer",
+        "styleInteractions": []
+      },
+      "effects": [
+        {
+          "effect": "Sprint speed",
+          "formula": "Sprint off/on-ball: 33/30 → 49/46 studs/s. Walking branch differs.",
+          "evidence": "Client formula"
+        },
+        {
+          "effect": "Shot power",
+          "formula": "X = X₀ × 1.75 (+75%); configured multiplier, runtime application not fully recovered.",
+          "evidence": "Configuration only"
+        }
+      ],
+      "evidenceVersion": 480
     }
   ]
 }
