@@ -127,3 +127,18 @@ test('split match retains active animation history, fades and overlapping VFX at
     assert.equal(part.cuesAt(t,'vfx').map(c=>c.id).join(','),full.cuesAt(t,'vfx').map(c=>c.id).join(','));
   }
 });
+
+test('sparse animation events embedded in compact frames survive independent chunk saves', async () => {
+  const context=vm.createContext({TextEncoder,TextDecoder,Blob});
+  vm.runInContext(readFileSync(new URL('./import.js',import.meta.url),'utf8'),context);
+  const actor=['session',1,0,false,[63,0,3,0,0,0,0]];
+  const a=play('one','100',{t:0}),z={type:'stop',trackId:'one',t:2,fadeOut:0};
+  const f=(name,time,event)=>{const raw=JSON.stringify({format:'blr-compact-v1',frames:[[time,[actor],{animationEvents:[event]}]]});return {name,size:raw.length,text:async()=>raw}};
+  const [match]=await context.parseReplayFiles([f('chunk_000002.json',2,z),f('chunk_000001.json',0,a)]);
+  assert.equal(match.m.animationTracks.events.length,2);
+  assert.equal(match.m.animationTracks.events[0].type,'play');
+  assert.equal(match.m.animationTracks.events[1].type,'stop');
+  assert.equal(match.chunks[0].animationEvents,undefined);
+  const raw=JSON.stringify({version:1,events:[a]});
+  await assert.rejects(context.parseReplayFiles([f('chunk_000001.json',0,a),{name:'animation-tracks.json',size:raw.length,text:async()=>raw}]),/either chunk animation events or a visual sidecar/);
+});

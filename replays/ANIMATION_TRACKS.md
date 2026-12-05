@@ -106,3 +106,26 @@ and optional seed for deterministic playback on seek. The sampler reports
 missing originals, unresolved attachments and missing dependencies. Replay
 Studio currently loads the cue schedule. Drawing VFX requires a renderer for
 the exported classes and their original dependencies.
+
+## Experimental sparse recorder capture
+
+The separate `ReplayRecorder_v24_Experimental.lua` leaves the v0.23
+recorder unchanged. Its optional visual sampler observes permitted actor
+animation tracks from the ability, awakening and chemical-reaction folders
+at up to 10 Hz. It excludes basic movement and the existing common action
+references. It emits only play, substantial playback state changes, and
+observed stops; it does not record input presses, individual joints, or
+continuous pose samples. Events travel with the existing frame chunks so
+completed chunk files retain their visual data even after an interrupted
+recording. The importer validates and moves them into the usual version-1
+animation extension. Do not combine these events with a separate sidecar.
+
+The 80,000-event ceiling reserves room for active track stops; the provisional
+per-actor limit is eight simultaneous newly observed tracks. Dropped counts
+are diagnostics, not precise counts of distinct lost animations. Polling
+can miss tracks shorter than the sampling interval or very rapid restarts.
+Observed stops use zero fade unless the actual fade is known. No camera,
+ball-track or VFX runtime capture is added in this experiment. The original
+60 Hz sampling path remains independent. These choices need profiling in an
+authorized test environment before release; disable VISUAL_TRACKS to
+compare against baseline. The v0.23 recorder remains the recommended version.

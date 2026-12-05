@@ -253,7 +253,16 @@ async function parseReplayFiles(selected){
   count+=chunks.length;if(count>MAX_REPLAY_FRAMES)throw Error('Too many replay frames across selected matches.');
   chunks.sort((a,b)=>a.t-b.t);
   for(let i=1;i<chunks.length;i++)if(chunks[i].t<=chunks[i-1].t)throw Error('Overlapping frame times in '+(name||'selected JSON')+'. Put separate matches in separate folders or ZIPs.');
-  const animation=replayAnimationExtension(animationInput);
+  // Chunked recorder visual events are recovered from the saved frame stream.
+  const chunkEvents=[];
+  for(const frame of chunks){
+   if(frame.animationEvents===undefined)continue;
+   if(!Array.isArray(frame.animationEvents)||chunkEvents.length+frame.animationEvents.length>100000)throw Error('Invalid chunk animation events.');
+   chunkEvents.push(...frame.animationEvents);
+   delete frame.animationEvents;
+  }
+  if(chunkEvents.length&&animationInput!==undefined)throw Error('Use either chunk animation events or a visual sidecar, not both.');
+  const animation=replayAnimationExtension(chunkEvents.length?{version:1,events:chunkEvents}:animationInput);
   const parts=replayRoundSegments(chunks,{...m,animationTracks:animation},p);
   for(const [i,part] of parts.entries()){
    const label=parts.length>1?(name||'Recording')+' · Match '+(i+1):name;
