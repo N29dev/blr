@@ -110,13 +110,13 @@ function replayRoundSegments(frames,m,roster){
  for(let i=0;i<frames.length;i++){
   const f=frames[i],s=f.scoreboard;if(!s)continue;
   const home=replayRoundScore(s.home),away=replayRoundScore(s.away),timer=replayRoundClock(s.timer);
-  if(home===null||away===null||timer===null)continue;
-  const sc={t:f.t,home,away,timer},lobby=home===0&&away===0&&timer>=20&&timer<=35;
+  if(home===null||away===null)continue;
+  const sc={t:f.t,home,away,timer},lobby=home===0&&away===0&&timer!==null&&timer>=20&&timer<=35;
   const drops=last&&(home<last.home||away<last.away);
-  const reset=lobby&&last&&(drops||(last.home===0&&last.away===0&&last.timer<=5));
+  const reset=lobby&&last&&drops; // A tied clock transition may be unlimited overtime.
   if(reset){finish(i,'score_reset');waiting=true;continue}
-  if(drops){finish(i,'ambiguous_score_decrease');}
-  if(waiting){if(home===0&&away===0&&timer<=35)continue;waiting=false;}
+  // An unexplained score decrease is not a confirmed round boundary.
+  if(waiting){if(home===0&&away===0&&(timer===null||timer<=35))continue;waiting=false;}
   if(!first){
    if(lobby){waiting=true;continue}
    first=sc;startIndex=i;

@@ -294,3 +294,11 @@ test('compact recording retains teleport, rotation, disappearance, reappearance 
  assert.equal(decoded[4].players[0].team,'Away');
  assert.equal(decoded[5].players[0].hasBall,false);
 });
+
+test('tied zero-clock overtime remains active and a tying goal does not exclude all overtime',()=>{
+ const row=(t,timer,home,away)=>({t,scoreboard:{timer,home,away}});
+ const frames=[row(0,'6:00',0,0),row(350,'0:10',1,0),row(360,'0:00',1,1),row(390,'0:30',1,1),row(900,'0:00',1,1),row(901,'0:00',2,1),row(910,'0:30',2,1),row(920,'0:30',0,0)];
+ assert.equal(context.replayMatchClockBounds(frames).end,910);
+ const windows=context.replayGoalWindows([row(359,'0:01',1,0),row(360,'0:00',1,1),row(900,'0:00',1,1)]);
+ assert.equal(JSON.stringify(windows),'[[360,365]]');
+});

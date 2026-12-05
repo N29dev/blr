@@ -162,11 +162,10 @@ function scanFrame(s,frame,roster,meta,prior){
   const home=asCount(f.scoreboard.home),away=asCount(f.scoreboard.away),timer=reviewClock(f.scoreboard.timer);
   if(home!==null&&away!==null){
    const sc={t,home,away,timer};
-   if(s.last&&(home<s.last.home||away<s.last.away||(home===0&&away===0&&s.last.home===0&&s.last.away===0&&s.last.timer!==null&&s.last.timer<=5&&timer!==null&&timer>=20&&timer<=35))){
+   if(s.last&&(home<s.last.home||away<s.last.away)){
     const reset=home===0&&away===0&&timer!==null&&timer>=20&&timer<=35;
     if(!reset)issue(s,'Ambiguous score decrease');
-    finishCandidate(s,meta,t,reset?'score_reset':'ambiguous_score_decrease');resetCandidate(s);s.waiting=reset;
-    if(reset)return;
+    else{finishCandidate(s,meta,t,'score_reset');resetCandidate(s);s.waiting=true;return;}
    }
    if(s.waiting&&home===0&&away===0&&(timer===null||timer<=35))return;
    if(!s.first&&home===0&&away===0&&timer!==null&&timer<=35){s.waiting=true;return;}

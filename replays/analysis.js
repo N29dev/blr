@@ -175,7 +175,7 @@ function replayMatchClockBounds(frames){
    if(first===null)first={clock,score:s};
    if(previous!==null&&clock!==previous){
     if(first.clock<=30&&first.score?.every(x=>x===0)&&previous<=30&&clock>=120&&s?.every(x=>x===0)&&lastGoal===null)start=f.t;
-    else if(clock===30&&previous!==31&&f.t>start+30&&(previous<30&&lastScore?.some(x=>x>0)||previous>34&&lastGoal!==null&&f.t-lastGoal>.25&&f.t-lastGoal<30&&s&&Math.abs(s[0]-s[1])>=5)){
+    else if(clock===30&&previous!==31&&f.t>start+30&&(previous<30&&lastScore&&lastScore[0]!==lastScore[1]||previous>34&&lastGoal!==null&&f.t-lastGoal>.25&&f.t-lastGoal<30&&s&&Math.abs(s[0]-s[1])>=5)){
      end=f.t;break;
     }
    }
@@ -197,7 +197,7 @@ function replayGoalWindows(frames,pause='clock'){
  };
  function closePending(end){
   if(!pending)return;
-  if(pending.clock===null){end=Math.min(end,pending.goal+5);fallbackCount++}
+  if(pending.clock===null||pending.tiedAtZero){end=Math.min(end,pending.goal+5);fallbackCount++}
   push(pending.start,end);pending=null;
  }
  for(const f of frames){
@@ -206,8 +206,8 @@ function replayGoalWindows(frames,pause='clock'){
   const goal=h!==null&&a!==null&&prev&&h>=prev[0]&&a>=prev[1]&&(h>prev[0]||a>prev[1]);
   if(goal){
    if(pause==='clock'){
-    if(!pending)pending={start:f.t,goal:f.t,clock};
-    else{pending.goal=f.t;if(clock!==null)pending.clock=clock}
+    if(!pending)pending={start:f.t,goal:f.t,clock,tiedAtZero:clock===0&&h===a};
+    else{pending.goal=f.t;pending.tiedAtZero=clock===0&&h===a;if(clock!==null)pending.clock=clock}
    }else push(f.t-.25,f.t+Number(pause));
   }else if(pending&&clock!==null){
    if(pending.clock!==null&&clock<pending.clock)closePending(f.t);
