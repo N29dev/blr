@@ -30,13 +30,95 @@ async function publisherIdentity(request,env){
  const permission=await first(env.MATCH_DB,'SELECT role,active,daily_limit FROM publishers WHERE roblox_id=?',[profile.id]);
  return {profile:{id:profile.id,username:String(profile.username||'').slice(0,60),displayName:String(profile.displayName||'').slice(0,80)},permission:permission?.active===1?permission:null};
 }
+// Private upload staging: bounded ZIP inspection, not proof of a complete match.
+const MAX_UPLOAD=20*1024*1024,MAX_EXPANDED=64*1024*1024;
+class UploadError extends Error{constructor(code,status=400){super(code);this.status=status;}}
+function invalid(){throw new UploadError('invalid_recording_zip');}
+async function boundedBytes(stream,limit){
+ if(!stream)invalid();const reader=stream.getReader(),chunks=[];let n=0;
+ try{for(;;){const {value,done}=await reader.read();if(done)break;n+=value.byteLength;if(n>limit){await reader.cancel();throw new UploadError('too_large',413);}chunks.push(value);}}
+ finally{reader.releaseLock();}
+ const out=new Uint8Array(n);let pos=0;for(const c of chunks){out.set(c,pos);pos+=c.length;}return out;
+}
+function inspectZip(bytes){
+ const v=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength),n=bytes.length;
+ const u16=i=>v.getUint16(i,true),u32=i=>v.getUint32(i,true);
+ let end=-1;for(let i=n-22;i>=Math.max(0,n-65557);i--)if(u32(i)===0x06054b50&&i+22+u16(i+20)===n){end=i;break;}
+ if(end<0||u16(end+4)||u16(end+6)||u16(end+8)!==u16(end+10))invalid();
+ const count=u16(end+10),size=u32(end+12),start=u32(end+16);
+ if(count<3||count>2000||start+size!==end)invalid();
+ const files=new Map(),ranges=[];let pos=start,expanded=0,folder=null;
+ const decoder=new TextDecoder('utf-8',{fatal:true});
+ for(let k=0;k<count;k++){
+  if(pos+46>end||u32(pos)!==0x02014b50)invalid();
+  const flags=u16(pos+8),method=u16(pos+10),compressed=u32(pos+20),raw=u32(pos+24),nl=u16(pos+28),xl=u16(pos+30),cl=u16(pos+32),offset=u32(pos+42);
+  if(flags&1||flags&64||!([0,8].includes(method))||u16(pos+34)||pos+46+nl+xl+cl>end||nl<1||nl>256)invalid();
+  const name=decoder.decode(bytes.subarray(pos+46,pos+46+nl));pos+=46+nl+xl+cl;
+  if(!/^[A-Za-z0-9_.-]+(?:\/[A-Za-z0-9_.-]+)?\/?$/.test(name)||name.split('/').some(x=>x==='.'||x==='..'))invalid();
+  if(offset+30>start||u32(offset)!==0x04034b50||u16(offset+6)!==flags||u16(offset+8)!==method)invalid();
+  const localN=u16(offset+26),localX=u16(offset+28),dataStart=offset+30+localN+localX;
+  if(dataStart+compressed>start||decoder.decode(bytes.subarray(offset+30,offset+30+localN))!==name)invalid();
+  ranges.push([offset,dataStart+compressed]);
+  expanded+=raw;if(expanded>MAX_EXPANDED||raw>2*1024*1024||(method===0&&raw!==compressed))throw new UploadError('expanded_zip_too_large',413);
+  if(name.endsWith('/')){if(raw!==0||name.slice(0,-1).includes('/'))invalid();continue;}
+  const parts=name.split('/'),prefix=parts.length===2?parts[0]:'',base=parts.at(-1);
+  if(folder===null)folder=prefix;if(prefix!==folder||files.has(base)||!(/^(metadata|players)\.json$/.test(base)||/^chunk_\d{6}\.json$/.test(base)))invalid();
+  files.set(base,{method,raw,crc:u32(pos-(46+nl+xl+cl)+16),data:bytes.subarray(dataStart,dataStart+compressed)});
+ }
+ if(pos!==end)invalid();ranges.sort((a,b)=>a[0]-b[0]);for(let i=1;i<ranges.length;i++)if(ranges[i][0]<ranges[i-1][1])invalid();
+ if(!files.has('metadata.json')||!files.has('players.json'))invalid();return files;
+}
+function crc32(bytes){let crc=0xffffffff;for(const b of bytes){crc^=b;for(let j=0;j<8;j++)crc=(crc>>>1)^((crc&1)?0xedb88320:0);}return (crc^0xffffffff)>>>0;}
+async function zipJson(entry,limit){
+ if(!entry||entry.raw>limit)invalid();
+ const data=entry.method===0?entry.data:await boundedBytes(new Blob([entry.data]).stream().pipeThrough(new DecompressionStream('deflate-raw')),limit);
+ if(data.length!==entry.raw||crc32(data)!==entry.crc)invalid();
+ try{return JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(data));}catch{invalid();}
+}
+async function recordingSummary(bytes){
+ try{
+ const files=inspectZip(bytes),m=await zipJson(files.get('metadata.json'),65536),p=await zipJson(files.get('players.json'),262144);
+ if(!m||m.version!==2||m.chunkEncoding!=='blr-compact-v1'||typeof m.id!=='string'||!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(m.id)||!Number.isInteger(m.chunks)||m.chunks<1||m.chunks!==files.size-2||!Number.isInteger(m.frames)||m.frames<1||m.frames>500000||!Number.isFinite(m.duration)||m.duration<=0||m.duration>7200||!Number.isSafeInteger(m.createdAt)||m.createdAt<0||m.createdAt>Math.floor(Date.now()/1000)+86400||typeof m.complete!=='boolean'||!p||typeof p!=='object'||Array.isArray(p)||Object.keys(p).length>1000)invalid();
+ for(let i=1;i<=m.chunks;i++)if(!files.has('chunk_'+String(i).padStart(6,'0')+'.json'))invalid();
+ // Probe both ends; full chunk decoding and match segmentation are a separate review step.
+ const head=await zipJson(files.get('chunk_000001.json'),2*1024*1024);
+ const tail=m.chunks===1?head:await zipJson(files.get('chunk_'+String(m.chunks).padStart(6,'0')+'.json'),2*1024*1024);
+ for(const c of [head,tail])if(c?.format!=='blr-compact-v1'||!Array.isArray(c.frames)||!c.frames.length||!c.frames.every(f=>Array.isArray(f)&&Number.isFinite(f[0])&&Array.isArray(f[1])&&f[2]&&typeof f[2]==='object'))invalid();
+ if(head.frames[0][0]<0||tail.frames.at(-1)[0]<head.frames[0][0]||Math.abs(tail.frames.at(-1)[0]-m.duration)>5)invalid();
+ return {id:m.id.toLowerCase(),placeId:/^\d{1,20}$/.test(String(m.placeId))?String(m.placeId):null,version:typeof m.recorderVersion==='string'?m.recorderVersion.slice(0,60):null,recordedAt:m.createdAt*1000,frames:m.frames,duration:Math.round(m.duration*1000),chunks:m.chunks,complete:m.complete?1:0};
+ }catch(e){if(e instanceof UploadError)throw e;invalid();}
+}
+async function stageUpload(request,env,identity){
+ if(request.headers.get('Origin')!==ORIGIN)return fail('invalid_origin',403);
+ if(!['application/zip','application/octet-stream','application/x-zip-compressed'].includes((request.headers.get('Content-Type')||'').split(';')[0].trim()))return fail('invalid_content_type',415);
+ if(Number(request.headers.get('Content-Length')||0)>MAX_UPLOAD)return fail('too_large',413);
+ const db=env.MATCH_DB,actor=identity.profile.id,now=Date.now(),day=Math.floor(now/86400000)*86400000;
+ const usage=await first(db,'SELECT COUNT(*) AS n FROM replay_uploads WHERE publisher_id=? AND created_at>=?',[actor,day]);
+ if(usage.n>=identity.permission.daily_limit)return fail('daily_limit_reached',429);
+ let bytes,summary;try{bytes=await boundedBytes(request.body,MAX_UPLOAD);summary=await recordingSummary(bytes);}catch(e){if(e instanceof UploadError)return fail(e.message,e.status);throw e;}
+ const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('');
+ const id=crypto.randomUUID(),key='staging/'+id+'.zip';
+ // A single atomic insert rechecks role, quota, and duplicate constraints.
+ const insert=await db.prepare("INSERT OR IGNORE INTO replay_uploads(id,publisher_id,object_key,sha256,recording_id,bytes,place_id,recorder_version,recorded_at,frame_count,duration_ms,chunk_count,recording_complete,state,created_at) SELECT ?,?,?,?,?,?,?,?,?,?,?,?,?,'pending',? FROM publishers p WHERE p.roblox_id=? AND p.active=1 AND (SELECT COUNT(*) FROM replay_uploads WHERE publisher_id=p.roblox_id AND created_at>=?)<p.daily_limit").bind(id,actor,key,hash,summary.id,bytes.length,summary.placeId,summary.version,summary.recordedAt,summary.frames,summary.duration,summary.chunks,summary.complete,now,actor,day).run();
+ if(insert.meta.changes!==1)return fail('duplicate_or_limit_reached',409);
+ try{await env.REPLAY_BUCKET.put(key,bytes,{httpMetadata:{contentType:'application/zip'}});}
+ catch(e){await db.prepare("UPDATE replay_uploads SET state='failed' WHERE id=? AND state='pending'").bind(id).run();return fail('storage_failed',503);}
+ await db.prepare("UPDATE replay_uploads SET state='ready',ready_at=? WHERE id=? AND state='pending'").bind(Date.now(),id).run();
+ return response({id,state:'ready',recordingComplete:!!summary.complete,frames:summary.frames,durationMs:summary.duration,reviewRequired:true},201);
+}
+
 async function publisherRoute(request,env,url,parts){
  const identity=await publisherIdentity(request,env);
  if(parts.length===2&&parts[1]==='me'&&request.method==='GET'){
-  return response({authenticated:!!identity,profile:identity?.profile||null,role:identity?.permission?.role||null,dailyLimit:identity?.permission?.daily_limit||null,publishingEnabled:false});
+  return response({authenticated:!!identity,profile:identity?.profile||null,role:identity?.permission?.role||null,dailyLimit:identity?.permission?.daily_limit||null,uploadEnabled:!!identity?.permission,publishingEnabled:false});
  }
  if(!identity)return fail('sign_in_required',401);
  if(!identity.permission)return fail('publisher_access_required',403);
+ if(parts.length===2&&parts[1]==='uploads'){
+  if(request.method==='POST')return stageUpload(request,env,identity);
+  if(request.method==='GET'){const p=page(url),items=await rows(env.MATCH_DB,'SELECT id,bytes,recording_id,recorded_at,frame_count,duration_ms,recorder_version,recording_complete,state,created_at FROM replay_uploads WHERE publisher_id=? ORDER BY created_at DESC,id DESC LIMIT ? OFFSET ?',[identity.profile.id,p.limit+1,p.offset]);return response(paginated(items,p));}
+ }
+
  if(request.method==='GET'&&parts.length===2&&parts[1]==='matches'){
   const p=page(url),items=await rows(env.MATCH_DB,'SELECT id,mode,started_at,duration_ms,home_score,away_score,status,complete,created_at,published_at FROM matches WHERE publisher_id=? ORDER BY created_at DESC,id DESC LIMIT ? OFFSET ?',[identity.profile.id,p.limit+1,p.offset]);
   return response(paginated(items,p));
