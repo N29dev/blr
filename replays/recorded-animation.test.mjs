@@ -1,0 +1,99 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import test from 'node:test';
+import vm from 'node:vm';
+import { gzipSync } from 'node:zlib';
+import { createRecordedAnimationSchedule, openReplayAnimationPack, recordedActorPose } from './recorded-animation.mjs';
+
+const motion = globalThis.ReplayMotion;
+const cf = x => [x, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1];
+const state = { position: 0, speed: 1, weight: 1, priority: 'Action', loop: false };
+const play = (trackId, animationId, data = {}) => ({
+  type: 'play', t: 0, trackId, animationId, target: 'actor', actorId: 'session', ...state, ...data
+});
+const make = (id, x = 0) => ({
+  id, duration: 2, priority: 'Movement', frames: [0, 2].map(time => ({ time, poses: [
+    { name: 'HumanoidRootPart', weight: 0, cframe: cf(0), children: [
+      { name: 'Torso', weight: 1, cframe: cf(x + time * 10) }
+    ] }
+  ] }))
+});
+
+test('recorded snapshots seek by position, speed and priority across updates, pauses and stops', () => {
+  const clips = new Map([['100', motion.compileSequence(make('100'))], ['101', motion.compileSequence(make('101', 45))]]);
+  const resolve = id => clips.get(id);
+  const schedule = createRecordedAnimationSchedule({ version: 1, events: [
+    play('forward', '100', { position: 0.2, speed: 2, priority: 'Action4' }),
+    play('lower-priority', '101'),
+    play('ball', '100', { target: 'ball', position: 0.5, speed: 0 }),
+    { type: 'update', t: 0.5, trackId: 'forward', ...state, position: 1.25, speed: -1, priority: 'Action4' },
+    { type: 'stop', t: 1, trackId: 'forward', fadeOut: 0 },
+    { type: 'stop', t: 1.25, trackId: 'lower-priority', fadeOut: 0 }
+  ] });
+  const actor = { id: 'canonical', replaySessionId: 'session' }, fallback = () => 'inferred';
+  const at = time => recordedActorPose(schedule.sampleAt(time, resolve), actor, fallback);
+  assert.equal(at(0.25).Torso[0], 7);
+  const atThreeQuarters = at(0.75);
+  assert.equal(atThreeQuarters.Torso[0], 10);
+  assert.equal(at(1).Torso[0], 55);
+  assert.equal(at(1.25), 'inferred');
+  assert.deepEqual(at(0.75), atThreeQuarters);
+  assert.equal(recordedActorPose(schedule.sampleAt(0.75, resolve), { id: 'canonical' }, fallback), 'inferred');
+  assert.equal(schedule.sampleAt(0.75, resolve).tracks.find(track => track.target === 'ball').localTime, 0.5);
+  const other = createRecordedAnimationSchedule({ version: 1, events: [] });
+  assert.equal(recordedActorPose(other.sampleAt(0.75, resolve), actor, fallback), 'inferred');
+});
+
+test('missing assets stay unresolved, and interrupted poses respect the fade and next play', () => {
+  const sequence = motion.compileSequence(make('100', 10));
+  const schedule = createRecordedAnimationSchedule({ version: 1, events: [
+    play('take', '100'), play('unknown', '404', { target: 'camera' }),
+    { type: 'stop', t: 0.5, trackId: 'take', fadeOut: 0.5 },
+    play('take', '100', { t: 0.75, position: 1.5 })
+  ] });
+  const pose = (at) => schedule.sampleAt(at, id => id === '100' ? sequence : null);
+  assert.ok(pose(0.6).missing.has('404'));
+  assert.equal(pose(0.6).tracks[0].phase, 'interrupted');
+  assert.equal(pose(0.6).tracks[0].weight, 0.8);
+  assert.equal(pose(0.75).tracks.length, 1);
+  assert.equal(pose(0.75).tracks[0].localTime, 1.5);
+});
+
+test('Replay Studio parses embedded and sidecar events without changing the legacy fingerprint', async () => {
+  const context = vm.createContext({ TextEncoder, TextDecoder, Blob });
+  vm.runInContext(readFileSync(new URL('./import.js', import.meta.url), 'utf8'), context);
+  const frame = { t: 0, players: [{ id: 'session', team: 'Home', cf: [0, 3, 0] }] };
+  const file = (name, value) => ({ name, size: JSON.stringify(value).length, text: async () => JSON.stringify(value) });
+  const animationTracks = { version: 1, events: [play('one', '100'), { type: 'stop', t: 0.5, trackId: 'one' }] };
+  const [old] = await context.parseReplayFiles([file('old.json', { frames: [frame] })]);
+  const [unknown] = await context.parseReplayFiles([file('new.json', { frames: [frame], animationTracks: { version: 2 } })]);
+  const [embedded] = await context.parseReplayFiles([file('recording.json', { frames: [frame], animationTracks })]);
+  const [sidecar] = await context.parseReplayFiles([file('animation-tracks.json', animationTracks), file('frames.json', [frame])]);
+  assert.equal(old.fp, unknown.fp);
+  assert.notEqual(old.fp, embedded.fp);
+  assert.equal(embedded.fp, sidecar.fp);
+  assert.equal(embedded.m.animationTracks.events[1].fadeOut, 0);
+  const bad = { ...animationTracks, events: [play('a', 'not an ID')] };
+  await assert.rejects(context.parseReplayFiles([file('recording.json', { frames: [frame], animationTracks: bad })]), /asset ID/);
+});
+
+test('a private pack reads only the requested local asset', async () => {
+  const clip = make('100'), raw = Buffer.from(JSON.stringify(clip)), compressed = gzipSync(raw);
+  let reads = 0, changed;
+  const options = entry => ({ id: entry, source: 'research', bytes: raw.length, packedBytes: compressed.length, duration: clip.duration });
+  const catalogue = JSON.stringify({ version: 1, items: [options('100'), options('101')] });
+  const files = [{ name: 'catalogue.json', webkitRelativePath: 'pack/catalogue.json', size: catalogue.length, text: async () => catalogue },
+    ...['100', '101'].map(id => ({ webkitRelativePath: 'pack/clips/' + id + '.json.gz', size: compressed.length,
+      stream() { reads++; return new Blob([compressed]).stream(); } }))];
+  const done = new Promise(resolve => { changed = resolve; });
+  const pack = await openReplayAnimationPack(files, changed);
+  assert.equal(reads, 0);
+  assert.equal(pack.count, 2);
+  pack.retain(['100']);
+  assert.equal(pack.get('101'), null);
+  assert.equal(pack.get('100'), null);
+  assert.equal(pack.get('100'), null);
+  await done;
+  assert.equal(reads, 1);
+  assert.equal(pack.get('100').clip.id, '100');
+});

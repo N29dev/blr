@@ -3,7 +3,7 @@ globalThis.ReplayMotion??=(()=>{
  const names=['Torso','Head','Left Arm','Right Arm','Left Leg','Right Leg'];
  const identity=[0,0,0,1,0,0,0,1,0,0,0,1];
  const ID=Object.freeze({idle:'18708846381',walk:'18668804075',run:'72668568236405',shoot:'18668827116',slide:'18668814876',jump:'18908607940',fall:'18908617808',land:'18908620181',header:'18908622474',diveLeft:'18694489186',diveRight:'18694492159',diveForward:'18694494525',gkIdle:'121578069672153',catch:'97121751593499',throw:'131615442938117',stand:'18678636598',request:'134862602137681'});
- let clips=new Map();
+ let clips=new Map(),referenceData=new Map(),sequences=new Map();
  const label=id=>id===ID.walk?'walk / backward walk':Object.keys(ID).find(k=>ID[k]===id)||'Clip '+id;
  const validCF=a=>Array.isArray(a)&&a.length===12&&a.every(v=>Number.isFinite(v)&&Math.abs(v)<=1000);
  const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
@@ -20,7 +20,7 @@ globalThis.ReplayMotion??=(()=>{
  function interpolate(a,b,u){return matrix(a.p.map((v,i)=>v+(b.p[i]-v)*u),slerp(a.q,b.q,u));}
  function load(data){
   if(!data||!Array.isArray(data.clips)||data.clips.length>256)throw Error('Expected BLR motion reference JSON (up to 256 clips).');
-  const next=new Map();let skipped=0,total=0;
+  const next=new Map(),references=new Map();let skipped=0,total=0;
   for(const c of data.clips){
    const id=String(c?.id||'');if(!/^\d{1,16}$/.test(id)||!Array.isArray(c.frames)||c.frames.length>12000||!Number.isFinite(c.duration)||c.duration<=0||c.duration>120){skipped++;continue;}
    total+=c.frames.length;if(total>100000)throw Error('Too many motion frames.');
@@ -32,12 +32,13 @@ globalThis.ReplayMotion??=(()=>{
      if(Array.isArray(p.children))stack.push(...p.children.slice(0,64));
     }
    }
+   references.set(id,c);
    if(!tracks.Torso.length){skipped++;continue;}
    for(const arr of Object.values(tracks))arr.sort((a,b)=>a.t-b.t);
    next.set(id,{id,duration:c.duration,loop:c.loop===true,tracks});
   }
   if(!next.size)throw Error('No supported R6 character animation clips.');
-  clips=next;return {count:clips.size,skipped};
+  clips=next;referenceData=references;sequences=new Map();return {count:clips.size,skipped};
  }
  function sample(id,time,repeat=false){const c=clips.get(String(id));if(!c||!Number.isFinite(time))return null;const t=repeat||c.loop?((time%c.duration)+c.duration)%c.duration:clamp(time,0,c.duration),pose={};
   for(const name of names){const a=c.tracks[name];if(!a.length)continue;let l=0,h=a.length;while(l<h){const m=(l+h)>>1;if(a[m].t<=t)l=m+1;else h=m;}const p=a[Math.max(0,l-1)],n=a[Math.min(l,a.length-1)],u=p===n?0:clamp((t-p.t)/Math.max(1e-9,n.t-p.t),0,1);pose[name]=interpolate(p,n,u);}
@@ -69,6 +70,11 @@ globalThis.ReplayMotion??=(()=>{
    visit(frame.poses,[]);
   }
   return {clip,tracks,markers};
+ }
+ function referenceSequence(id){
+  const raw=referenceData.get(id);
+  if(raw&&!sequences.has(id))sequences.set(id,compileSequence(raw));
+  return sequences.get(id)??null;
  }
  function ease(alpha,style,direction){
   if(style==='Linear')return alpha;
@@ -109,9 +115,9 @@ globalThis.ReplayMotion??=(()=>{
  }
  function blendSequences(layers){
   const byJoint=new Map();
-  for(const {sequence,time,weight=1,loop=false,sample} of layers){
+  for(const {sequence,time,weight=1,loop=false,sample,priority:override} of layers){
    if(!Number.isFinite(weight)||weight<=0)continue;
-   const priority=priorities.indexOf(easingName(sequence.clip.priority));
+   const priority=priorities.indexOf(easingName(override??sequence.clip.priority));
    for(const [id,pose] of sample??seekSequence(sequence,time,{loop})){
     if(!sequence.tracks.get(id).active||!pose.weight)continue;
     if(!byJoint.has(id))byJoint.set(id,new Map());
@@ -230,5 +236,5 @@ globalThis.ReplayMotion??=(()=>{
   return {...actor,cf};
  }
  return {load,sample,list,transforms,gait,statesAt,poseAt,visualActor,resetTimeline,
-  compileSequence,seekSequence,blendSequences,r6Pose,point,pathKey,ID,hasClips:()=>clips.size>0};
+  compileSequence,seekSequence,blendSequences,r6Pose,referenceSequence,referenceDuration:id=>referenceData.get(id)?.duration,point,pathKey,ID,hasClips:()=>clips.size>0};
 })();

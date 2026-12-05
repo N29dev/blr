@@ -62,7 +62,7 @@ export function interruptTrack(track, at, fadeOut = 0) {
 }
 
 function normalizeTrack({ id, target, sequence, start = 0, stop, offset = 0, rate = 1,
-  weight = 1, fadeIn = 0, fadeOut = 0, hold = false, loop = sequence?.clip?.loop === true }) {
+  weight = 1, fadeIn = 0, fadeOut = 0, hold = false, loop = sequence?.clip?.loop === true, priority }) {
   if (typeof id !== 'string' || !id || typeof target !== 'string' || !target || !sequence?.clip) {
     throw Error('Track ID, target and compiled sequence are required.');
   }
@@ -71,22 +71,23 @@ function normalizeTrack({ id, target, sequence, start = 0, stop, offset = 0, rat
   check(start, value => value >= 0, 'track start');
   if (stop !== undefined) check(stop, value => value >= start, 'track stop');
   check(offset, value => value >= 0 && value <= duration, 'track offset');
-  check(rate, value => value > 0, 'track speed');
+  check(rate, value => Math.abs(value) <= 64, 'track speed');
   check(weight, value => value >= 0 && value <= 1, 'track weight');
   check(fadeIn, value => value >= 0, 'fade-in');
   check(fadeOut, value => value >= 0, 'fade-out');
-  return { id, target, sequence, start, stop, offset, rate, weight, fadeIn, fadeOut, hold, loop: loop && duration > 0, duration };
+  return { id, target, sequence, start, stop, offset, rate, weight, fadeIn, fadeOut, hold, loop: loop && duration > 0, duration, priority };
 }
 
 function evaluate(track, at) {
   const { start, stop, fadeIn, fadeOut, duration } = track;
   if (at < start || stop !== undefined && at >= stop + fadeOut) return null;
   const position = track.offset + (at - start) * track.rate;
-  if (!track.loop && !track.hold && position > duration) return null;
+  const pastEnd = position < 0 || position > duration;
+  if (!track.loop && !track.hold && pastEnd) return null;
   const localTime = track.loop ? wrap(position, duration) : clamp(position, duration);
   const incoming = fadeIn ? clamp((Math.min(at, stop ?? at) - start) / fadeIn, 1) : 1;
   const outgoing = stop !== undefined && at >= stop ? 1 - (at - stop) / fadeOut : 1;
-  const phase = at >= (stop ?? Infinity) ? 'interrupted' : !track.loop && position > duration ? 'held' : 'playing';
+  const phase = at >= (stop ?? Infinity) ? 'interrupted' : !track.loop && pastEnd ? 'held' : 'playing';
   return { id: track.id, target: track.target, assetId: track.sequence.clip.id, localTime,
     weight: track.weight * incoming * outgoing, phase,
     sample: motion.seekSequence(track.sequence, localTime) };
@@ -109,7 +110,7 @@ export function createAnimationTimeline({ tracks = [], cues = [] } = {}) {
       if (!state) continue;
       active.push(state);
       if (!groups.has(layer.target)) groups.set(layer.target, []);
-      groups.get(layer.target).push({ sequence: layer.sequence, time: state.localTime, sample: state.sample, weight: state.weight });
+      groups.get(layer.target).push({ sequence: layer.sequence, time: state.localTime, sample: state.sample, weight: state.weight, priority: layer.priority });
     }
     return { time, tracks: active, poses: new Map([...groups].map(([target, group]) => [target, motion.blendSequences(group)])) };
   }
@@ -121,9 +122,10 @@ export function createAnimationTimeline({ tracks = [], cues = [] } = {}) {
     for (const track of layers) {
       const end = Math.min(to, track.stop ?? to);
       if (end < track.start || end <= from) continue;
-      const period = track.loop ? track.duration / track.rate : 0;
+      const period = track.loop && track.rate ? track.duration / Math.abs(track.rate) : 0;
       for (const marker of track.sequence.markers) {
-        const first = track.start + (marker.time - track.offset) / track.rate;
+        if (!track.rate && marker.time !== track.offset) continue;
+        const first = track.rate ? track.start + (marker.time - track.offset) / track.rate : track.start;
         let cycle = period ? Math.max(0, Math.floor((from - first) / period)) : 0;
         while (true) {
           const time = first + cycle * period;

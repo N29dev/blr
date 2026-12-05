@@ -4,6 +4,30 @@ const replaySize=n=>(n/REPLAY_MIB).toFixed(1)+' MiB';
 function validId(id){return ['string','number'].includes(typeof id)&&String(id).length>0&&String(id).length<=100&&!['__proto__','constructor','prototype'].includes(String(id))}
 function validCF(cf,n=3){return Array.isArray(cf)&&cf.length>=n&&cf.slice(0,n).every(x=>Number.isFinite(x)&&Math.abs(x)<=1e7)}
 function validateFrame(f){if(!f||!Number.isFinite(f.t)||f.t<0||!Array.isArray(f.players)||f.players.length>64)throw Error('Invalid replay frame.');for(const p of f.players)if(!p||!validId(p.id)||!validCF(p.cf)||typeof p.team!=='string')throw Error('Invalid player data.');if(f.ball?.cf!=null&&!validCF(f.ball.cf))throw Error('Invalid ball coordinates.');if(f.camera?.cf!=null&&!validCF(f.camera.cf,6))throw Error('Invalid camera coordinates.');if(f.camera?.fov!=null&&!Number.isFinite(f.camera.fov))throw Error('Invalid camera FOV.');return f}
+const REPLAY_ANIMATION_PRIORITIES=new Set(['Core','Idle','Movement','Action','Action2','Action3','Action4']);
+function replayAnimationExtension(value){
+ if(value?.version!==1)return null;
+ if(!Array.isArray(value.events)||value.events.length>100000)throw Error('Invalid replay animation event list.');
+ const events=value.events.map(event=>{
+  if(!event||!Number.isFinite(event.t)||event.t<0||!validId(event.trackId))throw Error('Invalid replay animation event time or track ID.');
+  const {type,t}=event,trackId=String(event.trackId);
+  if(type==='stop'){
+   const fadeOut=event.fadeOut??0;
+   if(!Number.isFinite(fadeOut)||fadeOut<0||fadeOut>10)throw Error('Invalid replay animation fade-out.');
+   return {type,t,trackId,fadeOut};
+  }
+  if(!['play','update'].includes(type)||!Number.isFinite(event.position)||event.position<0||
+   !Number.isFinite(event.speed)||Math.abs(event.speed)>64||!Number.isFinite(event.weight)||event.weight<0||event.weight>1||
+   !REPLAY_ANIMATION_PRIORITIES.has(event.priority)||typeof event.loop!=='boolean')throw Error('Invalid replay animation state.');
+  const state={type,t,trackId,position:event.position,speed:event.speed,weight:event.weight,priority:event.priority,loop:event.loop};
+  if(type==='update')return state;
+  const target=event.target??'actor';
+  if(typeof event.animationId!=='string'||!/^[1-9]\d{0,15}$/.test(event.animationId)||!['actor','ball','camera'].includes(target)||
+   (target==='actor'&&!validId(event.actorId)))throw Error('Invalid replay animation asset ID or target.');
+  return {...state,target,actorId:target==='actor'?String(event.actorId):null,animationId:event.animationId};
+ });
+ return {version:1,events:events.sort((a,b)=>a.t-b.t)};
+}
 async function unpackReplayZip(file,{maxTotal=MAX_REPLAY_BYTES,maxEntry=MAX_REPLAY_ENTRY_BYTES,preservePaths=false}={}){
  const tailOffset=Math.max(0,file.size-65557),a=new Uint8Array(await file.slice(tailOffset).arrayBuffer()),v=new DataView(a.buffer),u16=i=>v.getUint16(i,true),u32=i=>v.getUint32(i,true);
  if(a.length<22)throw Error('Invalid ZIP.');let e=a.length-22,low=Math.max(0,a.length-65557);while(e>=low&&u32(e)!==0x06054b50)e--;
@@ -39,10 +63,12 @@ async function replayFingerprint(chunks,m,large=false){
  if(large){
   // Preserve the legacy fingerprint for small recordings. Large imports hash bounded batches.
   const enc=new TextEncoder(),header=JSON.stringify([m?.id||'',m?.createdAt||'',chunks.length]);
-  if(globalThis.crypto?.subtle){const digest=async value=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',enc.encode(value))),x=>x.toString(16).padStart(2,'0')).join('');const hashes=[await digest(header)];for(let i=0;i<chunks.length;i+=256)hashes.push(await digest(JSON.stringify(chunks.slice(i,i+256))));return 'large-'+await digest(hashes.join(''));}
-  let h=2166136261;const update=value=>{for(const b of enc.encode(value))h=Math.imul(h^b,16777619);};update(header);for(let i=0;i<chunks.length;i+=256)update(JSON.stringify(chunks.slice(i,i+256)));return 'large-local-'+chunks.length+'-'+(h>>>0).toString(16);
+ const animation=m?.animationTracks?.events?.length?JSON.stringify(m.animationTracks.events):'';
+  if(globalThis.crypto?.subtle){const digest=async value=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',enc.encode(value))),x=>x.toString(16).padStart(2,'0')).join('');const hashes=[await digest(header)];if(animation)hashes.push(await digest(animation));for(let i=0;i<chunks.length;i+=256)hashes.push(await digest(JSON.stringify(chunks.slice(i,i+256))));return 'large-'+await digest(hashes.join(''));}
+  let h=2166136261;const update=value=>{for(const b of enc.encode(value))h=Math.imul(h^b,16777619);};update(header);if(animation)update(animation);for(let i=0;i<chunks.length;i+=256)update(JSON.stringify(chunks.slice(i,i+256)));return 'large-local-'+chunks.length+'-'+(h>>>0).toString(16);
  }
- const bytes=new TextEncoder().encode(JSON.stringify([m?.id||'',m?.createdAt||'',chunks]));if(globalThis.crypto?.subtle){const h=await crypto.subtle.digest('SHA-256',bytes);return Array.from(new Uint8Array(h),x=>x.toString(16).padStart(2,'0')).join('')}let h=2166136261;for(const b of bytes)h=Math.imul(h^b,16777619);return 'local-'+bytes.length+'-'+(h>>>0).toString(16)}
+ const inputs=[m?.id||'',m?.createdAt||'',chunks];if(m?.animationTracks?.events?.length)inputs.push(m.animationTracks.events);
+ const bytes=new TextEncoder().encode(JSON.stringify(inputs));if(globalThis.crypto?.subtle){const h=await crypto.subtle.digest('SHA-256',bytes);return Array.from(new Uint8Array(h),x=>x.toString(16).padStart(2,'0')).join('')}let h=2166136261;for(const b of bytes)h=Math.imul(h^b,16777619);return 'local-'+bytes.length+'-'+(h>>>0).toString(16)}
 /* Each ZIP directory is its own recording. Separate ZIPs never share a namespace.
  * Loose chunks plus metadata form one recording; standalone JSON objects are split later. */
 async function replayFileGroups(selected,{maxTotal=MAX_REPLAY_BYTES,maxEntry=MAX_REPLAY_ENTRY_BYTES}={}){
@@ -148,32 +174,40 @@ function replaySameRound(a,b){
 
 async function parseReplayFiles(selected){
  const groups=await replayFileGroups(selected),matches=[];let count=0;
- async function addMatch(name,chunks,m,p,bytes){
+ async function addMatch(name,chunks,m,p,bytes,animationInput=m?.animationTracks){
   if(!chunks.length&&!Object.keys(p||{}).length)return;
   count+=chunks.length;if(count>MAX_REPLAY_FRAMES)throw Error('Too many replay frames across selected matches.');
   chunks.sort((a,b)=>a.t-b.t);
   for(let i=1;i<chunks.length;i++)if(chunks[i].t<=chunks[i-1].t)throw Error('Overlapping frame times in '+(name||'selected JSON')+'. Put separate matches in separate folders or ZIPs.');
-  const parts=replayRoundSegments(chunks,m,p);
+  const animation=replayAnimationExtension(animationInput);
+  const parts=replayRoundSegments(chunks,{...m,animationTracks:animation},p);
   for(const [i,part] of parts.entries()){
    const label=parts.length>1?(name||'Recording')+' · Match '+(i+1):name;
-   matches.push({name:label,chunks:part.frames,m:part.meta,p,fp:part.frames.length?await replayFingerprint(part.frames,part.meta,bytes>100*REPLAY_MIB):null});
+   const partMeta=part.meta;
+   if(animation&&parts.length>1)partMeta.animationTracks={version:1,events:animation.events.filter(e=>e.t>=part.frames[0].t&&e.t<=part.frames.at(-1).t)};
+   matches.push({name:label,chunks:part.frames,m:partMeta,p,fp:part.frames.length?await replayFingerprint(part.frames,partMeta,bytes>100*REPLAY_MIB):null});
   }
  }
  for(const group of groups){
-  let chunks=[],m={},p={},bytes=0;
+  let chunks=[],m={},p={},bytes=0,sidecar;
   for(const file of group.files){
    let d;try{d=JSON.parse(await file.text())}catch{throw Error('Invalid JSON: '+(file.path||file.name))}
    const n=file.name.toLowerCase();
    if(n==='metadata.json'){if(!d||typeof d!=='object'||Array.isArray(d))throw Error('Invalid metadata.');m=d;bytes+=file.size}
    else if(n==='players.json'){p=d||{};bytes+=file.size}
+   else if(n==='animation-tracks.json'){sidecar=d;bytes+=file.size}
    else if(Array.isArray(d)){for(const v of d)chunks.push(validateFrame(v));bytes+=file.size}
    else if(d?.format==='blr-compact-v1'){for(const v of decodeCompactChunk(d)){if(chunks.length+count>=MAX_REPLAY_FRAMES)throw Error('Too many replay frames across selected matches.');chunks.push(v)}bytes+=file.size}
    else if(Array.isArray(d?.frames)){
-    await addMatch((group.name?group.name+' / ':'')+file.name.replace(/\.json$/i,''),d.frames.map(validateFrame),d.metadata||d.meta||{},d.players||{},file.size);
+    const metadata=d.metadata||d.meta||{};
+    await addMatch((group.name?group.name+' / ':'')+file.name.replace(/\.json$/i,''),d.frames.map(validateFrame),metadata,d.players||{},file.size,d.animationTracks??metadata.animationTracks);
    }
    if(chunks.length+count>MAX_REPLAY_FRAMES)throw Error('Too many replay frames across selected matches.');
   }
-  await addMatch(group.name,chunks,m,p,bytes);
+  if(sidecar!==undefined){
+   if(m.animationTracks!==undefined||!chunks.length)throw Error('Animation sidecar requires a single chunked recording without embedded tracks.');
+   await addMatch(group.name,chunks,m,p,bytes,sidecar);
+  }else await addMatch(group.name,chunks,m,p,bytes);
  }
  return matches.sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true}));
 }
