@@ -13,13 +13,13 @@ import {ISAGI_BUFFS} from '../engine/styles/isagi.mjs?v=1';
 import {BACHIRA_BUFFS} from '../engine/styles/bachira.mjs?v=2';
 import {CHIGIRI_BUFFS} from '../engine/styles/chigiri.mjs?v=2';
 import {RIN_BUFF} from '../engine/styles/rin.mjs?v=2';
-import {NAGI_CATALOG,NAGI_MOVE_IDS,NAGI_SHOTS,NEL_NAGI_LEGACY} from '../engine/styles/nagi.mjs?v=2';
+import {NAGI_CATALOG,NAGI_MOVE_IDS,NAGI_SHOTS,NEL_NAGI_LEGACY} from '../engine/styles/nagi.mjs?v=3';
 import {getAiku,aikuStats} from '../engine/styles/aiku.mjs?v=1';
 import {aikuEmbedOptions} from './aiku-preview.mjs?v=1';
 import {renderHitboxShowcase} from './hitbox-showcase.mjs?v=2';
 import {abilitySequenceInfo} from './ability-sequences.mjs?v=3';
 import {sourcePass,sourceShot,renderGuidedPass,renderSourceShots} from './flight-3d.mjs?v=27';
-import {sourceMovement,sourceCurve,curveStats,sourceMechanics,renderSourceMovement,renderSourceCurve} from './source-motion-review.mjs?v=38';
+import {sourceMovement,sourceCurve,curveStats,sourceMechanics,renderSourceMovement,renderSourceCurve} from './source-motion-review.mjs?v=39';
 import {MOVEMENT_REVIEW,renderMovementReview} from './movement-review.mjs?v=3';
 import {RARE_LUA_REVIEW,renderRarePass} from './rare-lua-review.mjs?v=2';
 import {EPIC_REVIEW} from './epic-review.mjs?v=2';
@@ -73,7 +73,7 @@ function renderBehavior(name){
  box.append(el('h4','Phase sequence','ta-detail-group'));const phases=el('ol',null,'ta-phases');for(const [at,desc] of b.phases){const item=el('li'),t=el('div',at,'ta-phase-time');item.append(t,el('div',desc,'ta-phase-text'));phases.append(item);}box.append(phases,el('p','Client-visible gates and nominal events only. Server validation and animation root motion may add conditions or alter timing.','ta-missing'));return box;
 }
 
-const keyOrder=['Cooldown','Singularity cooldown','Singularity cleanup cooldown','Shot power','Forward dash target','Movement distance parameter','Trap distance parameter','Travel distance parameter','Shot cooldown','Ball activation range parameter','On-ball recast timer','Recast timer','Shot request delay','Request delay','Dash time parameter','Off-ball recast timer'];
+const keyOrder=['Cooldown','Singularity cooldown','Singularity trap cooldown','Singularity shot cooldown','Singularity cleanup cooldown','Shot power','Forward dash target','Movement distance parameter','Trap distance parameter','Travel distance parameter','Shot cooldown','Ball activation range parameter','On-ball recast timer','Recast timer','Shot request delay','Request delay','Dash time parameter','Off-ball recast timer'];
 const labelShort={'Singularity cooldown':'With Singularity','Singularity cleanup cooldown':'With Singularity','Forward dash target':'Dash target','Movement distance parameter':'Movement parameter','On-ball recast timer':'On-ball recast','Off-ball recast timer':'Off-ball recast','Shot request delay':'Request delay','Dash time parameter':'Dash time parameter'};
 function prominent(stats){return keyOrder.map(k=>stats.find(x=>x.label===k)).filter(Boolean).slice(0,4);}
 function groupStat(x){if(/power|tilt|height/i.test(x.label))return 'Ball physics';if(/dash|movement|target|distance/i.test(x.label))return 'Movement';return 'Timing';}
@@ -305,8 +305,8 @@ export function abilityEmbedOptions({style,ability,kit,variant,type}={}){
    if(entry.move)previews.push({node:renderSourceMovement(entry.move),kind:'movement'});
    if(entry.shot)previews.push({node:renderAbilityMath(entry.name,{shot:entry.shot},{kind:'shot'}),kind:'shot'});
   }else if(TECHNICAL_ABILITIES[slug]){
-   const id=entry.preview===false?null:NAGI_MOVE_IDS[entry.name],shot=entry.preview===false?null:NAGI_SHOTS[entry.name];
-   if(id)previews.push({node:renderSourceMovement(id),kind:'movement'});
+   const ids=entry.v482?(entry.moveIds||[]):[NAGI_MOVE_IDS[entry.name]].filter(Boolean),shot=entry.v482?entry.shot:NAGI_SHOTS[entry.name];
+   for(const id of ids)previews.push({node:renderSourceMovement(id),kind:'movement'});
    if(shot)previews.push({node:renderAbilityMath(entry.name,{shot},{kind:'shot'}),kind:'shot'});
   }else{
    const {a,fresh}=prepareDerived(entry,slug);
@@ -375,7 +375,7 @@ export function renderTechnicalAbilities(root,slug){
  if(!root||root.querySelector('#technical-abilities'))return;const data=TECHNICAL_ABILITIES[slug];if(!data){renderDerived(root,slug);return;}
  const section=el('section',null,'wiki-details-section');section.id='technical-abilities';
  const intro=el('div',null,'ta-intro');intro.append(el('h2','Moveset'),el('span',data.entries.length+' moves · 4 mastery levels','ta-count'));
- section.append(el('style',css),intro,el('p','Legendary Nagi and NEL mastery evolution · v482, 5 Dec 2026. Configured values are not measured ranges.','ta-subtitle'));
+ section.append(el('style',css),intro,el('p','Legendary Nagi and NEL mastery evolution · v482, 5 Dec 2026. Configured values and client-derived timings; diagrams are mathematical models, not measured ranges.','ta-subtitle'));
  const selector=el('details');selector.append(el('summary','Nagi slot selection'),el('p','Regular Nagi retains Trap / Trap Shot and Dash. Mastery I C selects Fake Volley on-ball, Blackhole Trap off-ball, and Breakdance Shot after trap. Mastery II V selects Zero Reset Turn on-ball or Death Flick off-ball. Mastery III B selects Genius Shot on-ball or Juggling Shot off-ball and after a juggle. Mastery IV awakening adds Two Stage Volley on C after a successful fake; V selects Effortless Miracle until used then Zero Reset Turn; B selects Five Stage Volley. Regular awakened B is announced as Jumping Turn, displayed as I Am Nagi in the selector.'));section.append(selector);
  const controls=el('div',null,'ta-controls'),tabs=el('div',null,'ta-tabs');tabs.setAttribute('role','group');tabs.setAttribute('aria-label','Ability kit');
  const filter=el('div',null,'ta-filter'),variant=el('select'),units=el('select');variant.setAttribute('aria-label','Mastery level');units.setAttribute('aria-label','Distance units');
@@ -394,7 +394,7 @@ export function renderTechnicalAbilities(root,slug){
   detail.open=expanded.has(a.name);detail.addEventListener('toggle',()=>{if(detail.open)expanded.add(a.name);else expanded.delete(a.name);});
   detail.append(el('p',a.description));if(!a.v482&&['Breakdance Shot','Direct Heel Lift','Effortless Miracle','Five Stage Volley','Two Stage Volley'].includes(a.name)){const cut=['Effortless Miracle','Five Stage Volley','Two Stage Volley'].includes(a.name);detail.append(el('p',cut?'Shared server cutscene shot assigns 1 s ball protection where that server path is used. Ability-specific use is not verified.':'Shared server shot helper defaults to 2 s ball protection, overridable. Ability-specific use is not verified.','ta-missing'));}if(m.formula)detail.append(el('p',m.formula));
   for(const g of ['Timing','Movement','Ball physics']){const rows=a.stats.filter(x=>groupStat(x)===g);if(!rows.length)continue;detail.append(el('h4',g,'ta-detail-group'));const dl=el('dl',null,'ta-detail-rows');for(const x of rows){const row=el('div'),dd=el('dd',valueText(x,units.value));dd.append(el('span',x.kind,'ta-kind'));row.append(el('dt',x.label),dd);dl.append(row);}detail.append(dl);}
-  detail.append(el('p','Still needs testing: '+a.unknown.join(', ')+'.','ta-missing'));const previews=[];if(a.preview!==false&&NAGI_MOVE_IDS[a.name])previews.push(renderSourceMovement(NAGI_MOVE_IDS[a.name]));if(a.preview!==false&&NAGI_SHOTS[a.name])previews.push(renderAbilityMath(a.name,{shot:NAGI_SHOTS[a.name]},{kind:'shot'}));if(a.preview===false)card.append(el('p','Updated motion/shot preview pending verification; older simulations are not reused.','ta-missing'));for(const preview of previews)if(preview)card.append(preview);if(previews.length)previewShortcut(card,previews.filter(Boolean));const phase=a.v482?null:renderBehavior(a.name);if(phase)card.append(phase);card.append(detail);return card;
+  detail.append(el('p','Still needs testing: '+a.unknown.join(', ')+'.','ta-missing'));const previews=[];const moveIds=a.v482?(a.moveIds||[]):[NAGI_MOVE_IDS[a.name]].filter(Boolean);for(const id of moveIds)previews.push(renderSourceMovement(id));const shotSpec=a.v482?a.shot:NAGI_SHOTS[a.name];if(shotSpec)previews.push(renderAbilityMath(a.name,{shot:shotSpec},{kind:'shot'}));if(a.v482&&!previews.length)card.append(el('p','No verified geometric motion model for this ability; server capture shape remains unknown.','ta-missing'));for(const preview of previews)if(preview)card.append(preview);if(previews.length)previewShortcut(card,previews.filter(Boolean));const phase=a.v482?null:renderBehavior(a.name);if(phase)card.append(phase);card.append(detail);return card;
  }
  function render(){
   list.replaceChildren();overview.replaceChildren();for(const b of tabs.children)b.setAttribute('aria-pressed',String(b.dataset.kit===active));
