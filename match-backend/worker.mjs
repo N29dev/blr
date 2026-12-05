@@ -4,7 +4,7 @@ const PREFIX='/api/match-archive';
 const MODES=new Set(['main','pro','8v8','customs','competitive','og','unknown']);
 const ID=/^[A-Za-z0-9_-]{1,80}$/;
 const ROBLOX=/^[0-9]{1,20}$/;
-const PUBLIC_MATCH_FIELDS='m.id,m.mode,m.game_version,m.started_at,m.duration_ms,m.home_score,m.away_score,m.evidence,m.published_at';
+const PUBLIC_MATCH_FIELDS='m.id,m.mode,m.game_version,m.started_at,m.duration_ms,m.home_score,m.away_score,m.evidence,m.published_at,m.coverage';
 const response=(body,status=200)=>Response.json(body,{status,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
 const fail=(error,status)=>response({error},status);
 const rows=async(db,sql,params=[]) => (await db.prepare(sql).bind(...params).all()).results;
@@ -206,7 +206,7 @@ async function resolveNames(summary,identity){
  summary.names=result;
  for(const c of summary.candidates){const seen=new Set();for(const p of c.players){p.identity=p.username?result[p.username.toLowerCase()]||null:null;if(p.identity){if(seen.has(p.identity.id)&&!c.warnings.includes('Repeated Roblox identity; reconcile reconnects before publication'))c.warnings.push('Repeated Roblox identity; reconcile reconnects before publication');seen.add(p.identity.id);}}}
 }
-function reviewResponse(row,upload){const s=row?JSON.parse(row.summary_json):null;return response({state:row?.state||'not_started',cursor:row?.cursor||0,totalChunks:upload.chunk_count,frames:s?.frames||0,candidates:row&&row.state!=='scanning'?s.candidates:[],publishingEnabled:false});}
+function reviewResponse(row,upload){const s=row?JSON.parse(row.summary_json):null;return response({state:row?.state||'not_started',cursor:row?.cursor||0,totalChunks:upload.chunk_count,frames:s?.frames||0,candidates:row&&row.state!=='scanning'?s.candidates.map(c=>({...c,publishBlock:row.state==='resolved'?publishEligibility(c,upload):'review_required'})):[],publishingEnabled:true});}
 async function reviewRoute(request,env,identity,id){
  const db=env.MATCH_DB,upload=await first(db,"SELECT * FROM replay_uploads WHERE id=? AND publisher_id=? AND state='ready'",[id,identity.profile.id]);
  if(!upload)return fail('not_found',404);
@@ -243,13 +243,68 @@ async function reviewRoute(request,env,identity,id){
  }catch(e){if(e instanceof UploadError)return fail(e.message,e.status);if(e?.name==='TimeoutError'||e?.name==='AbortError')return fail('identity_lookup_unavailable',503);throw e;}
 }
 
+
+function publishEligibility(c,upload){
+ if(!c||upload.recording_complete!==1||c.coverage!=='near_full_candidate'||c.reason!=='score_reset')return 'full_match_required';
+ if(!Array.isArray(c.warnings)||c.warnings.some(w=>w!=='Some players left before final scoreboard'))return 'review_warnings';
+ if(!Array.isArray(c.players)||c.players.length<2||c.players.length>24)return 'invalid_roster';
+ const ids=new Set();
+ for(const p of c.players){const id=p.identity?.id;if(typeof id!=='string'||!ROBLOX.test(id)||ids.has(id)||!['Home','Away'].includes(p.team)||p.counterReset)return 'unresolved_or_ambiguous_identity';ids.add(id);}
+ if(!c.players.some(p=>p.team==='Home')||!c.players.some(p=>p.team==='Away'))return 'invalid_roster';
+ return null;
+}
+async function publishCandidate(request,env,identity,id){
+ if(request.headers.get('Origin')!==ORIGIN)return fail('invalid_origin',403);
+ if(!request.headers.get('Content-Type')?.startsWith('application/json'))return fail('invalid_content_type',415);
+ let input;try{input=JSON.parse(new TextDecoder().decode(await boundedBytes(request.body,1024)));}catch{return fail('invalid_body',400);}
+ if(input?.confirm!==true||!Number.isInteger(input.candidate)||input.candidate<0||input.candidate>=16||!MODES.has(input.mode))return fail('invalid_publication',400);
+ const db=env.MATCH_DB,actor=identity.profile.id,upload=await first(db,"SELECT * FROM replay_uploads WHERE id=? AND publisher_id=? AND state='ready'",[id,actor]);
+ if(!upload)return fail('not_found',404);
+ const review=await first(db,"SELECT * FROM replay_reviews WHERE upload_id=? AND version=? AND state='resolved'",[id,REVIEW_VERSION]);
+ if(!review)return fail('review_required',409);
+ const c=JSON.parse(review.summary_json).candidates[input.candidate],blocked=publishEligibility(c,upload);
+ if(blocked)return fail(blocked,409);
+ const existing=await first(db,'SELECT id,status FROM matches WHERE review_upload_id=? AND review_candidate=?',[id,input.candidate]);
+ if(existing)return response({error:'already_published',matchId:existing.id,status:existing.status},409);
+ const match=crypto.randomUUID(),now=Date.now(),start=upload.recorded_at+Math.round(c.start.t*1000),duration=Math.round((c.resetTime-c.start.t)*1000);
+ if(!Number.isSafeInteger(start)||!Number.isSafeInteger(duration)||duration<=0)return fail('invalid_match_boundary',409);
+ const ids=c.players.map(p=>p.identity.id),markers=ids.map(()=>'?').join(',');
+ // Detect possible duplicates from another recording perspective. The overlap
+ // test is deliberately conservative; it is not an official server match ID.
+ const dedup="SELECT 1 FROM matches m WHERE m.place_id=? AND m.home_score=? AND m.away_score=? AND m.started_at<? AND m.started_at+m.duration_ms>? AND (SELECT COUNT(*) FROM match_players mp WHERE mp.match_id=m.id AND mp.roblox_id IN ("+markers+"))>=2";
+ const batch=[db.prepare("INSERT INTO matches(id,source_match_id,fingerprint,publisher_id,mode,place_id,started_at,duration_ms,home_score,away_score,complete,status,evidence,created_at,published_at,review_upload_id,review_candidate,coverage) SELECT ?,?,?,?,?,?,?,?,?,?,1,'published','recorded',?,?,?,?,'near_full_candidate' WHERE EXISTS(SELECT 1 FROM publishers WHERE roblox_id=? AND active=1) AND NOT EXISTS("+dedup+") ON CONFLICT DO NOTHING").bind(match,id+':'+input.candidate,'review:'+id+':'+input.candidate,actor,input.mode,upload.place_id,start,duration,c.end.home,c.end.away,now,now,id,input.candidate,actor,upload.place_id,c.end.home,c.end.away,start+duration,start,...ids)];
+ for(const p of c.players){
+  const uid=p.identity.id,quality=p.atLastSnapshot?'final_observed':'left_early',stats=p.counters||{};
+  batch.push(db.prepare('INSERT INTO players(roblox_id,username,display_name,updated_at) SELECT ?,?,NULL,? WHERE EXISTS(SELECT 1 FROM matches WHERE id=?) ON CONFLICT(roblox_id) DO UPDATE SET username=excluded.username,updated_at=excluded.updated_at').bind(uid,p.identity.username,now,match));
+  batch.push(db.prepare("INSERT INTO match_players(match_id,roblox_id,team,goals,assists,saves,steals,points,stats_quality) SELECT ?,?,?,?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM matches WHERE id=?)").bind(match,uid,p.team.toLowerCase(),stats.Goals??null,stats.Assists??null,stats.Saves??null,stats.Steals??null,stats.Points??null,quality,match));
+  const styles=[...new Set(p.styles||[])].filter(x=>typeof x==='string'&&x.length>0&&x.length<=80).slice(0,32);
+  // One statement per player, not per style.
+  if(styles.length)batch.push(db.prepare('INSERT INTO match_styles(match_id,roblox_id,style) SELECT ?,?,value FROM json_each(?) WHERE EXISTS(SELECT 1 FROM matches WHERE id=?)').bind(match,uid,JSON.stringify(styles),match));
+ }
+ batch.push(db.prepare("INSERT INTO publisher_audit(actor_id,action,target_id,created_at) SELECT ?,'match_publish',?,? WHERE EXISTS(SELECT 1 FROM matches WHERE id=?)").bind(actor,match,now,match));
+ const results=await db.batch(batch);
+ if(results[0].meta.changes!==1)return fail('possible_duplicate_or_access_revoked',409);
+ return response({matchId:match,status:'published',replayPublic:false},201);
+}
+async function hideMatch(request,env,identity,id){
+ if(request.headers.get('Origin')!==ORIGIN)return fail('invalid_origin',403);
+ const db=env.MATCH_DB,actor=identity.profile.id,now=Date.now();
+ const results=await db.batch([
+  db.prepare("UPDATE matches SET status='hidden' WHERE id=? AND status='published' AND (publisher_id=? OR EXISTS(SELECT 1 FROM publishers WHERE roblox_id=? AND active=1 AND role='admin')) AND EXISTS(SELECT 1 FROM publishers WHERE roblox_id=? AND active=1)").bind(id,actor,actor,actor),
+  db.prepare("INSERT INTO publisher_audit(actor_id,action,target_id,created_at) SELECT ?,'match_hide',?,? WHERE changes()=1").bind(actor,id,now)
+ ]);
+ return results[0].meta.changes===1?response({ok:true}):fail('not_found',404);
+}
+
 async function publisherRoute(request,env,url,parts){
  const identity=await publisherIdentity(request,env);
  if(parts.length===2&&parts[1]==='me'&&request.method==='GET'){
-  return response({authenticated:!!identity,profile:identity?.profile||null,role:identity?.permission?.role||null,dailyLimit:identity?.permission?.daily_limit||null,uploadEnabled:!!identity?.permission,publishingEnabled:false});
+  return response({authenticated:!!identity,profile:identity?.profile||null,role:identity?.permission?.role||null,dailyLimit:identity?.permission?.daily_limit||null,uploadEnabled:!!identity?.permission,publishingEnabled:!!identity?.permission});
  }
  if(!identity)return fail('sign_in_required',401);
  if(!identity.permission)return fail('publisher_access_required',403);
+ if(parts.length===4&&parts[1]==='uploads'&&ID.test(parts[2])&&parts[3]==='publish'&&request.method==='POST')return publishCandidate(request,env,identity,parts[2]);
+ if(parts.length===4&&parts[1]==='matches'&&ID.test(parts[2])&&parts[3]==='hide'&&request.method==='POST')return hideMatch(request,env,identity,parts[2]);
  if(parts.length===4&&parts[1]==='uploads'&&ID.test(parts[2])&&parts[3]==='review')return reviewRoute(request,env,identity,parts[2]);
  if(parts.length===4&&parts[1]==='uploads'&&ID.test(parts[2])&&parts[3]==='file'&&request.method==='GET'){
   const upload=await first(env.MATCH_DB,"SELECT object_key,recording_id FROM replay_uploads WHERE id=? AND publisher_id=? AND state='ready'",[parts[2],identity.profile.id]);
@@ -304,7 +359,7 @@ export default {async fetch(request,env){
   if(request.method!=='GET')return fail('publishing_not_enabled',405);
   if(parts.length===1&&parts[0]==='health'){
    const version=await first(db,'SELECT MAX(version) AS version FROM schema_migrations');
-   return response({status:'ok',schemaVersion:version?.version,publishingEnabled:false});
+   return response({status:'ok',schemaVersion:version?.version,publishingEnabled:true});
   }
   if(parts[0]==='matches'){
    if(parts.length===1){
@@ -317,7 +372,7 @@ export default {async fetch(request,env){
    if(parts.length===2){
     const match=await first(db,'SELECT '+PUBLIC_MATCH_FIELDS+" FROM matches m WHERE m.id=? AND m.status='published'",[id]);if(!match)return fail('not_found',404);
     const [players,styles,replays]=await Promise.all([
-     rows(db,'SELECT mp.roblox_id,p.username,p.display_name,mp.team,mp.position,mp.played_ms,mp.goals,mp.assists,mp.saves,mp.steals,mp.ankle_breaks,mp.points,mp.rating,mp.rating_version FROM match_players mp JOIN players p ON p.roblox_id=mp.roblox_id WHERE mp.match_id=? ORDER BY mp.team,mp.points DESC,mp.roblox_id',[id]),
+     rows(db,'SELECT mp.roblox_id,p.username,p.display_name,mp.team,mp.position,mp.played_ms,mp.goals,mp.assists,mp.saves,mp.steals,mp.ankle_breaks,mp.points,mp.rating,mp.rating_version,mp.stats_quality FROM match_players mp JOIN players p ON p.roblox_id=mp.roblox_id WHERE mp.match_id=? ORDER BY mp.team,mp.points DESC,mp.roblox_id',[id]),
      rows(db,'SELECT roblox_id,style,played_ms FROM match_styles WHERE match_id=? ORDER BY roblox_id,played_ms DESC',[id]),
      rows(db,"SELECT id,bytes,recorder_version FROM replays WHERE match_id=? AND state='ready' ORDER BY created_at",[id])
     ]);
@@ -346,14 +401,14 @@ export default {async fetch(request,env){
    if(!player)return fail('not_found',404);
    if(parts.length===2){
     // Keep game modes separate; null values mean unknown, not zero.
-    const stats=await rows(db,"SELECT m.mode,COUNT(*) AS matches,SUM(CASE WHEN (mp.team='home' AND m.home_score>m.away_score) OR (mp.team='away' AND m.away_score>m.home_score) THEN 1 WHEN mp.team IN ('home','away') THEN 0 END) AS wins,COUNT(CASE WHEN mp.team IN ('home','away') THEN 1 END) AS known_results,SUM(mp.goals) AS goals,COUNT(mp.goals) AS known_goals,SUM(mp.assists) AS assists,COUNT(mp.assists) AS known_assists,SUM(mp.saves) AS saves,COUNT(mp.saves) AS known_saves,SUM(mp.steals) AS steals,COUNT(mp.steals) AS known_steals FROM match_players mp JOIN matches m ON m.id=mp.match_id WHERE mp.roblox_id=? AND m.status='published' GROUP BY m.mode ORDER BY m.mode",[id]);
+    const stats=await rows(db,"SELECT m.mode,COUNT(*) AS matches,SUM(CASE WHEN mp.stats_quality!='final_observed' THEN NULL WHEN (mp.team='home' AND m.home_score>m.away_score) OR (mp.team='away' AND m.away_score>m.home_score) THEN 1 WHEN mp.team IN ('home','away') THEN 0 END) AS wins,COUNT(CASE WHEN mp.team IN ('home','away') AND mp.stats_quality='final_observed' THEN 1 END) AS known_results,SUM(CASE WHEN mp.stats_quality='final_observed' THEN mp.goals END) AS goals,COUNT(CASE WHEN mp.stats_quality='final_observed' THEN mp.goals END) AS known_goals,SUM(CASE WHEN mp.stats_quality='final_observed' THEN mp.assists END) AS assists,COUNT(CASE WHEN mp.stats_quality='final_observed' THEN mp.assists END) AS known_assists,SUM(CASE WHEN mp.stats_quality='final_observed' THEN mp.saves END) AS saves,COUNT(CASE WHEN mp.stats_quality='final_observed' THEN mp.saves END) AS known_saves,SUM(CASE WHEN mp.stats_quality='final_observed' THEN mp.steals END) AS steals,COUNT(CASE WHEN mp.stats_quality='final_observed' THEN mp.steals END) AS known_steals FROM match_players mp JOIN matches m ON m.id=mp.match_id WHERE mp.roblox_id=? AND m.status='published' GROUP BY m.mode ORDER BY m.mode",[id]);
     return response({player,stats});
    }
    if(parts.length===3&&parts[2]==='matches'){
     const p=page(url),mode=modeFilter(url),sort=url.searchParams.get('sort')||'recent';
-    const sorts={recent:'m.started_at DESC',saves:'mp.saves DESC NULLS LAST',goals:'mp.goals DESC NULLS LAST',assists:'mp.assists DESC NULLS LAST'};
+    const sorts={recent:'m.started_at DESC',saves:"CASE WHEN mp.stats_quality='final_observed' THEN mp.saves END DESC NULLS LAST",goals:"CASE WHEN mp.stats_quality='final_observed' THEN mp.goals END DESC NULLS LAST",assists:"CASE WHEN mp.stats_quality='final_observed' THEN mp.assists END DESC NULLS LAST"};
     if(!Object.hasOwn(sorts,sort))return fail('invalid_sort',400);
-    const items=await rows(db,'SELECT '+PUBLIC_MATCH_FIELDS+",mp.team,mp.position,mp.goals,mp.assists,mp.saves,mp.steals,mp.points,mp.rating,mp.rating_version FROM match_players mp JOIN matches m ON m.id=mp.match_id WHERE mp.roblox_id=? AND m.status='published'"+(mode?' AND m.mode=?':'')+' ORDER BY '+sorts[sort]+',m.started_at DESC,m.id DESC LIMIT ? OFFSET ?',[id,...(mode?[mode]:[]),p.limit+1,p.offset]);
+    const items=await rows(db,'SELECT '+PUBLIC_MATCH_FIELDS+",mp.team,mp.position,mp.goals,mp.assists,mp.saves,mp.steals,mp.points,mp.rating,mp.rating_version,mp.stats_quality FROM match_players mp JOIN matches m ON m.id=mp.match_id WHERE mp.roblox_id=? AND m.status='published'"+(mode?' AND m.mode=?':'')+' ORDER BY '+sorts[sort]+',m.started_at DESC,m.id DESC LIMIT ? OFFSET ?',[id,...(mode?[mode]:[]),p.limit+1,p.offset]);
     return response(paginated(items,p));
    }
   }
