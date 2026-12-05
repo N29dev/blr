@@ -20,6 +20,8 @@ function stopLocal(){
  active.clear();
 }
 async function audioContext(){
+ // iOS treats Web Audio as ambient by default, which can be muted by Silent mode.
+ try{if(navigator.audioSession)navigator.audioSession.type="playback";}catch{}
  const C=window.AudioContext||window.webkitAudioContext;
  if(!C)throw Error("Web Audio unsupported");
  if(!context){context=new C();context.addEventListener("statechange",()=>{if($("replayCueSound")?.checked){enabled=context.state==="running";if(enabled){audioError="";needsResume=true;}else stopLocal();cueStatus();}});}
@@ -59,7 +61,7 @@ function loadRecordedPack(){
 }
 async function warmTimeline(){
  if(!context||!localSounds.size)return;const gen=loadGeneration;
- const ids=[...new Set([...Object.values(localCues).flat(),...timeline.flatMap(eventIds)])].slice(0,160);
+ const ids=[...new Set([...timeline.flatMap(eventIds),...Object.values(localCues).flat()])].slice(0,160);
  for(let i=0;i<ids.length&&gen===loadGeneration;i+=5)await Promise.allSettled(ids.slice(i,i+5).map(decode));
 }
 function playLocalCue(e){
@@ -97,11 +99,37 @@ function renderObservations(){
  if(observations.length>200)list.append(text("p","First 200 observations shown."));
 }
 async function readFile(input,limit){const f=input.files?.[0];if(!f)return null;if(f.size>limit)throw Error("File exceeds local size limit");return JSON.parse(await f.text());}
+async function testAudio(){
+ const btn=$("replayAudioTest"),result=$("replayAudioTestResult"),toggle=$("replayCueSound");
+ if(!btn||!result||btn.disabled)return;
+ btn.disabled=true;result.hidden=false;result.textContent="Testing audio…";
+ try{
+  toggle.checked=true;
+  // Create/resume the context directly inside the button gesture.
+  await enableAudio();
+  if(!enabled||context?.state!=="running")throw Error(audioError||"Audio context is "+(context?.state||"unavailable"));
+  const osc=context.createOscillator(),gain=context.createGain(),now=context.currentTime;
+  osc.type="sine";osc.frequency.value=660;gain.gain.setValueAtTime(0,now);gain.gain.linearRampToValueAtTime(.15,now+.025);gain.gain.linearRampToValueAtTime(0,now+.23);
+  osc.connect(gain);gain.connect(context.destination);osc.onended=()=>{osc.disconnect();gain.disconnect();};osc.start(now);osc.stop(now+.25);
+  result.textContent="Test tone sent · context running. Checking a real SFX file…";
+  await loadRecordedPack();
+  const id=localCues.kick?.[0]||localCues.goal?.[0]||localSounds.keys().next().value;
+  if(!id)throw Error(packError||"No sound asset available");
+  const b=await decode(id);
+  if(!toggle.checked){result.textContent="Audio test cancelled.";return;}
+  await new Promise(resolve=>setTimeout(resolve,350));
+  if(!toggle.checked||context.state!=="running"){result.textContent="Audio test interrupted.";return;}
+  playBuffer(b,true,0,1,null,.7,0);
+  result.textContent="Test sent: tone + "+(localSounds.get(id)?.name||"game SFX")+". Context: "+context.state+" · decoded "+b.duration.toFixed(2)+"s. If both are silent, check media volume, silent mode and Bluetooth output.";
+ }catch(e){result.textContent="Test failed: "+e.message+" · context: "+(context?.state||"not created")+". If you heard the tone only, the game audio file could not be decoded.";}
+ finally{btn.disabled=false;}
+}
 function init(){
  void loadRecordedPack();
  const toggle=$("replayCueSound");
  toggle.addEventListener("click",()=>{enabled=false;if(!toggle.checked){audioAttempt++;unlockPending=false;audioError="";stopLocal();cueStatus();return;}void enableAudio();});
- $("play")?.addEventListener("click",()=>{if(toggle.checked&&(!enabled||context?.state!=="running"))void enableAudio();});cueStatus();
+ $("play")?.addEventListener("click",()=>{if(toggle.checked&&(!enabled||context?.state!=="running"))void enableAudio();});
+ $("replayAudioTest")?.addEventListener("click",testAudio);cueStatus();
  $("mediaPackFile").addEventListener("change",async e=>{try{const raw=await readFile(e.target,8*1024*1024);if(!raw)return;pack=core.validatePack(raw);$("mediaPackStatus").textContent="Snapshot "+pack.snapshotVersion+" · "+pack.styles.size+" styles · "+pack.abilities.size+" ability records. Local reference only.";renderAbilities();renderObservations();}catch(error){$("mediaPackStatus").textContent=error.message;}finally{e.target.value="";}});
  $("mediaAbilityQuery").addEventListener("input",renderAbilities);
  $("mediaSignalFile").addEventListener("change",async e=>{try{const raw=await readFile(e.target,2*1024*1024);if(!raw)return;if(!Array.isArray(raw)||raw.length>20000)throw Error("Expected an array of at most 20,000 observations");observations=raw.filter(o=>Number.isFinite(o?.t)&&o.t>=0&&(typeof o.signalId==="string"||Array.isArray(o.signals))).sort((a,b)=>a.t-b.t);$("mediaSignalStatus").textContent=observations.length+" valid observations; "+(pack?"candidate matches only.":"load a technical pack to match.");renderObservations();}catch(error){$("mediaSignalStatus").textContent=error.message;}finally{e.target.value="";}});
