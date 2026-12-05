@@ -12,6 +12,7 @@ const staticFiles = new Map([
   ['/preview.css', ['./preview.css', 'text/css; charset=utf-8']],
   ['/preview.mjs', ['./preview.mjs', 'text/javascript; charset=utf-8']],
   ['/cache.mjs', ['./cache.mjs', 'text/javascript; charset=utf-8']],
+  ['/playback.mjs', ['./playback.mjs', 'text/javascript; charset=utf-8']],
   ['/motion.js', ['../motion.js', 'text/javascript; charset=utf-8']],
   ['/avatars.js', ['../avatars.js', 'text/javascript; charset=utf-8']]
 ]);
@@ -21,6 +22,10 @@ export async function servePreview(directory, port = 0) {
   const manifest = readPack(directory);
   const available = new Set(manifest.items.filter(item => item.source).map(item => item.id));
   const catalogue = JSON.stringify(manifest);
+  const coverage = manifest.coverage ? new Map([
+    ['/api/coverage', ['coverage.json', json]],
+    ['/coverage', ['coverage.html', 'text/html; charset=utf-8']]
+  ]) : new Map();
   const server = createServer(async (req, res) => {
     const host = '127.0.0.1:' + server.address().port;
     res.setHeader('Cache-Control', 'no-store');
@@ -42,6 +47,12 @@ export async function servePreview(directory, port = 0) {
     try {
       if (path === '/api/catalogue') {
         res.writeHead(200, { 'Content-Type': json }).end(catalogue);
+        return;
+      }
+      if (coverage.has(path)) {
+        const [file, contentType] = coverage.get(path);
+        const body = await readFile(join(directory, file));
+        res.writeHead(200, { 'Content-Type': contentType }).end(body);
         return;
       }
       const match = /^\/api\/clips\/([1-9]\d{0,15})$/.exec(path);

@@ -1,5 +1,5 @@
 /* Local-only R6 animation reference importer; no asset requests or uploads. */
-globalThis.ReplayMotion=(()=>{
+globalThis.ReplayMotion??=(()=>{
  const names=['Torso','Head','Left Arm','Right Arm','Left Leg','Right Leg'];
  const identity=[0,0,0,1,0,0,0,1,0,0,0,1];
  const ID=Object.freeze({idle:'18708846381',walk:'18668804075',run:'72668568236405',shoot:'18668827116',slide:'18668814876',jump:'18908607940',fall:'18908617808',land:'18908620181',header:'18908622474',diveLeft:'18694489186',diveRight:'18694492159',diveForward:'18694494525',gkIdle:'121578069672153',catch:'97121751593499',throw:'131615442938117',stand:'18678636598',request:'134862602137681'});
@@ -109,10 +109,10 @@ globalThis.ReplayMotion=(()=>{
  }
  function blendSequences(layers){
   const byJoint=new Map();
-  for(const {sequence,time,weight=1,loop=false} of layers){
+  for(const {sequence,time,weight=1,loop=false,sample} of layers){
    if(!Number.isFinite(weight)||weight<=0)continue;
    const priority=priorities.indexOf(easingName(sequence.clip.priority));
-   for(const [id,pose] of seekSequence(sequence,time,{loop})){
+   for(const [id,pose] of sample??seekSequence(sequence,time,{loop})){
     if(!sequence.tracks.get(id).active||!pose.weight)continue;
     if(!byJoint.has(id))byJoint.set(id,new Map());
     const groups=byJoint.get(id);

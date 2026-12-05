@@ -6,7 +6,6 @@
   <meta name="robots" content="noindex,nofollow">
   <title>Animation Preview · BL:R Hub</title>
   <link rel="stylesheet" href="/preview.css">
-  <script defer src="/motion.js"></script>
   <script defer src="/avatars.js"></script>
   <script type="module" src="/preview.mjs"></script>
 </head>
@@ -16,7 +15,8 @@
       <div class="brand">BL:R Hub <span> /  Local library</span></div>
       <h1>Animation preview</h1>
     </div>
-    <p id="library-status" role="status">Loading catalogue…</p>
+    <div class="library-links"><p id="library-status" role="status">Loading catalogue…</p>
+      <a id="coverage-link" href="/coverage" hidden>Animation coverage</a></div>
   </header>
   <main>
     <aside class="catalogue panel" aria-label="Animation catalogue">
@@ -45,9 +45,18 @@
         <p id="metadata"></p>
         <p id="clip-status" role="status"></p>
       </header>
-      <div class="stage">
-        <canvas id="stage" width="800" height="440" aria-label="Animation visualization"></canvas>
-        <span id="stage-caption"></span>
+      <div class="stages" id="stages">
+        <div class="stage">
+          <canvas id="stage" width="800" height="440" aria-label="Selected animation visualization"></canvas>
+          <span id="stage-caption" class="stage-caption"></span>
+        </div>
+        <div class="stage" id="comparison" hidden>
+          <canvas id="compare-stage" width="400" height="440" aria-label="Comparison animation visualization"></canvas>
+          <span id="compare-caption" class="stage-caption"></span>
+        </div>
+      </div>
+      <div id="clip-times" class="clip-times" hidden>
+        <span id="primary-time"></span><span id="secondary-time"></span>
       </div>
       <div class="timeline">
         <button id="play" type="button" disabled>Play</button>
@@ -58,12 +67,29 @@
       </div>
       <div class="options">
         <div>
-          <label for="blend">Blend with</label>
-          <select id="blend" disabled><option value="">None</option></select>
+          <label for="mode">Preview mode</label>
+          <select id="mode" disabled>
+            <option value="blend">Blend</option>
+            <option value="compare">Side by side</option>
+          </select>
         </div>
         <div>
+          <label id="secondary-label" for="blend">Blend with</label>
+          <select id="blend" disabled><option value="">None</option></select>
+        </div>
+        <div id="mix-controls">
           <label for="mix">Blend weight <output id="weight" for="mix">50%</output></label>
           <input id="mix" type="range" min="0" max="1" step="0.01" value="0.5" disabled>
+        </div>
+        <div>
+          <label for="speed">Playback speed</label>
+          <select id="speed" disabled>
+            <option value="0.25">0.25×</option>
+            <option value="0.5">0.5×</option>
+            <option value="1" selected>1×</option>
+            <option value="1.5">1.5×</option>
+            <option value="2">2×</option>
+          </select>
         </div>
         <label class="loop"><input id="loop" type="checkbox" disabled> Loop playback</label>
         <p id="blend-status" role="status"></p>
