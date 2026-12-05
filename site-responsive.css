@@ -293,3 +293,8 @@ dialog.site-command-dialog .site-command-help{
   .n29-scroll-hint:not(:disabled){animation:n29-nav-nudge .55s ease-in-out 2}
   @keyframes n29-nav-nudge{50%{transform:translateX(2px);border-color:#83cfff;background:#324c64}}
 }
+
+@media(max-width:1080px){
+  .n29-nav-inner:has(>.n29-scroll-primary):not(:has(>.n29-account-nav)){grid-template-columns:minmax(0,1fr) auto!important;grid-template-areas:"brand search" "links links"!important}
+  .n29-nav-inner.n29-has-presence:has(>.n29-scroll-primary):not(:has(>.n29-account-nav)){grid-template-areas:"brand search" "presence presence" "links links"!important}
+}
