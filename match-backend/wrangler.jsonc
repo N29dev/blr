@@ -1,0 +1,25 @@
+{
+  "name": "blr-match-archive",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-11-24",
+  "workers_dev": false,
+  "routes": [
+    {
+      "pattern": "blr.n29.kz/api/match-archive/*",
+      "zone_name": "n29.kz"
+    }
+  ],
+  "d1_databases": [
+    {
+      "binding": "MATCH_DB",
+      "database_name": "blr-matches",
+      "database_id": "5740e320-f06f-474e-a404-64fde50428c7"
+    }
+  ],
+  "r2_buckets": [
+    {
+      "binding": "REPLAY_BUCKET",
+      "bucket_name": "blr-replays"
+    }
+  ]
+}
