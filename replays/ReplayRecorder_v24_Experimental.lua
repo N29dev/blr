@@ -1,5 +1,5 @@
 -- Replay Recorder v0.24 experimental — optional sparse visual track observation.
--- Untested in-game; use only in developer-authorized test sessions.
+-- Optional VFX presence observation is experimental; authorized test sessions only.
 -- Optional sparse protectionEvents and soundEvents extensions; v2 replay format unchanged.
 -- Sound recording observes permitted in-game Sound instances; no microphone, voice chat or audio bytes.
 -- For authorized sessions only. No protection manipulation, console dependency or extra action logging.
@@ -61,6 +61,8 @@ local COMPACT = true
 -- Baseline actions remain unchanged. Poll selected style tracks only; no input or joint capture.
 local VISUAL_TRACKS = true
 local VISUAL_RATE, VISUAL_LIMIT, VISUAL_PER_ACTOR = 10, 80000, 8
+local VFX_CAPTURE = true
+local VFX_RATE, VFX_LIMIT, VFX_MAX_ACTIVE = 10, 20000, 64
 local RATE, STATS_RATE, CHUNK_SECONDS = 60, 5, 2
 local MAX_CHUNK_FRAMES = RATE * CHUNK_SECONDS
 local BOARD_RATE = 1 -- one scoreboard snapshot check per second
@@ -282,7 +284,7 @@ local function actorId(s,tm)
     return id
 end
 local function metadata(s,complete)
-    return {version=2,recorderVersion="0.24-experimental",visualTrackSchema=VISUAL_TRACKS and 1 or nil,visualTrackRate=VISUAL_TRACKS and VISUAL_RATE or nil,visualTrackDropped=s.visualDropped,chunkEncoding=COMPACT and "blr-compact-v1" or "legacy",cutsceneSchema=1,soundSchema=1,droppedSoundEvents=s.droppedSoundEvents,id=s.id,createdAt=s.createdAt,
+    return {version=2,recorderVersion="0.24-experimental",visualTrackSchema=VISUAL_TRACKS and 1 or nil,visualTrackRate=VISUAL_TRACKS and VISUAL_RATE or nil,visualTrackDropped=s.visualDropped,vfxCaptureSchema=VFX_CAPTURE and 1 or nil,vfxDropped=s.vfxDropped,vfxMatched=s.vfxMatched,vfxDiscarded=s.vfxDiscarded,chunkEncoding=COMPACT and "blr-compact-v1" or "legacy",cutsceneSchema=1,soundSchema=1,droppedSoundEvents=s.droppedSoundEvents,id=s.id,createdAt=s.createdAt,
         placeId=game.PlaceId, jobId=s.jobId, serverStartedAtMs=s.serverStartedAtMs, sampleRate=RATE,rotationUnit="radians",positionUnit="studs",
         frames=s.count,chunks=s.chunks,duration=s.lastT,complete=complete,includeNames=true,statsSampleRate=STATS_RATE,scoreboardSampleRate=BOARD_RATE,extensions={"npc","localStats","events","playerStyles","playerScoreboard","abilitySlots","awakeningStates","flowStates","slideState","protectionEvents","flightVisuals","cutsceneFlag","soundEvents"},flightSchema=1,gravity=workspace.Gravity,protectionSchema=1,droppedProtectionEvents=s.droppedProtectionEvents, eventMode="match-counters-stuns-and-ability-state",abilityClock="server clock or tick (candidate; raw preserved)",awakeningReadySource="PlayerStats.Awakening (unverified)",counterScope="replicated-active-players",localPlayerId=s.localId,droppedAbilityUpdates=s.droppedAbilityUpdates}
 end
@@ -724,6 +726,130 @@ local function observeVisualTracks(s,actors,frame)
     if #events>0 then frame.animationEvents=events end
 end
 
+-- Conservative instance-presence capture, not particle emission capture.
+-- Only direct children of the permitted workspace Debris container are considered.
+-- Match an exact name/class and a unique structural signature in Assets.Vfx.
+local function vfxRootCF(obj)
+    if obj:IsA("BasePart") then return obj.CFrame end
+    if obj:IsA("Model") and obj.PrimaryPart then return obj.PrimaryPart.CFrame end
+    return nil
+end
+local function vfxSignature(root)
+    if not vfxRootCF(root) then return nil end
+    local count=0
+    local drawable=false
+    local function field(v) v=tostring(v);return #v..":"..v end
+    local function token(obj)
+        local c=obj.ClassName
+        local asset=""
+        if c=="ParticleEmitter" or c=="Beam" or c=="Trail" then
+            drawable=true;asset=obj.Texture
+        elseif c=="MeshPart" or c=="SpecialMesh" then
+            drawable=true;asset=field(obj.MeshId)..field(c=="MeshPart" and obj.TextureID or obj.TextureId)
+        end
+        return field(c)..field(obj.Name)..field(asset)
+    end
+    -- Limit work for large cutscenes or rapidly changing models.
+    local ok,result=pcall(function()
+        local function walk(obj,depth)
+            count+=1
+            if depth>16 or count>128 then error("VFX signature limit") end
+            local parentToken=token(obj)
+            local children={}
+            for _,child in ipairs(obj:GetChildren()) do
+                children[#children+1]=walk(child,depth+1)
+            end
+            table.sort(children)
+            local value=parentToken.."["..table.concat(children).."]"
+            return value
+        end
+        return walk(root,0)
+    end)
+    return ok and drawable and result or nil
+end
+local function vfxIndex()
+    local byName={}
+    if not VFX_CAPTURE then return byName end
+    local folder=path(RS,"Assets","Vfx")
+    if not folder then return byName end
+    -- Index roots at the first two template levels; avoid huge cutscene subtrees.
+    local function add(obj)
+        if not vfxRootCF(obj) then return end
+        local key=obj.ClassName..":"..obj.Name
+        local signature=vfxSignature(obj)
+        if not signature then return end
+        local list=byName[key] or {};byName[key]=list
+        local id=obj:GetFullName()
+        if #id<=512 then
+            if list[signature]~=nil then list[signature]=false else list[signature]=id end
+        end
+    end
+    for _,obj in ipairs(folder:GetChildren()) do
+        add(obj)
+        if obj:IsA("Folder") then for _,child in ipairs(obj:GetChildren()) do add(child) end end
+    end
+    return byName
+end
+local function vfxTransform(c)
+    local components={c:GetComponents()}
+    for i,v in ipairs(components) do components[i]=round(v) end
+    return components
+end
+local function observeVfx(s,frame)
+    if not VFX_CAPTURE or frame.t<s.nextVfxAt then return end
+    s.nextVfxAt=frame.t+1/VFX_RATE
+    local debris=workspace:FindFirstChild("Debris")
+    local t=frame.t
+    local events={}
+    frame.vfxEvents=events
+    local function emit(e) events[#events+1]=e;s.vfxCount+=1 end
+    local function finish(obj,w,discard)
+        emit({type=discard and "discard" or "stop",id=w.id,t=t})
+        if discard then s.vfxDiscarded+=1 end
+        s.vfxActive-=1;s.vfxTracks[obj]=nil
+    end
+    for obj,w in pairs(s.vfxTracks) do
+        if obj.Parent~=debris or not debris then
+            finish(obj,w,false)
+        else
+            local c=vfxRootCF(obj)
+            if not c or (c.Position-w.cf.Position).Magnitude>.15 or c.LookVector:Dot(w.cf.LookVector)<.999 or c.UpVector:Dot(w.cf.UpVector)<.999 or t-w.t>120 then
+                finish(obj,w,true)
+            end
+        end
+    end
+    if debris then
+        local checked=0
+        for _,obj in ipairs(debris:GetChildren()) do
+            if checked>=128 then break end
+            checked+=1
+            if not s.vfxSeen[obj] then
+                local list=s.vfxIds[obj.ClassName..":"..obj.Name]
+                if list then
+                    local sig=vfxSignature(obj)
+                    local effect=sig and list[sig]
+                    local c=effect and vfxRootCF(obj)
+                    if c then
+                        s.vfxSeen[obj]=true
+                        if s.vfxActive<VFX_MAX_ACTIVE and s.vfxCount+s.vfxActive+2<=VFX_LIMIT then
+                            s.nextVfxKey+=1
+                            local id="vfx-"..s.nextVfxKey
+                            s.vfxTracks[obj]={id=id,cf=c,t=t}
+                            s.vfxActive+=1;s.vfxMatched+=1
+                            emit({type="start",id=id,effectId=effect,t=t,offset=vfxTransform(c)})
+                        else s.vfxDropped+=1 end
+                    else
+                        -- Retry incomplete replication briefly rather than guessing an ID.
+                        local attempts=(s.vfxAttempts[obj] or 0)+1;s.vfxAttempts[obj]=attempts
+                        if attempts>=3 then s.vfxSeen[obj]=true;s.vfxDropped+=1 end
+                    end
+                else s.vfxSeen[obj]=true end
+            end
+        end
+    end
+    if #events==0 then frame.vfxEvents=nil end
+end
+
 local function sample(s)
     local frame={t=round(os.clock()-s.started),players={}}
     local cut=readCutsceneFlag()
@@ -970,6 +1096,8 @@ local function sample(s)
     -- Failure in the optional visual sampler must not interrupt physics capture.
     local visualOK=pcall(observeVisualTracks,s,actors,frame)
     if not visualOK then s.visualDropped+=1 end
+    local vfxOK=pcall(observeVfx,s,frame)
+    if not vfxOK then s.vfxDropped+=1 end
     s.count+=1;s.lastT=frame.t
     table.insert(s.frames,COMPACT and compactFrame(s,frame) or frame)
 end
@@ -985,6 +1113,9 @@ local function start()
     local s={id=id,createdAt=math.floor(now.UnixTimestampMillis/1000),folder=folder,started=started,jobId=jobId,serverStartedAtMs=serverStartedAtMs,
         lastFlush=os.clock(),lastT=0,frames={},compactCF={},players={},ids=setmetatable({},{__mode="k"}),nextId=0,count=0,chunks=0,
         nextStatsAt=0,nextBoardAt=0,previousStats={},lastStats={},lastStyles={},lastStyleSources={},lastRoles={},stunStates={},abilityStates={},dirtyAbility={},lastAwakening={},lastFlows={},actorSeen={},pendingEvents={},droppedAbilityUpdates=0,pendingProtection={},protectionPlayers={},protectionBall=nil,droppedProtectionEvents=0,pendingSounds={},soundRoots={},soundWatch={},soundWatchCount=0,soundCount=0,nextSoundKey=0,droppedSoundEvents=0}
+    s.vfxIds=vfxIndex()
+    s.vfxTracks={};s.vfxSeen=setmetatable({},{__mode="k"});s.vfxAttempts=setmetatable({},{__mode="k"})
+    s.nextVfxAt=0;s.nextVfxKey=0;s.vfxCount=0;s.vfxActive=0;s.vfxDropped=0;s.vfxMatched=0;s.vfxDiscarded=0
     s.visualIds=visualAllowlist()
     s.visualActors={};s.nextVisualAt=0;s.visualCount=0;s.visualActive=0;s.nextVisualKey=0;s.visualDropped=0
     flush(s,false)

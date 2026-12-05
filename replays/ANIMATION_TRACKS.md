@@ -129,3 +129,24 @@ ball-track or VFX runtime capture is added in this experiment. The original
 60 Hz sampling path remains independent. These choices need profiling in an
 authorized test environment before release; disable VISUAL_TRACKS to
 compare against baseline. The v0.23 recorder remains the recommended version.
+
+## Experimental stationary VFX observation
+
+The v0.24 experimental adapter now optionally checks direct children of
+workspace.Debris at 10 Hz. A world part or model with a PrimaryPart must
+uniquely match the name, class, bounded child hierarchy and drawable asset
+references of a root within the first two Assets.Vfx template levels.
+The cue ID is the exact template path, used as the default ID by prepare.mjs.
+Only complete stationary instance lifetimes become world-space cues. Moving,
+ambiguous, incomplete, oversized and unsupported instances do not receive
+invented effects. Start and stop observations are stored in existing chunks,
+and the importer converts them into the same cue timeline as other VFX.
+The world transform is sampled at first observation; timing precision is
+limited to the polling interval and client replication. A matching structure
+does not prove that a particular Emit call ran or that runtime properties
+equal the static template; the resulting visual is an approximation.
+No particle samples, new networking, texture bytes or mesh bytes are recorded.
+The cap is 20,000 observations with reserved stop capacity and 64 active
+instances; VFX_CAPTURE=false disables the feature. Only the experimental
+adapter changes. This is untested in Roblox. A private prepared pack with
+matching IDs and permitted resources is required for actual rendering.

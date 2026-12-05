@@ -142,3 +142,18 @@ test('sparse animation events embedded in compact frames survive independent chu
   const raw=JSON.stringify({version:1,events:[a]});
   await assert.rejects(context.parseReplayFiles([f('chunk_000001.json',0,a),{name:'animation-tracks.json',size:raw.length,text:async()=>raw}]),/either chunk animation events or a visual sidecar/);
 });
+
+test('observed VFX lifetimes become world-space cues without inventing unfinished or moving effects',async()=>{
+ const context=vm.createContext({TextEncoder,TextDecoder,Blob});
+ vm.runInContext(readFileSync(new URL('./import.js',import.meta.url),'utf8'),context);
+ const effectId='ReplicatedStorage.Assets.Vfx.Test';
+ const start=(id,t)=>({type:'start',id,t,effectId,offset:cf(4)});
+ const f=(t,vfxEvents)=>({t,players:[{id:'session',team:'Home',cf:[0,3,0]}],vfxEvents});
+ const frames=[f(1,[start('good',1),start('moving',1),start('open',1)]),f(2,[{type:'stop',id:'good',t:2},{type:'discard',id:'moving',t:2}])];
+ const raw=JSON.stringify({frames});
+ const [m]=await context.parseReplayFiles([{name:'test.json',size:raw.length,text:async()=>raw}]);
+ assert.equal(m.m.animationTracks.cues.length,1);
+ const cue=m.m.animationTracks.cues[0];
+ assert.equal(cue.effectId,effectId);assert.equal(cue.duration,1);assert.equal(cue.offset[0],4);
+ assert.equal(cue.anchor,undefined);assert.equal(m.chunks[0].vfxEvents,undefined);
+});

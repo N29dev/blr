@@ -246,6 +246,28 @@ function replaySliceAnimation(extension,start,end){
  return {version:1,events,...(cues?.length?{cues}:{})};
 }
 
+// Convert observed stationary VFX instance lifetimes into ordinary visual cues.
+// A discarded or unfinished observation is not evidence of a complete effect.
+function replayObservedVfx(frames){
+ const pending=new Map(),seen=new Set(),cues=[];let count=0;
+ for(const f of frames){
+  if(f.vfxEvents===undefined)continue;
+  if(!Array.isArray(f.vfxEvents)||count+f.vfxEvents.length>40000)throw Error('Invalid observed VFX events.');
+  count+=f.vfxEvents.length;
+  for(const e of f.vfxEvents){
+   if(!e||typeof e.id!=='string'||!validId(e.id)||!Number.isFinite(e.t)||e.t<0||e.t>f.t+0.1)throw Error('Invalid observed VFX event.');
+   if(e.type==='start'){
+    if(seen.has(e.id)||typeof e.effectId!=='string'||!e.effectId.startsWith('ReplicatedStorage.Assets.Vfx.')||e.effectId.length>512)throw Error('Invalid observed VFX start.');
+    seen.add(e.id);pending.set(e.id,{id:e.id,kind:'vfx',effectId:e.effectId,time:e.t,offset:replayVisualCFrame(e.offset)});
+   }else if(e.type==='stop'||e.type==='discard'){
+    const cue=pending.get(e.id);pending.delete(e.id);
+    if(cue&&e.type==='stop'&&e.t>cue.time&&e.t-cue.time<=120)cues.push({...cue,duration:e.t-cue.time});
+   }else throw Error('Invalid observed VFX event type.');
+  }
+  delete f.vfxEvents;
+ }
+ return cues;
+}
 async function parseReplayFiles(selected){
  const groups=await replayFileGroups(selected),matches=[];let count=0;
  async function addMatch(name,chunks,m,p,bytes,animationInput=m?.animationTracks){
@@ -262,7 +284,9 @@ async function parseReplayFiles(selected){
    delete frame.animationEvents;
   }
   if(chunkEvents.length&&animationInput!==undefined)throw Error('Use either chunk animation events or a visual sidecar, not both.');
-  const animation=replayAnimationExtension(chunkEvents.length?{version:1,events:chunkEvents}:animationInput);
+  const observedVfx=replayObservedVfx(chunks);
+  if(observedVfx.length&&animationInput!==undefined)throw Error('Use either chunk visual events or a visual sidecar, not both.');
+  const animation=replayAnimationExtension(chunkEvents.length||observedVfx.length?{version:1,events:chunkEvents,cues:observedVfx}:animationInput);
   const parts=replayRoundSegments(chunks,{...m,animationTracks:animation},p);
   for(const [i,part] of parts.entries()){
    const label=parts.length>1?(name||'Recording')+' · Match '+(i+1):name;
