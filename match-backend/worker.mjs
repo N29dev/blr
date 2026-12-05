@@ -358,6 +358,9 @@ export default {async fetch(request,env){
    const version=await first(db,'SELECT MAX(version) AS version FROM schema_migrations');
    return response({status:'ok',schemaVersion:version?.version,publishingEnabled:true});
   }
+  // Feature paused: retain ranking implementation for later activation.
+  const leaderboardsEnabled=false;
+  if(parts.length===1&&parts[0]==='leaderboard'&&!leaderboardsEnabled)return fail('not_found',404);
   if(parts.length===1&&parts[0]==='leaderboard'){
    const p=page(url),mode=modeFilter(url);
    if(!mode)return fail('mode_required',400);
