@@ -87,7 +87,7 @@ async function recordingSummary(bytes){
  const tail=m.chunks===1?head:await zipJson(files.get('chunk_'+String(m.chunks).padStart(6,'0')+'.json'),2*1024*1024);
  for(const c of [head,tail])if(c?.format!=='blr-compact-v1'||!Array.isArray(c.frames)||!c.frames.length||!c.frames.every(f=>Array.isArray(f)&&Number.isFinite(f[0])&&Array.isArray(f[1])&&f[2]&&typeof f[2]==='object'))invalid();
  if(head.frames[0][0]<0||tail.frames.at(-1)[0]<head.frames[0][0]||Math.abs(tail.frames.at(-1)[0]-m.duration)>5)invalid();
- return {id:m.id.toLowerCase(),jobId:normalizeJobId(m.jobId??m.serverJobId),placeId:/^\d{1,20}$/.test(String(m.placeId))?String(m.placeId):null,version:typeof m.recorderVersion==='string'?m.recorderVersion.slice(0,60):null,recordedAt:m.createdAt*1000,frames:m.frames,duration:Math.round(m.duration*1000),chunks:m.chunks,complete:m.complete?1:0};
+ return {id:m.id.toLowerCase(),jobId:normalizeJobId(m.jobId??m.serverJobId),placeId:/^\d{1,20}$/.test(String(m.placeId))?String(m.placeId):null,version:typeof m.recorderVersion==='string'?m.recorderVersion.slice(0,60):null,recordedAt:Number.isSafeInteger(m.serverStartedAtMs)&&m.serverStartedAtMs>=946684800000&&m.serverStartedAtMs<=Date.now()+86400000?m.serverStartedAtMs:m.createdAt*1000,frames:m.frames,duration:Math.round(m.duration*1000),chunks:m.chunks,complete:m.complete?1:0};
  }catch(e){if(e instanceof UploadError)throw e;invalid();}
 }
 async function stageUpload(request,env,identity){
@@ -162,7 +162,7 @@ function scanFrame(s,frame,roster,meta,prior){
   const home=asCount(f.scoreboard.home),away=asCount(f.scoreboard.away),timer=reviewClock(f.scoreboard.timer);
   if(home!==null&&away!==null){
    const sc={t,home,away,timer};
-   if(s.last&&(home<s.last.home||away<s.last.away)){
+   if(s.last&&(home<s.last.home||away<s.last.away||(home===0&&away===0&&s.last.home===0&&s.last.away===0&&s.last.timer!==null&&s.last.timer<=5&&timer!==null&&timer>=20&&timer<=35))){
     const reset=home===0&&away===0&&timer!==null&&timer>=20&&timer<=35;
     if(!reset)issue(s,'Ambiguous score decrease');
     finishCandidate(s,meta,t,reset?'score_reset':'ambiguous_score_decrease');resetCandidate(s);s.waiting=reset;

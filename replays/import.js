@@ -95,6 +95,57 @@ function* decodeCompactChunk(d){
   yield validateFrame({...rest,t,players});
  }
 }
+/* Local match segmentation. Recording timestamps stay intact so events and
+ * camera/ability clocks remain synchronized. IDs are observations, not proof. */
+const replayRoundScore=v=>typeof v==='string'&&/^\d{1,6}$/.test(v)?Number(v):Number.isSafeInteger(v)&&v>=0?v:null;
+function replayRoundClock(v){const m=typeof v==='string'&&v.trim().match(/^(\d{1,3}):([0-5]\d)$/);return m?Number(m[1])*60+Number(m[2]):null}
+function replayServerJob(v){return typeof v==='string'&&/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(v)&&v!=='00000000-0000-0000-0000-000000000000'?v.toLowerCase():null}
+function replayEpoch(m){return Number.isSafeInteger(m?.serverStartedAtMs)&&m.serverStartedAtMs>=946684800000&&m.serverStartedAtMs<=4102444800000?m.serverStartedAtMs:Number.isFinite(m?.createdAt)?m.createdAt*1000:null}
+function replayRoundSegments(frames,m,roster){
+ const ranges=[];let first=null,last=null,waiting=false,startIndex=0;
+ function finish(endIndex,reason){
+  if(first&&last&&last.t-first.t>=15)ranges.push({from:startIndex,to:endIndex,first,last,reason});
+  first=null;last=null;
+ }
+ for(let i=0;i<frames.length;i++){
+  const f=frames[i],s=f.scoreboard;if(!s)continue;
+  const home=replayRoundScore(s.home),away=replayRoundScore(s.away),timer=replayRoundClock(s.timer);
+  if(home===null||away===null||timer===null)continue;
+  const sc={t:f.t,home,away,timer},lobby=home===0&&away===0&&timer>=20&&timer<=35;
+  const drops=last&&(home<last.home||away<last.away);
+  const reset=lobby&&last&&(drops||(last.home===0&&last.away===0&&last.timer<=5));
+  if(reset){finish(i,'score_reset');waiting=true;continue}
+  if(drops){finish(i,'ambiguous_score_decrease');}
+  if(waiting){if(home===0&&away===0&&timer<=35)continue;waiting=false;}
+  if(!first){
+   if(lobby){waiting=true;continue}
+   first=sc;startIndex=i;
+  }
+  last=sc;
+ }
+ finish(frames.length,'end_of_recording');
+ // Preserve unknown/demo/short recordings intact. Only split where a reset
+ // or an observed second round provides evidence.
+ if(!ranges.length||!ranges.some(r=>r.reason==='score_reset')&&ranges.length===1)return [{frames,meta:m}];
+ const epoch=replayEpoch(m),jobId=replayServerJob(m.jobId??m.serverJobId);
+ return ranges.map((r,i)=>{
+  const part=frames.slice(r.from,r.to),names=new Set();
+  for(const f of part)for(const a of f.players||[]){
+   const p=roster?.[String(a.id)];if(a.kind==='npc'||p?.kind==='npc')continue;
+   if(typeof p?.username==='string'&&p.username)names.add(p.username.toLowerCase());
+  }
+  const start=epoch===null?null:Math.round(epoch+r.first.t*1000),end=epoch===null?null:Math.round(epoch+r.last.t*1000);
+  return {frames:part,meta:{...m,recordingId:m.id||null,segmentIndex:i+1,segmentCount:ranges.length,segmentStart:r.first.t,segmentEnd:r.last.t,roundIdentity:{jobId,placeId:String(m.placeId??''),start,end,home:r.last.home,away:r.last.away,players:[...names].sort(),reason:r.reason},frames:part.length,duration:part.at(-1).t,complete:!!m.complete&&r.reason==='score_reset'}};
+ });
+}
+function replaySameRound(a,b){
+ if(!a||!b||!a.jobId||a.jobId!==b.jobId||a.placeId!==b.placeId||a.reason!=='score_reset'||b.reason!=='score_reset'||a.home!==b.home||a.away!==b.away)return false;
+ if(![a.start,a.end,b.start,b.end].every(Number.isFinite)||Math.abs(a.start-b.start)>30000)return false;
+ const overlap=Math.min(a.end,b.end)-Math.max(a.start,b.start),duration=Math.min(a.end-a.start,b.end-b.start);
+ if(duration<=0||overlap<.8*duration)return false;
+ const names=new Set(a.players);return b.players.filter(p=>names.has(p)).length>=2;
+}
+
 async function parseReplayFiles(selected){
  const groups=await replayFileGroups(selected),matches=[];let count=0;
  async function addMatch(name,chunks,m,p,bytes){
@@ -102,7 +153,11 @@ async function parseReplayFiles(selected){
   count+=chunks.length;if(count>MAX_REPLAY_FRAMES)throw Error('Too many replay frames across selected matches.');
   chunks.sort((a,b)=>a.t-b.t);
   for(let i=1;i<chunks.length;i++)if(chunks[i].t<=chunks[i-1].t)throw Error('Overlapping frame times in '+(name||'selected JSON')+'. Put separate matches in separate folders or ZIPs.');
-  matches.push({name,chunks,m,p,fp:chunks.length?await replayFingerprint(chunks,m,bytes>100*REPLAY_MIB):null});
+  const parts=replayRoundSegments(chunks,m,p);
+  for(const [i,part] of parts.entries()){
+   const label=parts.length>1?(name||'Recording')+' · Match '+(i+1):name;
+   matches.push({name:label,chunks:part.frames,m:part.meta,p,fp:part.frames.length?await replayFingerprint(part.frames,part.meta,bytes>100*REPLAY_MIB):null});
+  }
  }
  for(const group of groups){
   let chunks=[],m={},p={},bytes=0;

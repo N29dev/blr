@@ -28,7 +28,7 @@ function analyze(frames,roster,meta={}){
   const s=sample(f);
   if(s){
    if(first&&last){
-    const drops=s.home<last.home||s.away<last.away;
+    const drops=s.home<last.home||s.away<last.away||(s.home===0&&s.away===0&&last.home===0&&last.away===0&&last.timer!==null&&last.timer<=5&&s.timer!==null&&s.timer>=20&&s.timer<=35);
     const reset=drops&&s.home===0&&s.away===0&&s.timer!==null&&s.timer>=20&&s.timer<=35;
     if(reset){finish(s.t,'score_reset');clear();waiting=true;continue;}
     if(drops){issues.add('Score decreased outside a recognized lobby reset.');finish(s.t,'ambiguous_score_decrease');clear();}
