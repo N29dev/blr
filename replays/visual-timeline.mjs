@@ -100,6 +100,10 @@ export function sampleReplayBall({ position, baseline, frames, index, time, anim
  * consumes elapsed time and authored seed in order to seek without wall state.
  */
 export function createVfxPlayback({ timeline, resolveEffect, resolveAnchor = () => null, checkDependencies = () => [] }) {
+  function transformAt(effect, time) {
+    const anchor = effect.anchor ? resolveAnchor(effect.anchor, time) : identity;
+    return anchor ? motion.compose(anchor, effect.offset ?? identity) : null;
+  }
   function sampleAt(time) {
     const effects = [], unavailable = [];
     for (const cue of timeline.cuesAt(time, 'vfx')) {
@@ -113,16 +117,16 @@ export function createVfxPlayback({ timeline, resolveEffect, resolveAnchor = () 
         unavailable.push({ cueId: cue.id, effectId: cue.effectId, reason: 'unresolved-dependencies', issues });
         continue;
       }
-      const anchor = cue.anchor ? resolveAnchor(cue.anchor, time) : identity;
-      if (!anchor) {
+      const transform = transformAt(cue, time);
+      if (!transform) {
         unavailable.push({ cueId: cue.id, effectId: cue.effectId, reason: 'unresolved-anchor' });
         continue;
       }
       effects.push({ cueId: cue.id, effectId: cue.effectId, definition: record.definition, time,
-        elapsed: time - cue.time, duration: cue.duration, transform: motion.compose(anchor, cue.offset ?? identity),
-        seed: cue.seed });
+        elapsed: time - cue.time, start: cue.time, duration: cue.duration, transform,
+        seed: cue.seed, anchor: cue.anchor, offset: cue.offset });
     }
     return { time, effects, unavailable };
   }
-  return { sampleAt };
+  return { sampleAt, transformAt };
 }
