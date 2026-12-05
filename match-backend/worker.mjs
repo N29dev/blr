@@ -68,7 +68,8 @@ function inspectZip(bytes){
  if(pos!==end)invalid();ranges.sort((a,b)=>a[0]-b[0]);for(let i=1;i<ranges.length;i++)if(ranges[i][0]<ranges[i-1][1])invalid();
  if(!files.has('metadata.json')||!files.has('players.json'))invalid();return files;
 }
-function crc32(bytes){let crc=0xffffffff;for(const b of bytes){crc^=b;for(let j=0;j<8;j++)crc=(crc>>>1)^((crc&1)?0xedb88320:0);}return (crc^0xffffffff)>>>0;}
+const CRC_TABLE=Uint32Array.from({length:256},(_,i)=>{let c=i;for(let j=0;j<8;j++)c=(c>>>1)^((c&1)?0xedb88320:0);return c>>>0;});
+function crc32(bytes){let c=0xffffffff;for(const b of bytes)c=(c>>>8)^CRC_TABLE[(c^b)&255];return (c^0xffffffff)>>>0;}
 async function zipJson(entry,limit){
  if(!entry||entry.raw>limit)invalid();
  const data=entry.method===0?entry.data:await boundedBytes(new Blob([entry.data]).stream().pipeThrough(new DecompressionStream('deflate-raw')),limit);
@@ -107,6 +108,131 @@ async function stageUpload(request,env,identity){
  return response({id,state:'ready',recordingComplete:!!summary.complete,frames:summary.frames,durationMs:summary.duration,reviewRequired:true},201);
 }
 
+
+// Review version 1: derive evidence from staged ZIP, not client-provided statistics.
+// A bounded, resumable scan keeps request CPU/memory usage small.
+const REVIEW_VERSION=1, REVIEW_BATCH=8;
+const COUNTERS=['Goals','Assists','Saves','Steals','Points'];
+const LOCAL_ID=/^[0-9]{1,12}$/;
+const USERNAME=/^[A-Za-z0-9_]{1,20}$/;
+const asCount=x=>{if(typeof x==='string'&&/^\d{1,6}$/.test(x))x=Number(x);return Number.isSafeInteger(x)&&x>=0&&x<=1000000?x:null;};
+function reviewClock(x){const m=typeof x==='string'&&x.trim().match(/^(\d{1,3}):([0-5]\d)$/);return m?Number(m[1])*60+Number(m[2]):null;}
+function newReview(){return {frames:0,lastT:-1,first:null,last:null,boardTime:null,boardIds:[],players:{},waiting:false,issues:[],candidates:[],names:{}};}
+function issue(s,value){if(!s.issues.includes(value))s.issues.push(value);}
+function finishCandidate(s,meta,reset,reason){
+ if(!s.first||!s.last||s.last.t-s.first.t<15)return;
+ if(s.candidates.length>=16)invalid();
+ const near=String(meta.placeId)==='18668065416'&&s.first.home===0&&s.first.away===0&&s.first.timer!==null&&s.first.timer>=350&&s.first.timer<=360;
+ const warnings=[...s.issues];
+ if(!near)warnings.push('Start partial or unconfirmed');
+ if(reason!=='score_reset')warnings.push('End reset unconfirmed');
+ if(!meta.complete)warnings.push('Recorder marked incomplete');
+ if(s.boardTime===null||s.last.t-s.boardTime>3)warnings.push('No recent scoreboard sample');
+ const players=Object.entries(s.players).filter(([,p])=>p.counters).map(([localId,p])=>({...p,localId,atLastSnapshot:s.boardIds.includes(localId)}));
+ if(players.some(p=>p.counterReset))warnings.push('Player counters decreased');
+ if(players.some(p=>!p.atLastSnapshot))warnings.push('Some players left before final scoreboard');
+ s.candidates.push({start:s.first,end:s.last,resetTime:reset,reason,coverage:near&&reason==='score_reset'?'near_full_candidate':'partial_or_unconfirmed',lastBoardTime:s.boardTime,warnings,players});
+}
+function resetCandidate(s){s.first=null;s.last=null;s.boardTime=null;s.boardIds=[];s.players={};s.issues=[];}
+function reviewPlayer(s,id,roster){
+ const r=roster[id];if(!r||r.kind==='npc')return null;
+ if(!Object.hasOwn(s.players,id)){
+  if(Object.keys(s.players).length>=128)invalid();
+  s.players[id]={username:typeof r.username==='string'&&USERNAME.test(r.username)?r.username:null,styles:[],team:null,counters:null,at:null,counterReset:false};
+ }
+ return s.players[id];
+}
+function scanFrame(s,frame,roster,meta){
+ if(!Array.isArray(frame)||frame.length!==3||!Number.isFinite(frame[0])||frame[0]<0||frame[0]<=s.lastT||frame[0]>meta.duration+1||!Array.isArray(frame[1])||frame[1].length>64||!frame[2]||typeof frame[2]!=='object'||Array.isArray(frame[2]))invalid();
+ const [t,actors,f]=frame;s.frames++;s.lastT=t;
+ if(s.frames>meta.frames)invalid();
+ if(f.scoreboard){
+  const home=asCount(f.scoreboard.home),away=asCount(f.scoreboard.away),timer=reviewClock(f.scoreboard.timer);
+  if(home!==null&&away!==null){
+   const sc={t,home,away,timer};
+   if(s.last&&(home<s.last.home||away<s.last.away)){
+    const reset=home===0&&away===0&&timer!==null&&timer>=20&&timer<=35;
+    if(!reset)issue(s,'Ambiguous score decrease');
+    finishCandidate(s,meta,t,reset?'score_reset':'ambiguous_score_decrease');resetCandidate(s);s.waiting=reset;
+    if(reset)return;
+   }
+   if(s.waiting&&home===0&&away===0&&(timer===null||timer<=35))return;
+   if(!s.first&&home===0&&away===0&&timer!==null&&timer<=35){s.waiting=true;return;}
+   s.waiting=false;if(!s.first)s.first=sc;s.last=sc;
+  }
+ }
+ if(!s.first||s.waiting)return;
+ for(const a of actors){
+  if(!Array.isArray(a)||!LOCAL_ID.test(String(a[0]))||!Array.isArray(a[4])||a[4].length<2||a[4].length>7||a[4].some(x=>!Number.isFinite(x)))invalid();
+  const id=String(a[0]),p=reviewPlayer(s,id,roster),style=a[5]?.style;
+  if(p&&typeof style==='string'&&style.length>0&&style.length<=80&&!p.styles.includes(style)&&p.styles.length<32)p.styles.push(style);
+ }
+ if(Array.isArray(f.playerScoreboard)&&f.playerScoreboard.length){
+  if(f.playerScoreboard.length>64)invalid();const ids=[];
+  for(const row of f.playerScoreboard){
+   if(!row||!LOCAL_ID.test(String(row.id))||!['Home','Away'].includes(row.team))continue;
+   const id=String(row.id),p=reviewPlayer(s,id,roster);if(!p||ids.includes(id))continue;ids.push(id);
+   const next={};for(const k of COUNTERS)next[k]=asCount(row[k]);
+   if(p.team&&p.team!==row.team)issue(s,'Player changed teams');
+   if(p.counters&&COUNTERS.some(k=>p.counters[k]!==null&&next[k]!==null&&next[k]<p.counters[k]))p.counterReset=true;
+   p.team=row.team;p.counters=next;p.at=t;
+  }
+  s.boardTime=t;s.boardIds=ids;
+ }
+}
+async function resolveNames(summary,identity){
+ const names=[...new Set(summary.candidates.flatMap(c=>c.players.map(p=>p.username?.toLowerCase()).filter(Boolean)))];
+ if(names.length>200)throw new UploadError('too_many_identities');
+ const result=Object.create(null);const own=identity.profile.username.toLowerCase();
+ if(names.includes(own))result[own]={id:identity.profile.id,username:identity.profile.username,source:'signed_in_account_name'};
+ const pending=names.filter(n=>!result[n]);
+ for(let i=0;i<pending.length;i+=50){
+  const batch=pending.slice(i,i+50);
+  const res=await fetch('https://users.roblox.com/v1/usernames/users',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({usernames:batch,excludeBannedUsers:false}),signal:AbortSignal.timeout(10000)});
+  if(!res.ok)throw new UploadError('identity_lookup_unavailable',503);
+  const data=await res.json();if(!Array.isArray(data.data))throw new UploadError('identity_lookup_unavailable',503);
+  for(const p of data.data){const name=typeof p.requestedUsername==='string'?p.requestedUsername.toLowerCase():'';if(!batch.includes(name)||!Number.isSafeInteger(p.id)||p.id<=0||typeof p.name!=='string'||p.name.toLowerCase()!==name)continue;result[name]={id:String(p.id),username:p.name,source:'current_username_lookup'};}
+ }
+ summary.names=result;
+ for(const c of summary.candidates){const seen=new Set();for(const p of c.players){p.identity=p.username?result[p.username.toLowerCase()]||null:null;if(p.identity){if(seen.has(p.identity.id)&&!c.warnings.includes('Repeated Roblox identity; reconcile reconnects before publication'))c.warnings.push('Repeated Roblox identity; reconcile reconnects before publication');seen.add(p.identity.id);}}}
+}
+function reviewResponse(row,upload){const s=row?JSON.parse(row.summary_json):null;return response({state:row?.state||'not_started',cursor:row?.cursor||0,totalChunks:upload.chunk_count,frames:s?.frames||0,candidates:row&&row.state!=='scanning'?s.candidates:[],publishingEnabled:false});}
+async function reviewRoute(request,env,identity,id){
+ const db=env.MATCH_DB,upload=await first(db,"SELECT * FROM replay_uploads WHERE id=? AND publisher_id=? AND state='ready'",[id,identity.profile.id]);
+ if(!upload)return fail('not_found',404);
+ let row=await first(db,'SELECT * FROM replay_reviews WHERE upload_id=? AND version=?',[id,REVIEW_VERSION]);
+ if(request.method==='GET')return reviewResponse(row,upload);
+ if(request.method!=='POST')return fail('method_not_allowed',405);
+ if(request.headers.get('Origin')!==ORIGIN)return fail('invalid_origin',403);
+ try{
+  if(!row){
+   await db.prepare("INSERT OR IGNORE INTO replay_reviews(upload_id,version,revision,cursor,state,summary_json,updated_at) VALUES(?,?,0,0,'scanning',?,?)").bind(id,REVIEW_VERSION,JSON.stringify(newReview()),Date.now()).run();
+   row=await first(db,'SELECT * FROM replay_reviews WHERE upload_id=? AND version=?',[id,REVIEW_VERSION]);
+  }
+  if(!row)return fail('review_version_conflict',409);
+  if(row.state==='resolved')return reviewResponse(row,upload);
+  const summary=JSON.parse(row.summary_json);let cursor=row.cursor,state=row.state;
+  if(state==='scanned'){await resolveNames(summary,identity);state='resolved';}
+  else{
+   const obj=await env.REPLAY_BUCKET.get(upload.object_key);if(!obj||obj.size!==upload.bytes)throw new UploadError('recording_unavailable',404);
+   const bytes=await boundedBytes(obj.body,MAX_UPLOAD),files=inspectZip(bytes);
+   const meta=await zipJson(files.get('metadata.json'),65536),roster=await zipJson(files.get('players.json'),262144);
+   if(meta.id?.toLowerCase()!==upload.recording_id||meta.chunks!==upload.chunk_count||meta.frames!==upload.frame_count||Object.keys(roster).length>1000)invalid();
+   const end=Math.min(cursor+REVIEW_BATCH,meta.chunks);
+   for(let i=cursor+1;i<=end;i++){
+    const chunk=await zipJson(files.get('chunk_'+String(i).padStart(6,'0')+'.json'),2*1024*1024);
+    if(chunk?.format!=='blr-compact-v1'||!Array.isArray(chunk.frames)||!chunk.frames.length)invalid();
+    for(const f of chunk.frames)scanFrame(summary,f,roster,meta);
+   }
+   cursor=end;
+   if(cursor===meta.chunks){if(summary.frames!==meta.frames||Math.abs(summary.lastT-meta.duration)>1)invalid();finishCandidate(summary,meta,null,'end_of_recording');resetCandidate(summary);state='scanned';}
+  }
+  const data=JSON.stringify(summary);if(data.length>300000)throw new UploadError('review_too_large',413);
+  await db.prepare('UPDATE replay_reviews SET revision=revision+1,cursor=?,state=?,summary_json=?,updated_at=? WHERE upload_id=? AND version=? AND revision=? AND EXISTS(SELECT 1 FROM publishers WHERE roblox_id=? AND active=1)').bind(cursor,state,data,Date.now(),id,REVIEW_VERSION,row.revision,identity.profile.id).run();
+  row=await first(db,'SELECT * FROM replay_reviews WHERE upload_id=? AND version=?',[id,REVIEW_VERSION]);return reviewResponse(row,upload);
+ }catch(e){if(e instanceof UploadError)return fail(e.message,e.status);if(e?.name==='TimeoutError'||e?.name==='AbortError')return fail('identity_lookup_unavailable',503);throw e;}
+}
+
 async function publisherRoute(request,env,url,parts){
  const identity=await publisherIdentity(request,env);
  if(parts.length===2&&parts[1]==='me'&&request.method==='GET'){
@@ -114,6 +240,7 @@ async function publisherRoute(request,env,url,parts){
  }
  if(!identity)return fail('sign_in_required',401);
  if(!identity.permission)return fail('publisher_access_required',403);
+ if(parts.length===4&&parts[1]==='uploads'&&ID.test(parts[2])&&parts[3]==='review')return reviewRoute(request,env,identity,parts[2]);
  if(parts.length===4&&parts[1]==='uploads'&&ID.test(parts[2])&&parts[3]==='file'&&request.method==='GET'){
   const upload=await first(env.MATCH_DB,"SELECT object_key,recording_id FROM replay_uploads WHERE id=? AND publisher_id=? AND state='ready'",[parts[2],identity.profile.id]);
   if(!upload)return fail('not_found',404);
