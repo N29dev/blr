@@ -3,7 +3,7 @@ name: BL:R Site QA
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, codex/private-animation-preview]
 
 permissions:
   contents: read
@@ -23,6 +23,8 @@ jobs:
         run: node --test site-navigation.test.mjs site-audit.test.mjs tech/data.test.mjs tech/ratings.test.mjs wiki/content.test.mjs
       - name: Replay analytics and time-weighted statistics
         run: node --test replays/analysis.test.mjs replays/motion.test.mjs replays/round-identity.test.mjs
+      - name: Animation playback, visual timeline and VFX
+        run: node --test replays/recorded-animation.test.mjs replays/visual-timeline.test.mjs replays/animation-preview/*.test.mjs replays/vfx/*.test.mjs
       - name: Match archive identity and duplicate detection
         run: node --test match-backend/identity.test.mjs
       - name: All 36 globe region mappings
@@ -43,6 +45,7 @@ jobs:
           node --check servers/globe.js
 
   browser-layout:
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
     name: Rendered desktop and mobile layouts
     runs-on: ubuntu-24.04
     steps:

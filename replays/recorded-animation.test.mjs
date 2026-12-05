@@ -97,3 +97,33 @@ test('a private pack reads only the requested local asset', async () => {
   assert.equal(reads, 1);
   assert.equal(pack.get('100').clip.id, '100');
 });
+
+test('split match retains active animation history, fades and overlapping VFX at original times', async () => {
+  const context = vm.createContext({ TextEncoder, TextDecoder, Blob });
+  vm.runInContext(readFileSync(new URL('./import.js', import.meta.url), 'utf8'), context);
+  const f = (t, home, timer) => ({ t, scoreboard:{home, away:0, timer}, players:[{id:'session', team:'Home', cf:[0,3,0]}] });
+  const frames = [f(0,0,'6:00'),f(30,1,'0:00'),f(31,0,'0:30'),f(60,0,'6:00'),f(90,0,'5:30')];
+  const events = [
+    play('expired','100',{t:20}), {type:'stop',trackId:'expired',t:21,fadeOut:0},
+    play('loop','100',{t:58,loop:true,fadeIn:0.2}),
+    {type:'update',t:59,trackId:'loop',...state,loop:true,position:0.5},
+    play('fade','100',{t:59.2,loop:true}), {type:'stop',t:59.8,trackId:'fade',fadeOut:0.5},
+    {type:'stop',t:61,trackId:'loop',fadeOut:0}
+  ];
+  const cue=(id,time,duration)=>({id,kind:'vfx',effectId:'original',time,duration});
+  const extension={version:1,events,cues:[cue('old',20,1),cue('overlap',59,3),cue('new',61,1),cue('future',100,1)]};
+  const raw=JSON.stringify({frames,animationTracks:extension});
+  const matches=await context.parseReplayFiles([{name:'recording.json',size:raw.length,text:async()=>raw}]);
+  assert.equal(matches.length,2);
+  const sliced=matches[1].m.animationTracks;
+  assert.equal(sliced.events.length,5);
+  assert.equal(sliced.events[0].t,58);
+  assert.equal(sliced.cues.map(c=>c.id).join(','),'overlap,new');
+  const clip=motion.compileSequence(make('100'));
+  const full=createRecordedAnimationSchedule(extension),part=createRecordedAnimationSchedule(sliced);
+  for(const t of [60,60.1,60.4,61,62]){
+    const sample=s=>s.sampleAt(t,()=>clip,{durationOf:()=>2}).tracks.map(x=>[x.target,x.localTime,x.weight,x.phase]);
+    assert.deepEqual(sample(part),sample(full));
+    assert.equal(part.cuesAt(t,'vfx').map(c=>c.id).join(','),full.cuesAt(t,'vfx').map(c=>c.id).join(','));
+  }
+});

@@ -229,6 +229,23 @@ function replaySameRound(a,b){
  const names=new Set(a.players);return b.players.filter(p=>names.has(p)).length>=2;
 }
 
+// Keep the original track clock and fade history when a round starts mid-track.
+function replaySliceAnimation(extension,start,end){
+ const prior=new Map(),inside=[];
+ for(const event of extension.events){
+  if(event.t>end)break;
+  if(event.t>=start){inside.push(event);continue}
+  if(event.type==='play'){prior.set(event.trackId,{events:[event],end:Infinity});continue}
+  const track=prior.get(event.trackId);
+  if(!track||track.end!==Infinity)continue;
+  track.events.push(event);
+  if(event.type==='stop')track.end=event.t+event.fadeOut;
+ }
+ const events=[...Array.from(prior.values()).filter(track=>track.end>start).flatMap(track=>track.events),...inside].sort((a,b)=>a.t-b.t);
+ const cues=extension.cues?.filter(cue=>cue.time<=end&&cue.time+cue.duration>start);
+ return {version:1,events,...(cues?.length?{cues}:{})};
+}
+
 async function parseReplayFiles(selected){
  const groups=await replayFileGroups(selected),matches=[];let count=0;
  async function addMatch(name,chunks,m,p,bytes,animationInput=m?.animationTracks){
@@ -243,8 +260,7 @@ async function parseReplayFiles(selected){
    const partMeta=part.meta;
    if(animation&&parts.length>1){
     const start=part.frames[0].t,end=part.frames.at(-1).t;
-    const cues=animation.cues?.filter(cue=>cue.time>=start&&cue.time<=end);
-    partMeta.animationTracks={version:1,events:animation.events.filter(e=>e.t>=start&&e.t<=end),...(cues?.length?{cues}:{})};
+    partMeta.animationTracks=replaySliceAnimation(animation,start,end);
    }
    matches.push({name:label,chunks:part.frames,m:partMeta,p,fp:part.frames.length?await replayFingerprint(part.frames,partMeta,bytes>100*REPLAY_MIB):null});
   }
