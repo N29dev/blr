@@ -512,3 +512,22 @@ test('Nagi playback and conditional phase details are available',async()=>{
   await assertNoOverflow(page,'Nagi animation controls');
  }finally{await context.close();}
 });
+
+test('mobile horizontal navigation has working overflow controls',async()=>{
+ const {context,page}=await open('/',390,850);
+ try{
+  assert.ok((await page.locator('.n29-nav-brand').innerText()).includes('BL:R Hub'));
+  const shell=page.locator('.n29-scroll-primary');
+  const right=shell.getByRole('button',{name:'Scroll navigation right'});
+  const left=shell.getByRole('button',{name:'Scroll navigation left'});
+  await right.waitFor({state:'visible'});
+  assert.ok(await left.isDisabled());
+  await right.click();
+  await page.waitForFunction(()=>document.querySelector('.n29-nav-links').scrollLeft>10);
+  assert.ok(await left.isEnabled());
+  assert.ok(await shell.locator('.n29-scroll-progress').isVisible());
+  await page.goto(base+'/replays/',{waitUntil:'load'});
+  assert.ok((await page.locator('.n29-nav-brand').innerText()).includes('BL:R Hub'));
+  assert.equal(await page.locator('.n29-scroll-shell>.analysis-tabs').count(),1);
+ }finally{await context.close();}
+});

@@ -120,7 +120,7 @@ test('Creator Studio is sorted by workflow with isolated CSS and all existing co
   assert.deepEqual(counts,[1,1,1,1,1],'each tool must appear exactly once');
 });
 
-test('homepage is an encyclopedia without personal branding or creator tools',()=>{const html=fromRoute('/');for(const href of ['/styles/','/flows/','/updates/','/servers/','/servers/customs/','/tech/','/tech/#support'])assert.ok(html.includes('href="'+href+'"'),href);assert.ok(!html.includes('id="rbx-avatar"'));assert.ok(!html.includes('class="profile-card"'));assert.ok(!html.includes('href="/tools/"'));assert.ok(html.includes('Blue Lock: Rivals Wiki'));});
+test('homepage is an encyclopedia without personal branding or creator tools',()=>{const html=fromRoute('/');for(const href of ['/styles/','/flows/','/updates/','/servers/','/servers/customs/','/tech/','/tech/#support'])assert.ok(html.includes('href="'+href+'"'),href);assert.ok(!html.includes('id="rbx-avatar"'));assert.ok(!html.includes('class="profile-card"'));assert.ok(!html.includes('href="/tools/"'));assert.ok(html.includes('Blue Lock: Rivals Hub'));});
 
 test('JavaScript uses existing static DOM IDs for core tools and data pages',()=>{
   const pairs=[

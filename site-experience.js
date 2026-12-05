@@ -7,7 +7,7 @@
   // Keep the private /tech/admin/ route out of public navigation.
   const links = [
     { group:'Play', icon:'🌐', title:'Public server finder', detail:'Compare sampled Roblox server regions and open slots', url:'/servers/' },
-    { group:'Wiki', icon:'📚', title:'BL:R Wiki', detail:'Game knowledge, abilities, progression and mechanics', url:'/' },
+    { group:'Wiki', icon:'📚', title:'BL:R Hub', detail:'Game knowledge, abilities, progression and mechanics', url:'/' },
     { group:'Wiki', icon:'👥', title:'Style directory', detail:'Search styles, kits and mastery', url:'/styles/' },
     { group:'Wiki', icon:'✦', title:'Flows', detail:'Browse flow profiles', url:'/flows/' },
     { group:'Wiki', icon:'📅', title:'Patch history', detail:'Documented game changes', url:'/updates/' },
@@ -349,8 +349,14 @@
     const compact=window.matchMedia('(max-width:1080px)');
     function placePresence(){
       box.open=false;
-      if(links&&!compact.matches)links.after(box);
-      else if(nav)nav.append(box);
+      if(links&&!compact.matches){
+        nav?.querySelector('.n29-nav-inner')?.classList.remove('n29-has-presence');
+        (links.closest('.n29-scroll-shell')||links).after(box);
+      }else if(nav){
+        const inner=nav.querySelector('.n29-nav-inner');
+        if(inner){inner.classList.add('n29-has-presence');inner.append(box);}
+        else nav.append(box);
+      }
       else anchor.prepend(box);
     }
     placePresence();
@@ -430,6 +436,78 @@
       add(menu,'/replays/','Replay Studio',menu.querySelector('a[href="/tech/#support"]'));
     }
   }
+
+  function initScrollableNav(){
+    const reduced=matchMedia('(prefers-reduced-motion: reduce)'),mobile=matchMedia('(max-width:1080px)');
+    const nav=document.querySelector('.n29-nav');
+    // Fallback for cached HTML and older standalone routes.
+    document.title=document.title.replace(/Blue Lock: Rivals Wiki/g,'Blue Lock: Rivals Hub').replace(/BL:R Wiki/g,'BL:R Hub');
+    for(const brand of document.querySelectorAll('.n29-nav-brand')){
+      for(const node of brand.childNodes){
+        if(node.nodeType===3)node.textContent=node.textContent.replace(/BL:R Wiki/g,'BL:R Hub');
+        else if(!node.classList.contains('n29-nav-mark'))node.textContent=node.textContent.replace(/BL:R Wiki/g,'BL:R Hub');
+      }
+    }
+    const targets=[...document.querySelectorAll('.n29-nav-links,.analysis-tabs,[role="tablist"]')].filter(el=>el.matches('.n29-nav-links,.analysis-tabs')||/^(auto|scroll)$/.test(getComputedStyle(el).overflowX));
+    for(const strip of new Set(targets)){
+      const primary=strip.matches('.n29-nav-links');
+      const shell=createNode('div','n29-scroll-shell'+(primary?' n29-scroll-primary':''));
+      strip.before(shell);shell.append(strip);
+      const left=createNode('button','n29-scroll-arrow n29-scroll-left','‹'),right=createNode('button','n29-scroll-arrow n29-scroll-right','›');
+      for(const [button,label] of [[left,'Scroll navigation left'],[right,'Scroll navigation right']]){
+        button.type='button';button.setAttribute('aria-label',label);
+      }
+      const progress=createNode('div','n29-scroll-progress'),thumb=createNode('span','n29-scroll-thumb');
+      progress.setAttribute('aria-hidden','true');progress.append(thumb);shell.append(left,right,progress);
+      let overflowing=false;
+      function update(){
+        // The shell width excludes neither arrow gutter. Compare with natural
+        // content to avoid repeatedly enabling and disabling the controls.
+        const natural=strip.scrollWidth;
+        overflowing=overflowing?natural>shell.clientWidth+2:natural>strip.clientWidth+2;
+        shell.classList.toggle('n29-scroll-overflow',overflowing);
+        const max=Math.max(0,strip.scrollWidth-strip.clientWidth),pos=Math.max(0,Math.min(max,strip.scrollLeft));
+        left.disabled=pos<2;right.disabled=pos>=max-2;
+        shell.classList.toggle('n29-scroll-at-start',left.disabled);shell.classList.toggle('n29-scroll-at-end',right.disabled);
+        const ratio=Math.min(1,strip.clientWidth/Math.max(1,strip.scrollWidth));
+        thumb.style.width=(100*ratio)+'%';thumb.style.left=(max?100*pos/max*(1-ratio):0)+'%';
+      }
+      const step=dir=>strip.scrollBy({left:dir*Math.max(80,strip.clientWidth*.7),behavior:reduced.matches?'instant':'smooth'});
+      left.addEventListener('click',()=>step(-1));right.addEventListener('click',()=>step(1));
+      const reveal=active=>{
+        if(!active||!strip.contains(active))return;
+        const a=active.getBoundingClientRect(),b=strip.getBoundingClientRect();
+        if(a.left<b.left||a.right>b.right)strip.scrollBy({left:(a.left+a.right-b.left-b.right)/2,behavior:'instant'});
+      };
+      const selected=()=>strip.querySelector('[aria-current="page"],[aria-selected="true"],[aria-pressed="true"]');
+      strip.addEventListener('scroll',update,{passive:true});strip.addEventListener('focusin',event=>reveal(event.target));
+      const observer=new ResizeObserver(update);observer.observe(strip);observer.observe(shell);
+      new MutationObserver(()=>{update();reveal(selected());}).observe(strip,{childList:true,subtree:true,attributes:true,attributeFilter:['aria-selected','aria-pressed','aria-current']});
+      update();
+      requestAnimationFrame(()=>{
+        update();reveal(selected());update();
+        if(primary&&mobile.matches&&overflowing&&!right.disabled&&!reduced.matches){
+          try{if(!localStorage.getItem('n29.blr.nav-hint.v1')){right.classList.add('n29-scroll-hint');localStorage.setItem('n29.blr.nav-hint.v1','1');}}catch{}
+        }
+      });
+    }
+    const primary=nav?.querySelector('.n29-scroll-primary');
+    if(!nav||!primary)return;
+    const measure=()=>nav.style.setProperty('--n29-collapse-offset',Math.max(0,primary.getBoundingClientRect().top-nav.getBoundingClientRect().top)+'px');
+    new ResizeObserver(measure).observe(nav);measure();
+    let last=Math.max(0,window.scrollY),direction=0,distance=0;
+    function restore(){nav.classList.remove('n29-nav-compact');direction=0;distance=0;}
+    window.addEventListener('scroll',()=>{
+      const y=Math.max(0,window.scrollY),delta=y-last;last=y;
+      if(!mobile.matches||y<90||nav.matches(':focus-within')||nav.querySelector('details[open]')||document.querySelector('.site-command-dialog[open]')){restore();return;}
+      if(!delta)return;
+      const next=Math.sign(delta);if(next!==direction){direction=next;distance=0;}distance+=Math.abs(delta);
+      if(distance>=(next>0?26:12)){nav.classList.toggle('n29-nav-compact',next>0);distance=0;}
+    },{passive:true});
+    mobile.addEventListener('change',()=>{restore();measure();});
+    nav.addEventListener('focusin',event=>{if(!primary.contains(event.target))restore();});
+  }
+
   document.querySelectorAll('a[href="/field/"],a[href="/simulator/"],a[href="/field"],a[href="/simulator"]').forEach(a=>a.remove());
   initToolNav();
   document.querySelectorAll('.site-command-inline kbd').forEach(kbd=>{ kbd.textContent=navigator.platform?.includes('Mac')?'⌘ K':'Ctrl K'; });
@@ -437,6 +515,7 @@
   try { initCommandFinder(); } catch(error) { console.warn('Navigation enhancement unavailable',error); }
   try { initSiteConnections(); } catch(error) { console.warn('Site map enhancement unavailable',error); }
   try { if(page!=='replays'||(document.body.dataset.presence==='enabled'&&!new URLSearchParams(location.search).has('live')&&!new URLSearchParams(location.search).has('room')))initWebsitePresence(); } catch(error) { console.warn('Visitor statistics unavailable',error); }
+  try { initScrollableNav(); } catch(error) { console.warn('Scrollable navigation unavailable',error); }
   if(page==='home') {
     try { initHomeFilters(); } catch(error) { console.warn('Tool filters unavailable',error); }
   }

@@ -1,7 +1,7 @@
 {
-  "name": "Blue Lock: Rivals Wiki",
-  "short_name": "BLR",
-  "description": "Independent Blue Lock: Rivals wiki, styles, flows, updates and match tools.",
+  "name": "Blue Lock: Rivals Hub",
+  "short_name": "BL:R Hub",
+  "description": "Independent Blue Lock: Rivals hub, styles, flows, updates and match tools.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
