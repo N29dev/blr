@@ -151,7 +151,7 @@ export async function hydrateAnnouncements(){
   const changes=qol?.audit?.balanceChanges?.filter(c=>c.style===slug)||[];
   if(changes.length)history.unshift({...qol.audit,styles:[slug],balanceChanges:changes,text:'November 28 client snapshot comparison. See the current moveset for updated configured values; runtime/server values remain separate.'});
   history.sort((a,b)=>b.date.localeCompare(a.date));updateStyle(target,{...data,history});
-  import('./technical-abilities.mjs?v=57').then(m=>m.renderTechnicalAbilities(target,slug)).catch(()=>{});
+  import('./technical-abilities.mjs?v=58').then(m=>m.renderTechnicalAbilities(target,slug)).catch(()=>{});
   import('./tested-ui.mjs?v=6').then(m=>m.renderTestedAbilities(target,slug,history)).catch(()=>{});
  }else if(flow)updateFlow(target,data);
  else if(route==='updates'){const observations=await fetch('/wiki/community-findings.json?v=4').then(r=>r.ok?r.json():[]).catch(()=>[]);renderUpdateViews(target,[...(qol?[qol.official]:[]),...(og?[ogPatch(og)]:[]),...data].sort((a,b)=>b.date.localeCompare(a.date)),qol?.audit,Array.isArray(observations)?observations:[]);}
