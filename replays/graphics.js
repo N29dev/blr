@@ -31,6 +31,32 @@ function sky(ctx,w,h,s){
  }
  ctx.drawImage(skyCache.canvas,0,0,w,h);
 }
+function horizonGround(ctx,w,h,cam,focal,mode,ground,background){
+ if(background!=='stadium')return;
+ const near='#285a3d',far='#526d63';
+ if(mode==='top'){ctx.fillStyle=near;ctx.fillRect(0,0,w,h);return;}
+ if(!cam||!(focal>0)||!(cam.pos[1]>ground))return;
+ // The sign of a camera ray's vertical component determines whether it
+ // intersects an infinite horizontal plane. Clip in screen space, not
+ // against a huge world-space mesh (which could overflow near-plane projection).
+ const nx=cam.right[1],ny=-cam.up[1],offset=cam.forward[1]*focal;
+ const distance=([x,y])=>nx*(x-w/2)+ny*(y-h/2)+offset;
+ const corners=[[0,0],[w,0],[w,h],[0,h]],out=[];
+ for(let j=0;j<4;j++){
+  const a=corners[j],b=corners[(j+1)%4],da=distance(a),db=distance(b);
+  if(da<=0)out.push(a);
+  if((da<0&&db>0)||(da>0&&db<0)){const u=da/(da-db);out.push([a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u]);}
+ }
+ if(out.length<3)return;
+ const n=Math.hypot(nx,ny);
+ ctx.fillStyle=near;
+ if(n>1e-6){
+  const x=w/2-nx*offset/(n*n),y=h/2-ny*offset/(n*n),span=focal*.65/n;
+  const grad=ctx.createLinearGradient(x,y,x-nx/n*span,y-ny/n*span);
+  grad.addColorStop(0,far);grad.addColorStop(.25,'#3d6650');grad.addColorStop(1,near);ctx.fillStyle=grad;
+ }
+ ctx.beginPath();out.forEach(([x,y],j)=>j?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();ctx.fill();
+}
 // Stylized surroundings are world-space geometry, not a reconstructed Roblox map.
 let envCache=null;
 function environment(poly,view,X,Z,G,L,W,mode,background){
@@ -170,5 +196,5 @@ function ball(ctx,x,y,r,s,orientation=null,view=null){
  ctx.fillStyle=shade;ctx.fillRect(-R,-R,R*2,R*2);ctx.restore();
  ctx.beginPath();ctx.arc(x,y,R,0,Math.PI*2);ctx.strokeStyle='#101b26';ctx.lineWidth=Math.min(.8,R*.12);ctx.stroke();
 }
-root.BLRReplayGraphics=Object.freeze({settings,attach,defaults,normalize,sky,environment,grass,shadow,ball,ballView});
+root.BLRReplayGraphics=Object.freeze({settings,attach,defaults,normalize,sky,horizonGround,environment,grass,shadow,ball,ballView});
 })(globalThis);
