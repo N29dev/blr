@@ -150,3 +150,19 @@ The cap is 20,000 observations with reserved stop capacity and 64 active
 instances; VFX_CAPTURE=false disables the feature. Only the experimental
 adapter changes. This is untested in Roblox. A private prepared pack with
 matching IDs and permitted resources is required for actual rendering.
+
+### Capture schema 2
+
+The experimental sampler indexes transform-bearing templates up to eight
+levels below Assets.Vfx, using the full bounded structural signature with
+the root name omitted. Exact named matches take precedence; renamed matches
+require uniqueness. It checks nested Debris objects and effect-bearing
+descendants of observed R6 body parts, up to 256 visited nodes per poll.
+Attached cues store actor ID, body part and constant local transform; world
+cues use constant world transforms. Changes beyond the transform tolerance
+are discarded rather than guessed. This does not capture free-moving
+effects, direct Emit calls, arbitrary emitter property animation, or exact
+original seeds. Metadata reports template count, match categories and up to
+40 distinct short unmatched/ambiguous/moving examples. Only effect names and
+classes are included in examples. No additional asset bytes are saved.
+The polling limits and runtime behavior still need in-game verification.

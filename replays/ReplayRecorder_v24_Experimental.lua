@@ -284,7 +284,7 @@ local function actorId(s,tm)
     return id
 end
 local function metadata(s,complete)
-    return {version=2,recorderVersion="0.24-experimental",visualTrackSchema=VISUAL_TRACKS and 1 or nil,visualTrackRate=VISUAL_TRACKS and VISUAL_RATE or nil,visualTrackDropped=s.visualDropped,vfxCaptureSchema=VFX_CAPTURE and 1 or nil,vfxDropped=s.vfxDropped,vfxMatched=s.vfxMatched,vfxDiscarded=s.vfxDiscarded,chunkEncoding=COMPACT and "blr-compact-v1" or "legacy",cutsceneSchema=1,soundSchema=1,droppedSoundEvents=s.droppedSoundEvents,id=s.id,createdAt=s.createdAt,
+    return {version=2,recorderVersion="0.24-experimental",visualTrackSchema=VISUAL_TRACKS and 1 or nil,visualTrackRate=VISUAL_TRACKS and VISUAL_RATE or nil,visualTrackDropped=s.visualDropped,vfxCaptureSchema=VFX_CAPTURE and 2 or nil,vfxTemplateCount=s.vfxIds.count,vfxDiagnostics=s.vfxDiagnostics,vfxExamples=s.vfxExamples,vfxDropped=s.vfxDropped,vfxMatched=s.vfxMatched,vfxDiscarded=s.vfxDiscarded,chunkEncoding=COMPACT and "blr-compact-v1" or "legacy",cutsceneSchema=1,soundSchema=1,droppedSoundEvents=s.droppedSoundEvents,id=s.id,createdAt=s.createdAt,
         placeId=game.PlaceId, jobId=s.jobId, serverStartedAtMs=s.serverStartedAtMs, sampleRate=RATE,rotationUnit="radians",positionUnit="studs",
         frames=s.count,chunks=s.chunks,duration=s.lastT,complete=complete,includeNames=true,statsSampleRate=STATS_RATE,scoreboardSampleRate=BOARD_RATE,extensions={"npc","localStats","events","playerStyles","playerScoreboard","abilitySlots","awakeningStates","flowStates","slideState","protectionEvents","flightVisuals","cutsceneFlag","soundEvents"},flightSchema=1,gravity=workspace.Gravity,protectionSchema=1,droppedProtectionEvents=s.droppedProtectionEvents, eventMode="match-counters-stuns-and-ability-state",abilityClock="server clock or tick (candidate; raw preserved)",awakeningReadySource="PlayerStats.Awakening (unverified)",counterScope="replicated-active-players",localPlayerId=s.localId,droppedAbilityUpdates=s.droppedAbilityUpdates}
 end
@@ -726,12 +726,12 @@ local function observeVisualTracks(s,actors,frame)
     if #events>0 then frame.animationEvents=events end
 end
 
--- Conservative instance-presence capture, not particle emission capture.
--- Only direct children of the permitted workspace Debris container are considered.
--- Match an exact name/class and a unique structural signature in Assets.Vfx.
+-- Bounded template matching for visible effects in authorized sessions.
+-- The root name is deliberately excluded; descendant names, classes and asset IDs remain exact.
 local function vfxRootCF(obj)
     if obj:IsA("BasePart") then return obj.CFrame end
     if obj:IsA("Model") and obj.PrimaryPart then return obj.PrimaryPart.CFrame end
+    if obj:IsA("Attachment") then return obj.WorldCFrame end
     return nil
 end
 local function vfxSignature(root)
@@ -739,7 +739,7 @@ local function vfxSignature(root)
     local count=0
     local drawable=false
     local function field(v) v=tostring(v);return #v..":"..v end
-    local function token(obj)
+    local function token(obj,isRoot)
         local c=obj.ClassName
         local asset=""
         if c=="ParticleEmitter" or c=="Beam" or c=="Trail" then
@@ -747,14 +747,14 @@ local function vfxSignature(root)
         elseif c=="MeshPart" or c=="SpecialMesh" then
             drawable=true;asset=field(obj.MeshId)..field(c=="MeshPart" and obj.TextureID or obj.TextureId)
         end
-        return field(c)..field(obj.Name)..field(asset)
+        return field(c)..field(isRoot and "" or obj.Name)..field(asset)
     end
     -- Limit work for large cutscenes or rapidly changing models.
     local ok,result=pcall(function()
         local function walk(obj,depth)
             count+=1
             if depth>16 or count>128 then error("VFX signature limit") end
-            local parentToken=token(obj)
+            local parentToken=token(obj,depth==0)
             local children={}
             for _,child in ipairs(obj:GetChildren()) do
                 children[#children+1]=walk(child,depth+1)
@@ -767,41 +767,66 @@ local function vfxSignature(root)
     end)
     return ok and drawable and result or nil
 end
+
+local VFX_PARTS={"HumanoidRootPart","Torso","Head","Left Arm","Right Arm","Left Leg","Right Leg"}
 local function vfxIndex()
-    local byName={}
-    if not VFX_CAPTURE then return byName end
+    local index={exact={},shape={},classes={},count=0}
+    if not VFX_CAPTURE then return index end
     local folder=path(RS,"Assets","Vfx")
-    if not folder then return byName end
-    -- Index roots at the first two template levels; avoid huge cutscene subtrees.
-    local function add(obj)
-        if not vfxRootCF(obj) then return end
-        local key=obj.ClassName..":"..obj.Name
-        local signature=vfxSignature(obj)
-        if not signature then return end
-        local list=byName[key] or {};byName[key]=list
-        local id=obj:GetFullName()
-        if #id<=512 then
-            if list[signature]~=nil then list[signature]=false else list[signature]=id end
+    if not folder then return index end
+    local function insert(map,key,id)
+        if map[key]~=nil then map[key]=false else map[key]=id end
+    end
+    local function walk(obj,depth)
+        if depth>8 or index.count>=3000 then return end
+        if vfxRootCF(obj) then
+            local sig=vfxSignature(obj)
+            local id=obj:GetFullName()
+            if sig and #id<=512 then
+                index.count+=1
+                index.classes[obj.ClassName]=true
+                insert(index.exact,obj.Name..":"..sig,id)
+                insert(index.shape,sig,id)
+            end
+        end
+        for _,child in ipairs(obj:GetChildren()) do
+            if child:IsA("Folder") or child:IsA("Model") or child:IsA("BasePart") or child:IsA("Attachment") then walk(child,depth+1) end
         end
     end
-    for _,obj in ipairs(folder:GetChildren()) do
-        add(obj)
-        if obj:IsA("Folder") then for _,child in ipairs(obj:GetChildren()) do add(child) end end
-    end
-    return byName
+    for _,child in ipairs(folder:GetChildren()) do walk(child,1) end
+    return index
 end
 local function vfxTransform(c)
     local components={c:GetComponents()}
     for i,v in ipairs(components) do components[i]=round(v) end
     return components
 end
-local function observeVfx(s,frame)
+local function observeVfx(s,frame,actors)
     if not VFX_CAPTURE or frame.t<s.nextVfxAt then return end
     s.nextVfxAt=frame.t+1/VFX_RATE
     local debris=workspace:FindFirstChild("Debris")
     local t=frame.t
     local events={}
     frame.vfxEvents=events
+    local anchors={}
+    for _,actor in ipairs(actors) do
+        for _,name in ipairs(VFX_PARTS) do
+            local p=actor.model:FindFirstChild(name)
+            if p and p:IsA("BasePart") then anchors[p]={target="actor",actorId=tostring(actor.id),part=name} end
+        end
+    end
+    local function diagnostic(reason,obj)
+        local d=s.vfxDiagnostics
+        d[reason]=(d[reason] or 0)+1
+        if obj and #s.vfxExamples<40 then
+            local name=obj.Name:sub(1,80)
+            local key=reason..":"..obj.ClassName..":"..name
+            if not s.vfxExampleSeen[key] then
+                s.vfxExampleSeen[key]=true
+                s.vfxExamples[#s.vfxExamples+1]={reason=reason,class=obj.ClassName,name=name}
+            end
+        end
+    end
     local function emit(e) events[#events+1]=e;s.vfxCount+=1 end
     local function finish(obj,w,discard)
         emit({type=discard and "discard" or "stop",id=w.id,t=t})
@@ -809,43 +834,82 @@ local function observeVfx(s,frame)
         s.vfxActive-=1;s.vfxTracks[obj]=nil
     end
     for obj,w in pairs(s.vfxTracks) do
-        if obj.Parent~=debris or not debris then
+        local scope=w.part or debris
+        if not scope or not obj:IsDescendantOf(scope) then
             finish(obj,w,false)
         else
             local c=vfxRootCF(obj)
-            if not c or (c.Position-w.cf.Position).Magnitude>.15 or c.LookVector:Dot(w.cf.LookVector)<.999 or c.UpVector:Dot(w.cf.UpVector)<.999 or t-w.t>120 then
-                finish(obj,w,true)
+            local anchor=w.part and anchors[w.part]
+            if w.part and (not anchor or anchor.actorId~=w.anchor.actorId) then
+                diagnostic("anchor_changed",obj);finish(obj,w,true)
+            else
+                if c and w.part then c=w.part.CFrame:ToObjectSpace(c) end
+                if not c or (c.Position-w.cf.Position).Magnitude>.15 or c.LookVector:Dot(w.cf.LookVector)<.999 or c.UpVector:Dot(w.cf.UpVector)<.999 or t-w.t>120 then
+                    diagnostic("moving_or_expired",obj);finish(obj,w,true)
+                end
             end
         end
     end
-    if debris then
-        local checked=0
-        for _,obj in ipairs(debris:GetChildren()) do
-            if checked>=128 then break end
-            checked+=1
-            if not s.vfxSeen[obj] then
-                local list=s.vfxIds[obj.ClassName..":"..obj.Name]
-                if list then
-                    local sig=vfxSignature(obj)
-                    local effect=sig and list[sig]
-                    local c=effect and vfxRootCF(obj)
-                    if c then
-                        s.vfxSeen[obj]=true
-                        if s.vfxActive<VFX_MAX_ACTIVE and s.vfxCount+s.vfxActive+2<=VFX_LIMIT then
-                            s.nextVfxKey+=1
-                            local id="vfx-"..s.nextVfxKey
-                            s.vfxTracks[obj]={id=id,cf=c,t=t}
-                            s.vfxActive+=1;s.vfxMatched+=1
-                            emit({type="start",id=id,effectId=effect,t=t,offset=vfxTransform(c)})
-                        else s.vfxDropped+=1 end
-                    else
-                        -- Retry incomplete replication briefly rather than guessing an ID.
-                        local attempts=(s.vfxAttempts[obj] or 0)+1;s.vfxAttempts[obj]=attempts
-                        if attempts>=3 then s.vfxSeen[obj]=true;s.vfxDropped+=1 end
+    local checked=0
+    local function walk(obj,depth,part,anchor)
+        if depth>6 or checked>=256 then return end
+        checked+=1
+        if s.vfxTracks[obj] then return end
+        if s.vfxIds.classes[obj.ClassName] and not s.vfxSeen[obj] then
+            local sig=vfxSignature(obj)
+            if sig then
+                local exact=s.vfxIds.exact[obj.Name..":"..sig]
+                local shape=s.vfxIds.shape[sig]
+                local effect=type(exact)=="string" and exact or (exact==nil and type(shape)=="string" and shape or nil)
+                local c=effect and vfxRootCF(obj)
+                if c then
+                    s.vfxSeen[obj]=true
+                    if s.vfxActive<VFX_MAX_ACTIVE and s.vfxCount+s.vfxActive+2<=VFX_LIMIT then
+                        if part then c=part.CFrame:ToObjectSpace(c) end
+                        s.nextVfxKey+=1
+                        local id="vfx-"..s.nextVfxKey
+                        s.vfxTracks[obj]={id=id,cf=c,t=t,part=part,anchor=anchor}
+                        s.vfxActive+=1;s.vfxMatched+=1
+                        diagnostic(exact and "exact" or "renamed")
+                        emit({type="start",id=id,effectId=effect,t=t,offset=vfxTransform(c),anchor=anchor})
+                        return -- do not count children of a matched effect again
+                    else s.vfxDropped+=1;diagnostic("budget",obj) end
+                else
+                    local attempts=(s.vfxAttempts[obj] or 0)+1;s.vfxAttempts[obj]=attempts
+                    if attempts>=3 then
+                        s.vfxSeen[obj]=true;s.vfxDropped+=1
+                        diagnostic((exact==false or shape==false) and "ambiguous" or "unmatched",obj)
                     end
-                else s.vfxSeen[obj]=true end
+                end
             end
         end
+        for _,child in ipairs(obj:GetChildren()) do
+            if checked>=256 then break end
+            if child:IsA("Folder") or child:IsA("Model") or child:IsA("BasePart") or child:IsA("Attachment") then walk(child,depth+1,part,anchor) end
+        end
+    end
+    -- Round-robin starting roots to reduce starvation when Debris is busy.
+    local roots={}
+    if debris then
+        for _,obj in ipairs(debris:GetChildren()) do roots[#roots+1]={obj=obj} end
+    end
+    for p,anchor in pairs(anchors) do
+        for _,obj in ipairs(p:GetChildren()) do
+            if obj:IsA("Folder") or obj:IsA("Model") or obj:IsA("BasePart") or obj:IsA("Attachment") then
+                roots[#roots+1]={obj=obj,part=p,anchor=anchor}
+            end
+        end
+    end
+    if #roots>0 then
+        local offset=s.vfxCursor%#roots
+        local visited=0
+        for i=1,#roots do
+            if checked>=256 then break end
+            local root=roots[(offset+i-1)%#roots+1]
+            walk(root.obj,1,root.part,root.anchor);visited+=1
+        end
+        s.vfxCursor=offset+visited
+        if visited<#roots then diagnostic("scan_budget") end
     end
     if #events==0 then frame.vfxEvents=nil end
 end
@@ -1096,7 +1160,7 @@ local function sample(s)
     -- Failure in the optional visual sampler must not interrupt physics capture.
     local visualOK=pcall(observeVisualTracks,s,actors,frame)
     if not visualOK then s.visualDropped+=1 end
-    local vfxOK=pcall(observeVfx,s,frame)
+    local vfxOK=pcall(observeVfx,s,frame,actors)
     if not vfxOK then s.vfxDropped+=1 end
     s.count+=1;s.lastT=frame.t
     table.insert(s.frames,COMPACT and compactFrame(s,frame) or frame)
@@ -1114,6 +1178,7 @@ local function start()
         lastFlush=os.clock(),lastT=0,frames={},compactCF={},players={},ids=setmetatable({},{__mode="k"}),nextId=0,count=0,chunks=0,
         nextStatsAt=0,nextBoardAt=0,previousStats={},lastStats={},lastStyles={},lastStyleSources={},lastRoles={},stunStates={},abilityStates={},dirtyAbility={},lastAwakening={},lastFlows={},actorSeen={},pendingEvents={},droppedAbilityUpdates=0,pendingProtection={},protectionPlayers={},protectionBall=nil,droppedProtectionEvents=0,pendingSounds={},soundRoots={},soundWatch={},soundWatchCount=0,soundCount=0,nextSoundKey=0,droppedSoundEvents=0}
     s.vfxIds=vfxIndex()
+    s.vfxDiagnostics={};s.vfxExamples={};s.vfxExampleSeen={};s.vfxCursor=0
     s.vfxTracks={};s.vfxSeen=setmetatable({},{__mode="k"});s.vfxAttempts=setmetatable({},{__mode="k"})
     s.nextVfxAt=0;s.nextVfxKey=0;s.vfxCount=0;s.vfxActive=0;s.vfxDropped=0;s.vfxMatched=0;s.vfxDiscarded=0
     s.visualIds=visualAllowlist()

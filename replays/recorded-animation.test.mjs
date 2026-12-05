@@ -157,3 +157,16 @@ test('observed VFX lifetimes become world-space cues without inventing unfinishe
  assert.equal(cue.effectId,effectId);assert.equal(cue.duration,1);assert.equal(cue.offset[0],4);
  assert.equal(cue.anchor,undefined);assert.equal(m.chunks[0].vfxEvents,undefined);
 });
+
+test('observed attached VFX preserve exact actor and local offset',async()=>{
+ const context=vm.createContext({TextEncoder,TextDecoder,Blob});
+ vm.runInContext(readFileSync(new URL('./import.js',import.meta.url),'utf8'),context);
+ const anchor={target:'actor',actorId:'session',part:'Torso'};
+ const frames=[{t:1,players:[{id:'session',team:'Home',cf:[0,3,0]}],vfxEvents:[{type:'start',id:'attached',t:1,effectId:'ReplicatedStorage.Assets.Vfx.Group.Nested',offset:cf(2),anchor}]},{t:2,players:[],vfxEvents:[{type:'stop',id:'attached',t:2}]}];
+ const raw=JSON.stringify({frames});
+ const [m]=await context.parseReplayFiles([{name:'test.json',size:raw.length,text:async()=>raw}]);
+ const cue=m.m.animationTracks.cues[0];assert.equal(cue.anchor.actorId,'session');assert.equal(cue.anchor.part,'Torso');assert.equal(cue.offset[0],2);
+ frames[0].vfxEvents[0].anchor.part='invalid';
+ const bad=JSON.stringify({frames});
+ await assert.rejects(context.parseReplayFiles([{name:'bad.json',size:bad.length,text:async()=>bad}]),/attachment target/);
+});

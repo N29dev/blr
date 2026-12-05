@@ -258,7 +258,7 @@ function replayObservedVfx(frames){
    if(!e||typeof e.id!=='string'||!validId(e.id)||!Number.isFinite(e.t)||e.t<0||e.t>f.t+0.1)throw Error('Invalid observed VFX event.');
    if(e.type==='start'){
     if(seen.has(e.id)||typeof e.effectId!=='string'||!e.effectId.startsWith('ReplicatedStorage.Assets.Vfx.')||e.effectId.length>512)throw Error('Invalid observed VFX start.');
-    seen.add(e.id);pending.set(e.id,{id:e.id,kind:'vfx',effectId:e.effectId,time:e.t,offset:replayVisualCFrame(e.offset)});
+    seen.add(e.id);pending.set(e.id,{id:e.id,kind:'vfx',effectId:e.effectId,time:e.t,offset:replayVisualCFrame(e.offset),...(e.anchor===undefined?{}:{anchor:replayVisualAnchor(e.anchor)})});
    }else if(e.type==='stop'||e.type==='discard'){
     const cue=pending.get(e.id);pending.delete(e.id);
     if(cue&&e.type==='stop'&&e.t>cue.time&&e.t-cue.time<=120)cues.push({...cue,duration:e.t-cue.time});
