@@ -102,15 +102,18 @@ export function nagiSelect({awk=false,mastery=0,disabled=[],trapped=false,trapSh
 }
 export function nagiCheck(name,c={}){
  if(c.ready===false)return 'Slot not ready';
- if(['Trap','Trap Shot','Skull Trap','I Am Nagi'].includes(name)&&c.anchored)return 'Ball anchored';
- if(['Trap Shot','Breakdance Shot','Direct Heel Lift','Zero Reset Turn','I Am Nagi','Five Stage Volley'].includes(name)&&c.onBall===false)return 'Possession required';
- if(['Direct Heel Lift','Zero Reset Turn','I Am Nagi','Five Stage Volley'].includes(name)&&c.grounded===false)return 'Grounded required';
+ if(['Trap','Trap Shot','Blackhole Trap','Skull Trap','I Am Nagi'].includes(name)&&c.anchored)return 'Ball anchored';
+ if(['Trap Shot','Breakdance Shot','Direct Heel Lift','Zero Reset Turn','I Am Nagi','Jumping Turn','Five Stage Volley','Two Stage Volley','Fake Volley','Genius Shot'].includes(name)&&c.onBall===false)return 'Possession required';
+ if(['Blackhole Trap','Death Flick'].includes(name)&&c.onBall===true)return 'Off-ball required';
+ if(['Direct Heel Lift','Zero Reset Turn','I Am Nagi','Jumping Turn','Five Stage Volley','Two Stage Volley','Fake Volley','Death Flick','Genius Shot'].includes(name)&&c.grounded===false)return 'Grounded required';
  if(name==='Trap Shot'&&(c.trapped===false||c.stamina!=null&&c.stamina<=10))return 'Trap follow-up and stamina > 10 required';
- if(name==='Breakdance Shot'&&(c.trappedAttribute===false||c.trapped===true))return 'Skull Trap follow-up required';
- if(['Skull Trap','Zero Reset Turn','Direct Heel Lift'].includes(name)&&c.trapped)return 'Internal trap state active';
- if(name==='Skull Trap'&&c.trappedAttribute)return 'Already trapped';
- if(name==='Effortless Miracle'&&(c.loose===false||c.ballDistance>30||c.ballY<14||c.excludedGK))return 'Eligible loose aerial ball within 30 studs required';
- if(name==='Two Stage Volley'&&(c.onBall===true||c.enemyHolder===false))return 'Opponent-held ball required';
+ if(name==='Breakdance Shot'&&(c.blackholeTrap===false||c.trappedAttribute===false||c.trapped===true))return 'Blackhole Trap follow-up required';
+ if(['Blackhole Trap','Skull Trap','Zero Reset Turn','Direct Heel Lift','Death Flick','Fake Volley','Genius Shot'].includes(name)&&c.trapped)return 'Internal trap state active';
+ if(['Blackhole Trap','Skull Trap'].includes(name)&&c.trappedAttribute)return 'Already trapped';
+ if(name==='Juggling Shot'&&c.onBall===true&&c.juggling===false)return 'Successful juggle follow-up required';
+ if(name==='Juggling Shot'&&c.onBall===false&&c.trapped)return 'Internal trap state active';
+ if(name==='Effortless Miracle'&&(c.loose===false||c.ballDistance>30||c.ballY<14||c.excludedGK))return 'Eligible loose aerial ball required';
+ if(name==='Two Stage Volley'&&c.fakeVolleyWindow===false)return 'Successful fake window required';
  return '';
 }
 // Coordinates: right +x, forward +y. v18 faces backward, so P1=(30,-25), P2=(0,50).
