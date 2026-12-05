@@ -153,11 +153,13 @@ function ball(ctx,x,y,r,s,orientation=null,view=null){
  // The sphere center and world-size projection are unchanged; minimum visual radius aids readability.
  ctx.save();ctx.translate(x,y);ctx.beginPath();ctx.arc(0,0,R,0,Math.PI*2);ctx.clip();
  ctx.fillStyle='#e7edf1';ctx.fillRect(-R,-R,R*2,R*2);
- if(R>=3.5){
+ if(R>=2.75){
   const o=orientation||worldBasis,v=view||{right:[1,0,0],up:[0,1,0],toward:[0,0,1]};
   ctx.lineJoin='round';ctx.lineWidth=Math.min(.8,Math.max(.25,R*.025));ctx.strokeStyle='#78848e';
   for(const f of footballFaces){
-   const pts=visiblePanel(f.points.map(p=>surfacePoint(p,o,v)));
+   if(R<6&&!f.dark)continue;
+   const surface=R<6?f.points.filter((_,i)=>i%5===0):f.points;
+   const pts=visiblePanel(surface.map(p=>surfacePoint(p,o,v)));
    if(pts.length<3)continue;
    ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(p[0]*R,-p[1]*R):ctx.moveTo(p[0]*R,-p[1]*R));ctx.closePath();
    if(f.dark){ctx.fillStyle='#25303a';ctx.fill();}if(R>=6)ctx.stroke();
