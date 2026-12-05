@@ -1,5 +1,5 @@
 /* Local-only replay validation and ZIP import; no network access. */
-const REPLAY_MIB=1024*1024,MAX_REPLAY_BYTES=512*REPLAY_MIB,MAX_REPLAY_ENTRY_BYTES=128*REPLAY_MIB,MAX_REPLAY_FRAMES=250000;
+const REPLAY_MIB=1024*1024,MAX_REPLAY_BYTES=512*REPLAY_MIB,MAX_REPLAY_ENTRY_BYTES=128*REPLAY_MIB,MAX_REPLAY_FRAMES=250000,MAX_REPLAY_ZIP_ENTRIES=10000;
 const replaySize=n=>(n/REPLAY_MIB).toFixed(1)+' MiB';
 function validId(id){return ['string','number'].includes(typeof id)&&String(id).length>0&&String(id).length<=100&&!['__proto__','constructor','prototype'].includes(String(id))}
 function validCF(cf,n=3){return Array.isArray(cf)&&cf.length>=n&&cf.slice(0,n).every(x=>Number.isFinite(x)&&Math.abs(x)<=1e7)}
@@ -8,7 +8,7 @@ async function unpackReplayZip(file,{maxTotal=MAX_REPLAY_BYTES,maxEntry=MAX_REPL
  const tailOffset=Math.max(0,file.size-65557),a=new Uint8Array(await file.slice(tailOffset).arrayBuffer()),v=new DataView(a.buffer),u16=i=>v.getUint16(i,true),u32=i=>v.getUint32(i,true);
  if(a.length<22)throw Error('Invalid ZIP.');let e=a.length-22,low=Math.max(0,a.length-65557);while(e>=low&&u32(e)!==0x06054b50)e--;
  if(e<low||u16(e+4)||u16(e+6)||u16(e+8)!==u16(e+10))throw Error('Unsupported ZIP directory.');
- const count=u16(e+10),dirSize=u32(e+12),dirStart=u32(e+16);if(count>2000||dirSize>16*REPLAY_MIB||dirStart+dirSize>tailOffset+e)throw Error('Invalid or oversized ZIP directory.');const directory=new Uint8Array(await file.slice(dirStart,dirStart+dirSize).arrayBuffer()),dv=new DataView(directory.buffer),d16=i=>dv.getUint16(i,true),d32=i=>dv.getUint32(i,true);let off=0,total=0,out=[];const names=new Set();
+ const count=u16(e+10),dirSize=u32(e+12),dirStart=u32(e+16);if(dirSize>16*REPLAY_MIB||dirStart+dirSize>tailOffset+e)throw Error('Invalid or oversized ZIP directory.');if(count>MAX_REPLAY_ZIP_ENTRIES)throw Error('ZIP contains '+count.toLocaleString('en-US')+' entries; limit is '+MAX_REPLAY_ZIP_ENTRIES.toLocaleString('en-US')+'. Split recordings into smaller archives.');const directory=new Uint8Array(await file.slice(dirStart,dirStart+dirSize).arrayBuffer()),dv=new DataView(directory.buffer),d16=i=>dv.getUint16(i,true),d32=i=>dv.getUint32(i,true);let off=0,total=0,out=[];const names=new Set();
  for(let i=0;i<count;i++){
  if(off+46>directory.length||d32(off)!==0x02014b50)throw Error('Invalid ZIP entry.');
  const flags=d16(off+8),method=d16(off+10),packed=d32(off+20),size=d32(off+24),nl=d16(off+28),xl=d16(off+30),cl=d16(off+32),local=d32(off+42);
