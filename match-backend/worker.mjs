@@ -114,6 +114,12 @@ async function publisherRoute(request,env,url,parts){
  }
  if(!identity)return fail('sign_in_required',401);
  if(!identity.permission)return fail('publisher_access_required',403);
+ if(parts.length===4&&parts[1]==='uploads'&&ID.test(parts[2])&&parts[3]==='file'&&request.method==='GET'){
+  const upload=await first(env.MATCH_DB,"SELECT object_key,recording_id FROM replay_uploads WHERE id=? AND publisher_id=? AND state='ready'",[parts[2],identity.profile.id]);
+  if(!upload)return fail('not_found',404);
+  const obj=await env.REPLAY_BUCKET.get(upload.object_key);if(!obj)return fail('not_found',404);
+  return new Response(obj.body,{headers:{'Content-Type':'application/zip','Content-Disposition':'attachment; filename="blr-private-replay.zip"','Content-Length':String(obj.size),'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','Cross-Origin-Resource-Policy':'same-origin'}});
+ }
  if(parts.length===2&&parts[1]==='uploads'){
   if(request.method==='POST')return stageUpload(request,env,identity);
   if(request.method==='GET'){const p=page(url),items=await rows(env.MATCH_DB,'SELECT id,bytes,recording_id,recorded_at,frame_count,duration_ms,recorder_version,recording_complete,state,created_at FROM replay_uploads WHERE publisher_id=? ORDER BY created_at DESC,id DESC LIMIT ? OFFSET ?',[identity.profile.id,p.limit+1,p.offset]);return response(paginated(items,p));}
