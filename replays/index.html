@@ -1177,8 +1177,22 @@ function renderDraftReview(recording){
   table.append(body);wrap.append(table);block.append(wrap);target.append(block);
  }
 }
+const archiveQuery=new URLSearchParams(location.search),archiveMatchId=archiveQuery.get('matchId'),archiveReplayId=archiveQuery.get('replayId');
+if(archiveMatchId||archiveReplayId){
+ (async()=>{const status=$('importStatus');try{
+  const valid=x=>typeof x==='string'&&/^[A-Za-z0-9_-]{1,80}$/.test(x);
+  if(!valid(archiveMatchId)||!valid(archiveReplayId))throw Error('Invalid public replay link');
+  status.textContent='Loading public match recording…';
+  const res=await fetch('/api/match-archive/matches/'+encodeURIComponent(archiveMatchId)+'/replays/'+encodeURIComponent(archiveReplayId),{credentials:'omit',cache:'no-store'});
+  if(!res.ok)throw Error('This replay is unavailable or no longer shared');
+  const blob=await res.blob();if(!blob.size||blob.size>20*1024*1024)throw Error('Invalid replay size');
+  await importSelectedReplays([new File([blob],'match-'+archiveMatchId+'.zip',{type:'application/zip'})]);
+  if(status.dataset.state==='error')return;
+  const back=document.createElement('a');back.href='/matches/?id='+encodeURIComponent(archiveMatchId);back.textContent='Return to match details';back.style.marginLeft='8px';status.append(back);
+ }catch(e){status.textContent='Could not open public replay: '+e.message;status.dataset.state='error';}})();
+}
 const draftQuery=new URLSearchParams(location.search).get('draft');
-if(draftQuery){
+if(draftQuery&&!archiveMatchId&&!archiveReplayId){
  (async()=>{const status=$('importStatus');try{
   if(!/^[A-Za-z0-9_-]{1,80}$/.test(draftQuery))throw Error('Invalid draft link');
   status.textContent='Loading your private recording…';
