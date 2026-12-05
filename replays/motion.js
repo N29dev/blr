@@ -85,7 +85,7 @@ globalThis.ReplayMotion=(()=>{
  // A per-recording phase integrator. Store sparse immutable checkpoints to
  // make arbitrary seeks deterministic without retaining every actor-frame.
  let timelineFrames=null,timelineGround=null,cursor=-1,current=new Map(),checkpoints=new Map();
- function resetTimeline(){timelineFrames=null;timelineGround=null;cursor=-1;current=new Map();checkpoints=new Map();}
+ function resetTimeline(){observedFrames=null;observedTracks=new Map();timelineFrames=null;timelineGround=null;cursor=-1;current=new Map();checkpoints=new Map();}
  function statesAt(frames,index,ground){
   if(timelineFrames!==frames||timelineGround!==ground||cursor>=frames.length){resetTimeline();timelineFrames=frames;timelineGround=ground;}
   index=Math.min(index,frames.length-1);if(index<0)return new Map();
@@ -118,6 +118,41 @@ globalThis.ReplayMotion=(()=>{
   for(const name of names){const a=source[name]||identity,b=target[name]||identity;out[name]=interpolate({p:a.slice(0,3),q:quaternion(a)},{p:b.slice(0,3),q:quaternion(b)},w);}
   return out;
  }
+
+ // Sparse observed R6 poses are independent of the reference clip library.
+ // Quantized Motor6D.Transform matrices use the same joint order as names.
+ let observedFrames=null,observedTracks=new Map();
+ function validJointPose(value){
+  return Array.isArray(value)&&value.length===6&&value.every(j=>Array.isArray(j)&&j.length===12&&j.every((v,i)=>Number.isSafeInteger(v)&&Math.abs(v)<=(i<3?100000:1001)));
+ }
+ function observedKey(actor){return String(actor.replaySessionId??actor.id)+'|'+String(actor.team??'');}
+ function indexObserved(frames){
+  if(observedFrames===frames)return;
+  observedFrames=frames;observedTracks=new Map();
+  for(const frame of frames)for(const actor of frame.players||[]){
+   if(!validJointPose(actor.jointPose)||!Number.isFinite(frame.t))continue;
+   const key=observedKey(actor);let track=observedTracks.get(key);if(!track){track=[];observedTracks.set(key,track);}
+   track.push({t:frame.t,pose:actor.jointPose});
+  }
+ }
+ function recordedPoseAt(frames,actor,time){
+  if(!Number.isFinite(time))return null;
+  indexObserved(frames);
+  const track=observedTracks.get(observedKey(actor));if(!track?.length)return null;
+  let l=0,h=track.length;while(l<h){const m=(l+h)>>1;if(track[m].t<=time)l=m+1;else h=m;}
+  const a=track[l-1],b=track[l];
+  // Do not extrapolate through a disconnected actor or a long sample gap.
+  if(!a||time-a.t>.18)return null;
+  const blend=b&&b.t-a.t<=.18&&b.t>a.t?clamp((time-a.t)/(b.t-a.t),0,1):0;
+  const pose={};
+  for(let i=0;i<names.length;i++){
+   const x=a.pose[i].map(v=>v/1000);
+   if(blend){const y=b.pose[i].map(v=>v/1000);pose[names[i]]=interpolate({p:x.slice(0,3),q:quaternion(x)},{p:y.slice(0,3),q:quaternion(y)},blend);}
+   else pose[names[i]]=x;
+  }
+  return pose;
+ }
+
  function visualActor(actor,next,alpha,dt){
   if(!next||!Array.isArray(actor?.cf)||!Array.isArray(next.cf)||actor.cf.length<6||next.cf.length<6||!(dt>0&&dt<=.25)||actor.team!==next.team||!actor.cf.slice(0,6).every(Number.isFinite)||!next.cf.slice(0,6).every(Number.isFinite))return actor;
   const a=actor.cf,b=next.cf;if(Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2])>Math.max(5,85*dt))return actor;
@@ -126,5 +161,5 @@ globalThis.ReplayMotion=(()=>{
   for(let i=3;i<6;i++)cf[i]=a[i]+Math.atan2(Math.sin(b[i]-a[i]),Math.cos(b[i]-a[i]))*u;
   return {...actor,cf};
  }
- return {load,sample,list,transforms,point,gait,statesAt,poseAt,visualActor,resetTimeline,ID,hasClips:()=>clips.size>0};
+ return {load,sample,list,transforms,point,gait,statesAt,poseAt,recordedPoseAt,visualActor,resetTimeline,ID,hasClips:()=>clips.size>0};
 })();

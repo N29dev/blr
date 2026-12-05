@@ -43,3 +43,15 @@ test('brief stationary samples do not interrupt walking',()=>{
  const walk=m.gait(a,p,.1,0);assert.equal(walk.mode,'walk');
  assert.equal(m.gait(a,a,.033,0,walk).mode,'walk');
 });
+
+test('recorded R6 joint transforms override reference clips without needing an asset ID',()=>{
+ const joint=x=>[x,0,0,1000,0,0,0,1000,0,0,0,1000];
+ const pose=x=>Array.from({length:6},()=>joint(x));
+ const actor={id:1,team:'Home'};
+ const frames=[{t:0,players:[{...actor,jointPose:pose(0)}]},{t:.1,players:[{...actor,jointPose:pose(1000)}]},{t:.5,players:[actor]}];
+ assert.equal(m.recordedPoseAt(frames,actor,.05).Torso[0],.5);
+ assert.equal(m.recordedPoseAt(frames,actor,.1)['Left Arm'][0],1);
+ assert.equal(m.recordedPoseAt(frames,actor,.5),null);
+ assert.equal(m.recordedPoseAt(frames,{...actor,team:'Away'},.05),null);
+ assert.equal(m.recordedPoseAt([{t:0,players:[{...actor,jointPose:[1]}]}],actor,0),null);
+});
