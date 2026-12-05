@@ -117,10 +117,12 @@ const nearCounter=(type,t,actor,window=.35)=>base.some(e=>e.type===type&&Math.ab
  const rows=[...base.filter(e=>e.type==="goal"||!quiet(e.t)),...cues.filter(e=>!quiet(e.t)),...kicks].sort((a,b)=>a.t-b.t);
  return {cuts,rows,observations,footsteps:footsteps.filter(e=>!quiet(e.t)).sort((a,b)=>a.t-b.t)};
 }
+// Explicitly reviewed non-match UI sounds. Preserve original recordings and the SFX library.
+const excludedReplaySoundIds=new Set(["10066947742","10066968815","3120909354","4590662766"]);
 function soundIds(e,sounds,cues){
- if(e.type==="recorded_sfx")return sounds.has(e.soundId)?[e.soundId]:[];
+ if(e.type==="recorded_sfx")return sounds.has(e.soundId)&&!excludedReplaySoundIds.has(e.soundId)?[e.soundId]:[];
  if(e.soundName||e.type==="ability"||e.type==="awakening")return [];
- return cues[e.type]||[];
+ return (cues[e.type]||[]).filter(id=>!excludedReplaySoundIds.has(id));
 }
 globalThis.BLRReplaySfx=Object.freeze({reconstruct,recordedTimeline,cutscenes,soundIds,abilitySound});
 })();
