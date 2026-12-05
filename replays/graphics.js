@@ -95,27 +95,78 @@ function shadow(poly,p,ground,radius,air=0,ball=false){
   poly(Array.from({length:16},(_,i)=>{const angle=i*Math.PI/8;return [p[0]+r*Math.cos(angle),ground+.045,p[2]+r*.8*Math.sin(angle)];}),'rgba(4,12,18,'+a.toFixed(3)+')');
  }
 }
-let sprite=null;
-function makeBall(){
- const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d'),r=60,x=64,y=64;
- g.save();g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.clip();
- g.fillStyle='#e7edf1';g.fillRect(0,0,128,128);
- const polygon=(cx,cy,rad,n,angle,fill)=>{g.beginPath();for(let i=0;i<n;i++){const a=angle+2*Math.PI*i/n,X=cx+rad*Math.cos(a),Y=cy+rad*Math.sin(a);i?g.lineTo(X,Y):g.moveTo(X,Y);}g.closePath();g.fillStyle=fill;g.fill();g.strokeStyle='#71818e';g.lineWidth=1.5;g.stroke();};
- const patches=[[64,61,18,-Math.PI/2],[18,22,19,.1],[109,20,20,.6],[118,83,19,.5],[66,121,22,.1],[10,83,19,.7]];
- g.strokeStyle='#7c8995';g.lineWidth=2;for(const [px,py] of patches.slice(1)){g.beginPath();g.moveTo(64,61);g.lineTo(px,py);g.stroke();}
- for(const [px,py,rad,ang] of patches)polygon(px,py,rad,5,ang,'#273441');
- const light=g.createRadialGradient(43,35,3,64,64,65);light.addColorStop(0,'#ffffff87');light.addColorStop(.42,'#ffffff12');light.addColorStop(.75,'#0d1b2917');light.addColorStop(1,'#081421b5');g.fillStyle=light;g.fillRect(0,0,128,128);
- g.restore();g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.strokeStyle='#142231';g.lineWidth=2;g.stroke();return c;
+// A spherical football mesh: 12 pentagons and 20 hexagons from a truncated
+// icosahedron. Project and clip its curved panels every frame, not a flat sprite.
+const dot3=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+const cross3=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+const unit3=a=>{const n=Math.hypot(...a)||1;return a.map(x=>x/n);};
+const mix3=(a,b,t)=>a.map((x,i)=>x+(b[i]-x)*t);
+function footballMesh(){
+ const phi=(1+Math.sqrt(5))/2,verts=[];
+ for(const a of [-1,1])for(const b of [-phi,phi])verts.push([0,a,b],[a,b,0],[b,0,a]);
+ const near=(i,j)=>Math.abs(Math.hypot(...verts[i].map((x,k)=>x-verts[j][k]))-2)<1e-6;
+ const cut=(i,j)=>unit3(mix3(verts[i],verts[j],1/3));
+ const faces=[];
+ function add(corners,dark){
+  const points=[];
+  for(let i=0;i<corners.length;i++)for(let j=0;j<5;j++)points.push(unit3(mix3(corners[i],corners[(i+1)%corners.length],j/5)));
+  faces.push({dark,points});
+ }
+ for(let i=0;i<verts.length;i++){
+  const n=unit3(verts[i]),u=unit3(cross3(n,Math.abs(n[1])>.9?[1,0,0]:[0,1,0])),v=cross3(n,u);
+  const pts=verts.map((_,j)=>j).filter(j=>near(i,j)).map(j=>cut(i,j));
+  pts.sort((a,b)=>Math.atan2(dot3(a,v),dot3(a,u))-Math.atan2(dot3(b,v),dot3(b,u)));add(pts,true);
+ }
+ for(let i=0;i<12;i++)for(let j=i+1;j<12;j++)for(let k=j+1;k<12;k++)if(near(i,j)&&near(j,k)&&near(k,i))add([cut(i,j),cut(j,i),cut(j,k),cut(k,j),cut(k,i),cut(i,k)],false);
+ return faces;
 }
-function ball(ctx,x,y,r,s){
+const footballFaces=footballMesh();
+const worldBasis={right:[1,0,0],up:[0,1,0],forward:[0,0,-1]};
+function ballView(cam,position,top){
+ if(top)return {right:[1,0,0],up:[0,0,-1],toward:[0,1,0]};
+ if(!cam)return {right:[1,0,0],up:[0,1,0],toward:[0,0,1]};
+ const delta=cam.pos.map((x,i)=>x-position[i]),toward=Math.hypot(...delta)>1e-6?unit3(delta):cam.forward.map(x=>-x);
+ const parallel=dot3(cam.right,toward),side=cam.right.map((x,i)=>x-parallel*toward[i]);
+ const right=Math.hypot(...side)>1e-6?unit3(side):unit3(cross3(cam.up,toward));
+ return {right,up:unit3(cross3(toward,right)),toward};
+}
+function surfacePoint(p,orientation,view){
+ const v=orientation.right.map((x,i)=>x*p[0]+orientation.up[i]*p[1]-orientation.forward[i]*p[2]);
+ return [dot3(v,view.right),dot3(v,view.up),dot3(v,view.toward)];
+}
+function visiblePanel(points){
+ const out=[];
+ for(let i=0;i<points.length;i++){
+  const a=points[i],b=points[(i+1)%points.length],av=a[2]>=0,bv=b[2]>=0;
+  if(av)out.push(a);
+  if(av!==bv)out.push(unit3(mix3(a,b,a[2]/(a[2]-b[2]))));
+ }
+ return out;
+}
+function ball(ctx,x,y,r,s,orientation=null,view=null){
  if(!(r>0)||![x,y,r].every(Number.isFinite))return;
  if(s.ball==='simple'){
   if(r<2){ctx.beginPath();ctx.arc(x,y,3,0,Math.PI*2);ctx.strokeStyle='#ffffff60';ctx.lineWidth=.8;ctx.stroke();}
   ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();return;
  }
- // Readability floor is display-only; actual sphere size and projected center are unchanged.
- const visible=Math.max(2.75,r);if(!sprite)sprite=makeBall();
- const size=visible*128/60;ctx.drawImage(sprite,x-size/2,y-size/2,size,size);
+ const R=Math.max(2.75,r);
+ // The sphere center and world-size projection are unchanged; minimum visual radius aids readability.
+ ctx.save();ctx.translate(x,y);ctx.beginPath();ctx.arc(0,0,R,0,Math.PI*2);ctx.clip();
+ ctx.fillStyle='#e7edf1';ctx.fillRect(-R,-R,R*2,R*2);
+ if(R>=3.5){
+  const o=orientation||worldBasis,v=view||{right:[1,0,0],up:[0,1,0],toward:[0,0,1]};
+  ctx.lineJoin='round';ctx.lineWidth=Math.min(.8,Math.max(.25,R*.025));ctx.strokeStyle='#78848e';
+  for(const f of footballFaces){
+   const pts=visiblePanel(f.points.map(p=>surfacePoint(p,o,v)));
+   if(pts.length<3)continue;
+   ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(p[0]*R,-p[1]*R):ctx.moveTo(p[0]*R,-p[1]*R));ctx.closePath();
+   if(f.dark){ctx.fillStyle='#25303a';ctx.fill();}if(R>=6)ctx.stroke();
+  }
+ }
+ const shade=ctx.createRadialGradient(-R*.33,-R*.38,R*.03,0,0,R*1.05);
+ shade.addColorStop(0,'#ffffff70');shade.addColorStop(.38,'#ffffff12');shade.addColorStop(.7,'#14233113');shade.addColorStop(1,'#07111dbf');
+ ctx.fillStyle=shade;ctx.fillRect(-R,-R,R*2,R*2);ctx.restore();
+ ctx.beginPath();ctx.arc(x,y,R,0,Math.PI*2);ctx.strokeStyle='#101b26';ctx.lineWidth=Math.min(.8,R*.12);ctx.stroke();
 }
-root.BLRReplayGraphics=Object.freeze({settings,attach,defaults,normalize,sky,environment,grass,shadow,ball});
+root.BLRReplayGraphics=Object.freeze({settings,attach,defaults,normalize,sky,environment,grass,shadow,ball,ballView});
 })(globalThis);
