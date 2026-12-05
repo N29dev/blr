@@ -131,19 +131,24 @@ export async function openReplayAnimationPack(files, onChange = () => {}) {
     if (id) clipFiles.set(id, file);
   }
   const manifest = JSON.parse(await catalogue.text());
-  if (manifest.version !== 1 || !Array.isArray(manifest.items)) throw Error('Unsupported animation pack.');
+  return openReplayAnimationSource(manifest, id => clipFiles.get(id), onChange, id => clipFiles.has(id));
+}
+
+export function openReplayAnimationSource(manifest, read, onChange = () => {}, available = () => true) {
+  if (manifest.version !== 1 || !Array.isArray(manifest.items) || manifest.items.length > 4000) throw Error('Unsupported animation pack.');
   const entries = new Map();
   for (const item of manifest.items) {
-    const file = clipFiles.get(item.id);
-    if (validAssetId(item.id) && item.source && file && file.size === item.packedBytes &&
+    if (validAssetId(item.id) && item.source && available(item.id) && Number.isSafeInteger(item.packedBytes) &&
         Number.isSafeInteger(item.bytes) && item.bytes > 0 && item.bytes <= maxClipBytes) {
-      entries.set(item.id, { ...item, file });
+      entries.set(item.id, item);
     }
   }
   if (!entries.size) throw Error('The folder contains no indexed animation files.');
   const load = createClipCache(async id => {
     const entry = entries.get(id);
-    const clip = await readBoundedClip(entry.file, entry.bytes);
+    const file = await read(id, entry.packedBytes);
+    if (!file || file.size !== entry.packedBytes) throw Error('Animation file does not match its indexed size.');
+    const clip = await readBoundedClip(file, entry.bytes);
     if (clip.id !== id) throw Error('Unexpected animation asset ID.');
     return motion.compileSequence(clip);
   });
@@ -152,6 +157,7 @@ export async function openReplayAnimationPack(files, onChange = () => {}) {
   return {
     count: entries.size,
     durationOf: id => entries.get(id)?.duration,
+    peek: id => pinned.get(id) ?? load.peek(id),
     retain(ids) {
       let bytes = 0;
       wanted = new Set();
