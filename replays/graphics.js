@@ -80,7 +80,8 @@ function environment(poly,view,X,Z,G,L,W,mode,background){
   }
   envCache={key,faces};
  }
- const faces=envCache.faces;
+ const [ground,...faces]=envCache.faces;
+ if(ground)poly(ground.pts,ground.color,ground.stroke,.7);
  const order=mode==='top'?faces:faces.map(f=>({f,depth:view(f.center)[2]})).sort((a,b)=>b.depth-a.depth).map(x=>x.f);
  for(const f of order)poly(f.pts,f.color,f.stroke,.7);
 }
@@ -90,7 +91,7 @@ function shadow(poly,p,ground,radius,air=0,ball=false){
  if(!p||!p.every(Number.isFinite)||!Number.isFinite(ground))return;
  const height=Math.max(0,air),fade=1/(1+height/(ball?12:18)),spread=radius*(1+Math.min(2,height/18)*.32);
  for(let k=3;k>=1;k--){
-  const r=spread*(.5+k*.29),a=(ball?.15:.13)*fade;
+  const r=spread*(.5+k*.29),a=(ball ? .15 : .13)*fade;
   poly(Array.from({length:16},(_,i)=>{const angle=i*Math.PI/8;return [p[0]+r*Math.cos(angle),ground+.045,p[2]+r*.8*Math.sin(angle)];}),'rgba(4,12,18,'+a.toFixed(3)+')');
  }
 }
