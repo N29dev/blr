@@ -1,0 +1,388 @@
+{
+  "version": 480,
+  "asOf": "2026-11-28",
+  "flows": [
+    {
+      "name": "Buddha's Blessing",
+      "id": "buddha-s-blessing",
+      "rarity": "Rare",
+      "unobtainable": true,
+      "description": "Additional 25% chance to ankle break opponent when not using dribble, increased movement speed, increased shooting power.",
+      "stats": null
+    },
+    {
+      "name": "Lightning",
+      "id": "lightning",
+      "rarity": "Rare",
+      "unobtainable": false,
+      "description": "Shoot stronger than ever before!",
+      "stats": null
+    },
+    {
+      "name": "Puzzle",
+      "id": "puzzle",
+      "rarity": "Rare",
+      "unobtainable": false,
+      "description": "Increases your general speed and reduces stamina consumption.",
+      "stats": null
+    },
+    {
+      "name": "Genius",
+      "id": "genius",
+      "rarity": "Epic",
+      "unobtainable": false,
+      "description": "Gives everyone on your team 30% flow on activation.",
+      "stats": null
+    },
+    {
+      "name": "Ice",
+      "id": "ice",
+      "rarity": "Epic",
+      "unobtainable": false,
+      "description": "Speed boost, high-arc passes, +15 flow gained for teammates you pass to, and pass receivers get a speed boost.",
+      "stats": {
+        "SpeedAddition": 3,
+        "HomingPass": 2.8,
+        "TeamMateFlowGain": 15,
+        "RecieveSpeed": 1.15
+      }
+    },
+    {
+      "name": "Monster",
+      "id": "monster",
+      "rarity": "Epic",
+      "unobtainable": false,
+      "description": "You get a shorter dribble cooldown & get no speed reduction when acquiring ball.",
+      "stats": null
+    },
+    {
+      "name": "Stealth",
+      "id": "stealth",
+      "rarity": "Epic",
+      "unobtainable": false,
+      "description": "Increases your Stamina Regeneration speed, and makes your shots quicker to release.",
+      "stats": null
+    },
+    {
+      "name": "Crow",
+      "id": "crow",
+      "rarity": "Legendary",
+      "unobtainable": false,
+      "description": "Increased shooting strength and faster tackle speed.",
+      "stats": null
+    },
+    {
+      "name": "Demon Wings",
+      "id": "demon-wings",
+      "rarity": "Legendary",
+      "unobtainable": false,
+      "description": "Your wings increase your jump height, makes your headers stronger, and increases your shot speed.",
+      "stats": null
+    },
+    {
+      "name": "Dribbler",
+      "id": "dribbler",
+      "rarity": "Legendary",
+      "unobtainable": false,
+      "description": "Increased shooting strength, faster movement with the ball, longer dribbles, and bonus flow gained on ankle breaks.",
+      "stats": null
+    },
+    {
+      "name": "Magician Flow",
+      "id": "magician-flow",
+      "rarity": "Legendary",
+      "unobtainable": false,
+      "description": "Slight speed boost and auto-tracking passes; the player you pass to gains speed and shot power.",
+      "stats": {
+        "SpeedAddition": 1.5,
+        "HomingPass": 2.8,
+        "RecieveSpeed": 1.15,
+        "RecieveShotPower": 1.15
+      }
+    },
+    {
+      "name": "Trap",
+      "id": "trap",
+      "rarity": "Legendary",
+      "unobtainable": false,
+      "description": "Speed boost and shot power when receiving ball. -50% Trap & Dash cooldown.",
+      "stats": null
+    },
+    {
+      "name": "Wild Card",
+      "id": "wild-card",
+      "rarity": "Legendary",
+      "unobtainable": false,
+      "description": "Gives you a random boost (Either increased speed, strength, or stamina. Has a Chance to jackpot and give you all 3 buffs at once)",
+      "stats": null
+    },
+    {
+      "name": "Bee Freestyle",
+      "id": "bee-freestyle",
+      "rarity": "Mythic",
+      "unobtainable": false,
+      "description": "Increased Dribble amount, dribble cooldown reduction, increased movement speed, increased ankle break.",
+      "stats": null
+    },
+    {
+      "name": "Contrarian",
+      "id": "contrarian",
+      "rarity": "Mythic",
+      "unobtainable": false,
+      "description": "Speed boost, high arc base pass with auto track, +10 flow to teammates, passes give speed.",
+      "stats": {
+        "SpeedAddition": 5,
+        "TeamMateFlowGain": 10,
+        "PassArc": 0.35
+      }
+    },
+    {
+      "name": "King's Authority",
+      "id": "king-s-authority",
+      "rarity": "Mythic",
+      "unobtainable": false,
+      "description": "-25% tackle cooldown, - stamina loss, +ankle break ragdoll time, +Shot Power, and bonus flow gained on ankle breaks.",
+      "stats": {
+        "AnkleBreakRagdollTime": 1.75,
+        "ShotPowerMultiplier": 1.2,
+        "SlideCooldown": 2.25,
+        "StaminaDrainMultiplier": 0.8
+      }
+    },
+    {
+      "name": "Snake",
+      "id": "snake",
+      "rarity": "Mythic",
+      "unobtainable": false,
+      "description": "+2 Headers. Increased header power and movement speed. Reduced tackle cooldown",
+      "stats": {
+        "ExtraHeaders": 2,
+        "HeaderPowerMultiplier": 1.25,
+        "SlideCooldown": 2.5,
+        "SpeedAddition": 2
+      }
+    },
+    {
+      "name": "Ace Eater",
+      "id": "ace-eater",
+      "rarity": "World Class",
+      "unobtainable": false,
+      "description": "-10% cooldown for base abilities, increased movement speed, +1 Header, +1 Dribble",
+      "stats": {
+        "ExtraDribbles": 1,
+        "SpeedAddition": 3,
+        "AbilityCooldown": 0.9,
+        "DribbleCooldown": 0.8,
+        "ExtraHeaders": 1
+      }
+    },
+    {
+      "name": "Awakened Genius",
+      "id": "awakened-genius",
+      "rarity": "World Class",
+      "unobtainable": false,
+      "description": "Increased dribbles, stronger shots that curve slightly, reduced stamina drain, 20% flow on activation, auto-tracking passes, and pass receivers keep their speed.",
+      "stats": {
+        "ShotPowerMultiplier": 1.2,
+        "VolleyPowerMultiplier": 1.2,
+        "DribbleCooldown": 0.8,
+        "TeamMateFlowGain": 20,
+        "HomingPass": 3.5,
+        "StaminaDrainMultiplier": 0.95,
+        "ShotCurveDivisor": 4,
+        "ShotCurveLaunchDivisor": 3
+      }
+    },
+    {
+      "name": "Demon King",
+      "id": "demon-king",
+      "rarity": "World Class",
+      "unobtainable": false,
+      "description": "Stronger volleys, increased shot power and speed, longer tackle, and reduced stamina drain.",
+      "stats": {
+        "SlideDistanceBoost": 6,
+        "VolleyPowerMultiplier": 1.25,
+        "ShotPowerMultiplier": 1.3,
+        "SpeedAddition": 4,
+        "StaminaDrainMultiplier": 0.9
+      }
+    },
+    {
+      "name": "Destructive Impulses",
+      "id": "destructive-impulses",
+      "rarity": "World Class",
+      "unobtainable": false,
+      "description": "Basic shots become curved shots with strong power, faster movement, reduced tackle cooldown, bonus flow gained on steals, and faster recovery when tackled.",
+      "stats": {
+        "ShotPowerMultiplier": 1.215,
+        "VolleyPowerMultiplier": 1.215,
+        "SlideCooldown": 1.5,
+        "ShotCurveDivisor": 2.75,
+        "ShotCurveLaunchDivisor": 2,
+        "ShotSpeedMultiplier": 0.9,
+        "StealFlowGain": 5,
+        "RagdollRecoveryMultiplier": 0.6
+      }
+    },
+    {
+      "name": "Emperor",
+      "id": "emperor",
+      "rarity": "World Class",
+      "unobtainable": false,
+      "description": "Increased shooting power, increased speed, and 20% reduced ability cooldowns.",
+      "stats": null
+    },
+    {
+      "name": "Master Of All Trades",
+      "id": "master-of-all-trades",
+      "rarity": "World Class",
+      "unobtainable": false,
+      "description": "-25% Chameleon Cooldown, +4% movement speed, auto-track + high-arc M2 passes, +1 dribble, -7% tackle cooldown, +5% shot/volley power",
+      "stats": {
+        "SpeedAddition": 1.5,
+        "DribbleCooldown": 0.8,
+        "ExtraDribbles": 1,
+        "SlideCooldown": 2.1,
+        "ShotPowerMultiplier": 1.05,
+        "VolleyPowerMultiplier": 1.05,
+        "AccuratePassesTime": 0.75,
+        "AbilityCooldown": 0.75,
+        "PassArc": 0.35
+      }
+    },
+    {
+      "name": "Singularity",
+      "id": "singularity",
+      "rarity": "World Class",
+      "unobtainable": false,
+      "description": "+1 Dribble. Passes are more accurate, receiving grants speed & reduces Trap cooldown by 20%. Increased shot & volley power, movement speed.",
+      "stats": {
+        "ShotChargeSpeed": 1.15,
+        "VolleyPowerMultiplier": 1.2,
+        "ExtraDribbles": 2,
+        "AccuratePassesTime": 0.75,
+        "SpeedAddition": 3,
+        "NoBallSpeedReduction": true
+      }
+    },
+    {
+      "name": "Target Man",
+      "id": "target-man",
+      "rarity": "World Class",
+      "unobtainable": true,
+      "description": "Stronger air volley, 1.5x Jump, 20% Speed Boost, 25% Shot Boost, 50% Header Strength Boost",
+      "stats": {
+        "HeaderPowerMultiplier": 1.5,
+        "SpeedAddition": 5,
+        "JumpAddition": 4,
+        "ShotPowerMultiplier": 1.25,
+        "VolleyPowerMultiplier": 1.5,
+        "NoBallSpeedReduction": true
+      }
+    },
+    {
+      "name": "Butterfly Dancer",
+      "id": "butterfly-dancer",
+      "rarity": "Master",
+      "unobtainable": false,
+      "description": "3+ Dribbles, Reduced Dribble CD, increased Ankle Break stun, running speed boost, slight shot increase, and bonus flow gained on ankle breaks.",
+      "stats": {
+        "ShotChargeSpeed": 1.25,
+        "VolleyPowerMultiplier": 1.2,
+        "DribbleCooldown": 0.8,
+        "ExtraDribbles": 3,
+        "AccuratePassesTime": 0.75,
+        "SpeedAddition": 4,
+        "NoBallSpeedReduction": true
+      }
+    },
+    {
+      "name": "Crown Messenger",
+      "id": "crown-messenger",
+      "rarity": "Master",
+      "unobtainable": false,
+      "description": "Auto-track passes, +7% speed, -10% stamina drain, faster tackle cooldown, faster recovery, longer ankle breaks, +2 dribbles, +30 flow for teammates, and -15% ability cooldowns.",
+      "stats": {
+        "AccuratePassesTime": 0.75,
+        "SpeedAddition": 2.3,
+        "StaminaDrainMultiplier": 0.9,
+        "SlideCooldown": 2.25,
+        "RagdollRecoveryMultiplier": 0.75,
+        "AnkleBreakRagdollTime": 1.75,
+        "ExtraDribbles": 2,
+        "TeamMateFlowGain": 30,
+        "AbilityCooldown": 0.85
+      }
+    },
+    {
+      "name": "Godspeed",
+      "id": "godspeed",
+      "rarity": "Master",
+      "unobtainable": false,
+      "description": "Increased velocity, acceleration, stamina regen, shot power and shot-charge speed, with reduced skill cooldown.",
+      "stats": null
+    },
+    {
+      "name": "Brazil",
+      "id": "brazil",
+      "rarity": "Limited",
+      "unobtainable": true,
+      "description": "Increased shooting strength, faster movement with the ball, longer dribbles, and bonus flow gained on ankle breaks.",
+      "stats": {
+        "ShotPowerMultiplier": 1.125,
+        "VolleyPowerMultiplier": 1.125,
+        "BallSpeedAddition": 4,
+        "DribbleDuration": 1,
+        "AnkleBreakFlowGainMultiplier": 1.05
+      }
+    },
+    {
+      "name": "Easter",
+      "id": "easter",
+      "rarity": "Limited",
+      "unobtainable": false,
+      "description": "Increases your jump height, makes your headers stronger, and increases your shot power.",
+      "stats": {
+        "HeaderPowerMultiplier": 1.2,
+        "SpeedAddition": 2.5,
+        "JumpAddition": 2.5,
+        "ShotPowerMultiplier": 1.2
+      }
+    },
+    {
+      "name": "Spain",
+      "id": "spain",
+      "rarity": "Limited",
+      "unobtainable": true,
+      "description": "Gives you a random boost (Either increased speed, strength, or stamina. Has a Chance to jackpot and give you all 3 buffs at once)",
+      "stats": {
+        "ShotPowerMultiplier": 1.25,
+        "VolleyPowerMultiplier": 1.25,
+        "WildCardRNG": true
+      }
+    },
+    {
+      "name": "Homeless Man",
+      "id": "homeless-man",
+      "rarity": "Dev",
+      "unobtainable": true,
+      "description": "Developer-only flow.",
+      "stats": {
+        "SpeedAddition": 8,
+        "ShotPowerMultiplier": 3,
+        "ExtraDribbles": 2
+      }
+    },
+    {
+      "name": "Spade",
+      "id": "spade",
+      "rarity": "Dev",
+      "unobtainable": true,
+      "description": "Developer-only flow.",
+      "stats": {
+        "SpeedAddition": 16,
+        "ShotPowerMultiplier": 1.75
+      }
+    }
+  ]
+}
