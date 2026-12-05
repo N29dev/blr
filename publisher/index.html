@@ -6,7 +6,7 @@
 <header><div><a href="/replays/">← Replay Studio</a><h1>Publisher Studio</h1><small>Restricted match publishing workspace</small></div><div class="row"><a class="button" href="/servers/" id="login" hidden>Connect Roblox account</a><a class="button" href="/auth/logout" id="logout" hidden>Sign out</a></div></header>
 <section class="panel"><h2>Account &amp; access</h2><div id="identity">Checking your Roblox session…</div><p id="access"></p><button type="button" id="copyId" hidden>Copy Roblox ID</button><p id="status" role="status" aria-live="polite"></p></section>
 <section id="workspace" hidden><div class="panel"><div class="row"><h2>Publishing overview</h2><span class="pill" id="uploadBadge">Private upload staging</span></div><div class="metrics"><div class="metric"><small>Access level</small><strong id="role"></strong></div><div class="metric"><small>Configured daily limit</small><strong id="limit"></strong></div></div><p class="notice">Uploads are private drafts. They will not appear on player profiles or in public match history until match boundaries, player identities and statistics are verified.</p></div>
-<section class="panel" id="uploadPanel" hidden><h2>Upload a recording</h2><p>Choose one original compact v2 recorder ZIP (maximum 20 MiB). The server checks the archive structure and recording metadata before accepting it. Full match validation happens separately.</p><form id="uploadForm"><label>Recording ZIP<input id="recordingFile" type="file" accept=".zip,application/zip" required></label><label style="display:flex;align-items:center;gap:6px"><input id="uploadConsent" type="checkbox" required style="width:auto;min-height:0"> I am authorized to upload this recording.</label><button id="uploadButton" type="submit" class="primary">Upload private draft</button></form><progress id="uploadProgress" max="100" value="0" hidden style="width:100%;margin-top:12px"></progress><p id="uploadStatus" role="status" aria-live="polite"></p><div class="row"><h2>Private recordings</h2><button type="button" id="refreshUploads">Refresh</button></div><p id="uploadsEmpty">No recordings uploaded yet.</p><div class="table-wrap" id="uploadsTable" hidden><table><thead><tr><th>Recorded</th><th>Duration</th><th>Frames</th><th>Size</th><th>State</th></tr></thead><tbody id="uploads"></tbody></table></div><button type="button" id="moreUploads" hidden>Load more</button></section><section class="panel"><div class="row"><h2>Your matches</h2><button type="button" id="refresh">Refresh</button></div><p id="matchEmpty">Loading matches…</p><div class="table-wrap" id="matchTable" hidden><table><thead><tr><th>Date (local)</th><th>Mode</th><th>Score</th><th>Status</th><th>Complete</th></tr></thead><tbody id="matches"></tbody></table></div><button type="button" id="moreMatches" hidden>Load more</button></section>
+<section class="panel" id="uploadPanel" hidden><h2>Upload a recording</h2><p>Choose ZIP files or one ZIP containing several compact v2 recording folders. The browser splits them into individual recordings (20 MiB each, 100 MiB per selection). Each is validated and counted separately. Full match validation happens later.</p><form id="uploadForm"><label>Recording ZIP<input id="recordingFile" type="file" accept=".zip,application/zip" multiple required></label><label style="display:flex;align-items:center;gap:6px"><input id="uploadConsent" type="checkbox" required style="width:auto;min-height:0"> I am authorized to upload this recording.</label><button id="uploadButton" type="submit" class="primary">Upload private drafts</button></form><progress id="uploadProgress" max="100" value="0" hidden style="width:100%;margin-top:12px"></progress><p id="uploadStatus" role="status" aria-live="polite"></p><ul id="uploadResults" style="font-size:13px;overflow-wrap:anywhere"></ul><div class="row"><h2>Private recordings</h2><button type="button" id="refreshUploads">Refresh</button></div><p id="uploadsEmpty">No recordings uploaded yet.</p><div class="table-wrap" id="uploadsTable" hidden><table><thead><tr><th>Recorded</th><th>Duration</th><th>Frames</th><th>Size</th><th>State</th></tr></thead><tbody id="uploads"></tbody></table></div><button type="button" id="moreUploads" hidden>Load more</button></section><section class="panel"><div class="row"><h2>Your matches</h2><button type="button" id="refresh">Refresh</button></div><p id="matchEmpty">Loading matches…</p><div class="table-wrap" id="matchTable" hidden><table><thead><tr><th>Date (local)</th><th>Mode</th><th>Score</th><th>Status</th><th>Complete</th></tr></thead><tbody id="matches"></tbody></table></div><button type="button" id="moreMatches" hidden>Load more</button></section>
 <section class="panel" id="admin" hidden><h2>Manage publisher access</h2><p>Grant or revoke publisher access using a permanent Roblox user ID. This panel cannot create or modify admin accounts.</p><form id="permissionForm"><label>Roblox user ID<input id="robloxId" inputmode="numeric" pattern="[0-9]{1,20}" maxlength="20" required></label><label>Daily upload limit<input id="dailyLimit" type="number" min="1" max="1000" step="1" value="10" required></label><label>Access<select id="active"><option value="true">Grant / update</option><option value="false">Revoke</option></select></label><button class="primary" type="submit" id="savePermission">Save</button></form><p id="permissionStatus" role="status" aria-live="polite"></p><div class="table-wrap"><table><thead><tr><th>Roblox ID</th><th>Role</th><th>Access</th><th>Daily limit</th><th>Action</th></tr></thead><tbody id="permissions"></tbody></table></div><button type="button" id="morePermissions" hidden>Load more</button></section></section>
 </main><script>
 'use strict';
@@ -31,16 +31,84 @@ async function loadUploads(reset=false){
  }catch(e){message('uploadStatus',e.message,true);}finally{loadingUploads=false;}
 }
 $('refreshUploads').onclick=()=>loadUploads(true);$('moreUploads').onclick=()=>loadUploads();
-$('uploadForm').onsubmit=e=>{
- e.preventDefault();const file=$('recordingFile').files[0];if(!file||!$('uploadConsent').checked)return;
- if(!file.name.toLowerCase().endsWith('.zip')||file.size>20*1024*1024||!file.size){message('uploadStatus','Choose a nonempty ZIP under 20 MiB.',true);return;}
- $('uploadButton').disabled=true;$('uploadProgress').hidden=false;$('uploadProgress').value=0;message('uploadStatus','Uploading private recording…');
- const xhr=new XMLHttpRequest();xhr.open('POST',base+'uploads');xhr.setRequestHeader('Content-Type','application/zip');xhr.setRequestHeader('Accept','application/json');xhr.timeout=180000;
- xhr.upload.onprogress=x=>{if(x.lengthComputable)$('uploadProgress').value=100*x.loaded/x.total;if(x.loaded===x.total)message('uploadStatus','Checking archive and saving to private storage…');};
- const done=()=>{$('uploadButton').disabled=false;$('uploadProgress').hidden=true;};
- xhr.onload=()=>{done();let d;try{d=JSON.parse(xhr.responseText);}catch{message('uploadStatus','Invalid server response.',true);return;}if(xhr.status===201){message('uploadStatus','Private draft saved. Awaiting match review.');$('uploadForm').reset();loadUploads(true);}else message('uploadStatus',statuses[d.error]||d.error||'Upload failed.',true);};
- xhr.onerror=xhr.ontimeout=()=>{done();message('uploadStatus','Upload interrupted. Refresh recordings before retrying.',true);};
- xhr.send(file);
+// Split multi-recording ZIPs without decompressing frame data. Each output is a
+// standard ZIP with freshly generated headers and the original compressed payload/CRC.
+const MAX_RECORDING=20*1024*1024,MAX_ARCHIVE=100*1024*1024,MAX_GROUPS=50;
+async function splitRecordingArchive(file){
+ if(!file.size||file.size>MAX_ARCHIVE||!file.name.toLowerCase().endsWith('.zip'))throw Error('Choose a ZIP no larger than 100 MiB.');
+ const bytes=new Uint8Array(await file.arrayBuffer()),v=new DataView(bytes.buffer),u16=i=>v.getUint16(i,true),u32=i=>v.getUint32(i,true),n=bytes.length;
+ const bad=()=>{throw Error('Unsupported archive structure. Use recorder folders containing metadata, players and chunks.');};
+ let end=-1;for(let i=n-22;i>=Math.max(0,n-65557);i--)if(u32(i)===0x06054b50&&i+22+u16(i+20)===n){end=i;break;}
+ if(end<0||u16(end+4)||u16(end+6)||u16(end+8)!==u16(end+10))bad();
+ const count=u16(end+10),start=u32(end+16),size=u32(end+12);
+ if(!count||count>30000||start+size!==end)bad();
+ const groups=new Map(),decoder=new TextDecoder('utf-8',{fatal:true}),encoder=new TextEncoder();let pos=start;
+ for(let i=0;i<count;i++){
+  if(pos+46>end||u32(pos)!==0x02014b50)bad();
+  const flags=u16(pos+8),method=u16(pos+10),crc=u32(pos+16),packed=u32(pos+20),raw=u32(pos+24),nl=u16(pos+28),xl=u16(pos+30),cl=u16(pos+32),offset=u32(pos+42);
+  if(!nl||nl>1024||pos+46+nl+xl+cl>end||flags&65||![0,8].includes(method)||u16(pos+34))bad();
+  const name=decoder.decode(bytes.subarray(pos+46,pos+46+nl));pos+=46+nl+xl+cl;
+  if(name.includes('\\')||name.startsWith('/')||name.split('/').some(p=>p==='..'||p==='.')||name.includes('\0'))bad();
+  if(name.endsWith('/')||name.startsWith('__MACOSX/')||name.split('/').at(-1)==='.DS_Store')continue;
+  const parts=name.split('/'),base=parts.pop(),folder=parts.join('/');
+  if(!/^(metadata|players)\.json$/.test(base)&&!/^chunk_\d{6}\.json$/.test(base))bad();
+  if(offset+30>start||u32(offset)!==0x04034b50||u16(offset+6)!==flags||u16(offset+8)!==method)bad();
+  const localN=u16(offset+26),localX=u16(offset+28),dataStart=offset+30+localN+localX;
+  if(dataStart+packed>start||decoder.decode(bytes.subarray(offset+30,offset+30+localN))!==name)bad();
+  if(!groups.has(folder)){groups.set(folder,new Map());if(groups.size>MAX_GROUPS)throw Error('Maximum 50 recording folders per archive.');}
+  const entries=groups.get(folder);if(entries.has(base))bad();
+  entries.set(base,{base,method,crc,packed,raw,data:bytes.subarray(dataStart,dataStart+packed)});
+ }
+ if(pos!==end||!groups.size)bad();
+ const output=[];
+ for(const [folder,entries] of groups){
+  if(!entries.has('metadata.json')||!entries.has('players.json')||entries.size<3||entries.size>2000)bad();
+  const local=[],central=[];let offset=0,centralSize=0,expanded=0;
+  for(const e of entries.values()){
+   expanded+=e.raw;if(expanded>64*1024*1024||e.raw>2*1024*1024)throw Error('Recording exceeds server expanded size limit: '+(folder||file.name));
+   const name=encoder.encode(e.base),l=new Uint8Array(30),c=new Uint8Array(46),lv=new DataView(l.buffer),cv=new DataView(c.buffer);
+   lv.setUint32(0,0x04034b50,true);lv.setUint16(4,20,true);lv.setUint16(8,e.method,true);lv.setUint32(14,e.crc,true);lv.setUint32(18,e.packed,true);lv.setUint32(22,e.raw,true);lv.setUint16(26,name.length,true);
+   cv.setUint32(0,0x02014b50,true);cv.setUint16(4,20,true);cv.setUint16(6,20,true);cv.setUint16(10,e.method,true);cv.setUint32(16,e.crc,true);cv.setUint32(20,e.packed,true);cv.setUint32(24,e.raw,true);cv.setUint16(28,name.length,true);cv.setUint32(42,offset,true);
+   local.push(l,name,e.data);central.push(c,name);offset+=l.length+name.length+e.packed;centralSize+=c.length+name.length;
+  }
+  const footer=new Uint8Array(22),fv=new DataView(footer.buffer);fv.setUint32(0,0x06054b50,true);fv.setUint16(8,entries.size,true);fv.setUint16(10,entries.size,true);fv.setUint32(12,centralSize,true);fv.setUint32(16,offset,true);
+  const label=folder.split('/').at(-1)||file.name.replace(/\.zip$/i,'');
+  const blob=new Blob([...local,...central,footer],{type:'application/zip'});
+  if(blob.size>MAX_RECORDING)throw Error('Recording exceeds 20 MiB: '+label);
+  output.push({label,blob});
+ }
+ return output;
+}
+function uploadOne(blob,onProgress){
+ return new Promise(resolve=>{
+  const xhr=new XMLHttpRequest();xhr.open('POST',base+'uploads');xhr.setRequestHeader('Content-Type','application/zip');xhr.setRequestHeader('Accept','application/json');xhr.timeout=180000;
+  xhr.upload.onprogress=e=>{if(e.lengthComputable)onProgress(e.loaded/e.total);};
+  xhr.onload=()=>{let d;try{d=JSON.parse(xhr.responseText);}catch{resolve({ok:false,error:'Invalid server response.'});return;}resolve({ok:xhr.status===201,error:statuses[d.error]||d.error||'Upload failed.',status:xhr.status});};
+  xhr.onerror=xhr.ontimeout=()=>resolve({ok:false,error:'Upload interrupted. Refresh recordings before retrying.'});
+  xhr.send(blob);
+ });
+}
+$('uploadForm').onsubmit=async e=>{
+ e.preventDefault();const files=[...$('recordingFile').files];if(!files.length||!$('uploadConsent').checked)return;
+ $('uploadButton').disabled=true;$('recordingFile').disabled=true;$('uploadProgress').hidden=false;$('uploadProgress').value=0;$('uploadResults').replaceChildren();
+ let ok=0,failed=0;
+ const result=(label,detail,success)=>{const li=document.createElement('li');li.textContent=label+' — '+detail;li.classList.toggle('danger',!success);$('uploadResults').append(li);};
+ try{
+  if(files.length>50||files.reduce((n,f)=>n+f.size,0)>MAX_ARCHIVE)throw Error('Choose up to 50 ZIPs totaling at most 100 MiB.');
+  const queue=[];
+  for(const file of files){message('uploadStatus','Preparing '+file.name+'…');try{queue.push(...await splitRecordingArchive(file));}catch(err){failed++;result(file.name,err.message,false);}}
+  if(queue.length>MAX_GROUPS)throw Error('Select at most 50 recordings per batch.');
+  for(let i=0;i<queue.length;i++){
+   const item=queue[i];message('uploadStatus','Uploading '+(i+1)+' / '+queue.length+' · '+item.label);
+   const r=await uploadOne(item.blob,fraction=>{$('uploadProgress').value=100*(i+fraction)/queue.length;});
+   if(r.ok){ok++;result(item.label,'Private draft saved',true);}else{failed++;result(item.label,r.error,false);}
+   $('uploadProgress').value=100*(i+1)/queue.length;
+   if(r.status===429||r.status===401||r.status===403){for(const rest of queue.slice(i+1)){failed++;result(rest.label,'Not attempted — access or quota limit',false);}break;}
+  }
+  message('uploadStatus',ok+' saved · '+failed+' failed or skipped.',failed>0);
+  if(ok&&!failed)$('uploadForm').reset();
+ }catch(err){message('uploadStatus',err.message,true);}
+ finally{$('uploadButton').disabled=false;$('recordingFile').disabled=false;$('uploadProgress').hidden=true;await loadUploads(true);}
 };
 $('refresh').onclick=()=>loadMatches(true);$('moreMatches').onclick=()=>loadMatches();$('morePermissions').onclick=()=>loadPermissions();
 $('copyId').onclick=async()=>{if(!account?.profile?.id)return;try{await navigator.clipboard.writeText(account.profile.id);message('status','Roblox ID copied.');}catch{message('status','Roblox ID: '+account.profile.id);}};
