@@ -21,5 +21,11 @@
       "binding": "REPLAY_BUCKET",
       "bucket_name": "blr-replays"
     }
+  ],
+  "services": [
+    {
+      "binding": "ACCOUNT_AUTH",
+      "service": "glutony"
+    }
   ]
 }
