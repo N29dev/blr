@@ -142,7 +142,7 @@ export async function hydrateAnnouncements(){
  if(style)target=$('#wiki-style-detail');if(flow)target=$('.kb-article article');if(!target)return;
  const known=['updates','codes','abilities','mechanics','progression','evolutions','cosmetics'];if(!style&&!flow&&!known.includes(route))return;
  try{
- const [response,og,qol]=await Promise.all([fetch('/wiki/records/'+route+'.json?v=1'),fetch('/wiki/og-update.json?v=1').then(r=>r.ok?r.json():null).catch(()=>null),fetch('/wiki/qol-2026-11-28.json?v=1').then(r=>r.ok?r.json():null).catch(()=>null)]);
+ const [response,og,qol]=await Promise.all([fetch('/wiki/records/'+route+'.json?v=2'),fetch('/wiki/og-update.json?v=1').then(r=>r.ok?r.json():null).catch(()=>null),fetch('/wiki/qol-2026-11-28.json?v=1').then(r=>r.ok?r.json():null).catch(()=>null)]);
  if(!response.ok)throw Error('Archive unavailable');
  const data=await response.json();
  if(style){
@@ -150,11 +150,11 @@ export async function hydrateAnnouncements(){
   if(qol?.official?.styles?.includes(slug))history.unshift(qol.official);
   const changes=qol?.audit?.balanceChanges?.filter(c=>c.style===slug)||[];
   if(changes.length)history.unshift({...qol.audit,styles:[slug],balanceChanges:changes,text:'November 28 client snapshot comparison. See the current moveset for updated configured values; runtime/server values remain separate.'});
-  updateStyle(target,{...data,history});
-  import('./technical-abilities.mjs?v=55').then(m=>m.renderTechnicalAbilities(target,slug)).catch(()=>{});
+  history.sort((a,b)=>b.date.localeCompare(a.date));updateStyle(target,{...data,history});
+  import('./technical-abilities.mjs?v=56').then(m=>m.renderTechnicalAbilities(target,slug)).catch(()=>{});
   import('./tested-ui.mjs?v=6').then(m=>m.renderTestedAbilities(target,slug,history)).catch(()=>{});
  }else if(flow)updateFlow(target,data);
- else if(route==='updates'){const observations=await fetch('/wiki/community-findings.json?v=3').then(r=>r.ok?r.json():[]).catch(()=>[]);renderUpdateViews(target,[...(qol?[qol.official]:[]),...(og?[ogPatch(og)]:[]),...data],qol?.audit,Array.isArray(observations)?observations:[]);}
+ else if(route==='updates'){const observations=await fetch('/wiki/community-findings.json?v=4').then(r=>r.ok?r.json():[]).catch(()=>[]);renderUpdateViews(target,[...(qol?[qol.official]:[]),...(og?[ogPatch(og)]:[]),...data].sort((a,b)=>b.date.localeCompare(a.date)),qol?.audit,Array.isArray(observations)?observations:[]);}
  else if(route==='codes'){const fresh=og?og.codes.map(c=>({...c,id:og.id,date:og.date,source:og.source,sourceLabel:og.sourceLabel})):[];renderCodes(target,[...(qol?.codes||[]),...fresh,...data]);}
  else if(route==='abilities')renderAbilityIndex(target,data);
  else if(route==='cosmetics'){
