@@ -293,6 +293,35 @@ async function hideMatch(request,env,identity,id){
  return results[0].meta.changes===1?response({ok:true}):fail('not_found',404);
 }
 
+
+// Explicit opt-in: serve the full original single-candidate recording via Worker.
+async function setReplaySharing(request,env,identity,id){
+ if(request.headers.get('Origin')!==ORIGIN)return fail('invalid_origin',403);
+ if(!request.headers.get('Content-Type')?.startsWith('application/json'))return fail('invalid_content_type',415);
+ let body;try{body=JSON.parse(new TextDecoder().decode(await boundedBytes(request.body,1024)));}catch{return fail('invalid_body',400);}
+ if(typeof body?.enabled!=='boolean'||body.enabled&&body.confirmFullRecording!==true)return fail('invalid_sharing_confirmation',400);
+ const db=env.MATCH_DB,actor=identity.profile.id,now=Date.now();
+ const m=await first(db,"SELECT m.id,m.publisher_id,m.review_upload_id,m.review_candidate,u.object_key,u.sha256,u.bytes,u.recorder_version,u.state AS upload_state,r.summary_json FROM matches m JOIN replay_uploads u ON u.id=m.review_upload_id JOIN replay_reviews r ON r.upload_id=u.id AND r.version=? AND r.state='resolved' WHERE m.id=? AND m.publisher_id=? AND m.status='published' AND u.publisher_id=m.publisher_id",[REVIEW_VERSION,id,actor]);
+ if(!m)return fail('not_found',404);
+ if(body.enabled){
+  const summary=JSON.parse(m.summary_json);
+  if(m.upload_state!=='ready'||summary.candidates.length!==1||m.review_candidate!==0)return fail('single_match_recording_required',409);
+  const obj=await env.REPLAY_BUCKET.head(m.object_key);if(!obj||obj.size!==m.bytes)return fail('recording_unavailable',404);
+  const sql="INSERT INTO replays(id,match_id,uploader_id,object_key,sha256,bytes,recorder_version,state,created_at) SELECT ?,?,?,?,?,?,?,'ready',? WHERE EXISTS(SELECT 1 FROM matches m JOIN publishers p ON p.roblox_id=m.publisher_id JOIN replay_uploads u ON u.id=m.review_upload_id WHERE m.id=? AND m.publisher_id=? AND m.status='published' AND p.active=1 AND u.state='ready' AND u.object_key=?) ON CONFLICT(id) DO UPDATE SET state='ready' WHERE replays.match_id=excluded.match_id AND replays.uploader_id=excluded.uploader_id AND replays.object_key=excluded.object_key AND replays.state!='ready'";
+  const results=await db.batch([
+   db.prepare(sql).bind(m.review_upload_id,id,actor,m.object_key,m.sha256,m.bytes,m.recorder_version,now,id,actor,m.object_key),
+   db.prepare("INSERT INTO publisher_audit(actor_id,action,target_id,created_at) SELECT ?,'replay_share',?,? WHERE changes()=1").bind(actor,id,now)
+  ]);
+  if(results[0].meta.changes!==1){const existing=await first(db,"SELECT r.id FROM replays r JOIN matches m ON m.id=r.match_id JOIN publishers p ON p.roblox_id=m.publisher_id WHERE r.match_id=? AND r.uploader_id=? AND r.state='ready' AND m.status='published' AND p.active=1",[id,actor]);if(!existing)return fail('sharing_conflict',409);}
+ }else{
+  await db.batch([
+   db.prepare("UPDATE replays SET state='rejected' WHERE match_id=? AND uploader_id=? AND state='ready' AND EXISTS(SELECT 1 FROM publishers WHERE roblox_id=? AND active=1)").bind(id,actor,actor),
+   db.prepare("INSERT INTO publisher_audit(actor_id,action,target_id,created_at) SELECT ?,'replay_unshare',?,? WHERE changes()=1").bind(actor,id,now)
+  ]);
+ }
+ return response({ok:true,enabled:body.enabled});
+}
+
 async function publisherRoute(request,env,url,parts){
  const identity=await publisherIdentity(request,env);
  if(parts.length===2&&parts[1]==='me'&&request.method==='GET'){
@@ -300,6 +329,7 @@ async function publisherRoute(request,env,url,parts){
  }
  if(!identity)return fail('sign_in_required',401);
  if(!identity.permission)return fail('publisher_access_required',403);
+ if(parts.length===4&&parts[1]==='matches'&&ID.test(parts[2])&&parts[3]==='replay-sharing'&&request.method==='POST')return setReplaySharing(request,env,identity,parts[2]);
  if(parts.length===4&&parts[1]==='uploads'&&ID.test(parts[2])&&parts[3]==='publish'&&request.method==='POST')return publishCandidate(request,env,identity,parts[2]);
  if(parts.length===4&&parts[1]==='matches'&&ID.test(parts[2])&&parts[3]==='hide'&&request.method==='POST')return hideMatch(request,env,identity,parts[2]);
  if(parts.length===4&&parts[1]==='uploads'&&ID.test(parts[2])&&parts[3]==='review')return reviewRoute(request,env,identity,parts[2]);
@@ -315,7 +345,7 @@ async function publisherRoute(request,env,url,parts){
  }
 
  if(request.method==='GET'&&parts.length===2&&parts[1]==='matches'){
-  const p=page(url),items=await rows(env.MATCH_DB,'SELECT id,mode,started_at,duration_ms,home_score,away_score,status,complete,created_at,published_at FROM matches WHERE publisher_id=? ORDER BY created_at DESC,id DESC LIMIT ? OFFSET ?',[identity.profile.id,p.limit+1,p.offset]);
+  const p=page(url),items=await rows(env.MATCH_DB,"SELECT m.id,m.mode,m.started_at,m.duration_ms,m.home_score,m.away_score,m.status,m.complete,m.created_at,m.published_at,EXISTS(SELECT 1 FROM replays r WHERE r.match_id=m.id AND r.state='ready') AS replay_shared FROM matches m WHERE m.publisher_id=? ORDER BY m.created_at DESC,m.id DESC LIMIT ? OFFSET ?",[identity.profile.id,p.limit+1,p.offset]);
   return response(paginated(items,p));
  }
  if(parts[1]==='permissions'){
@@ -385,7 +415,7 @@ export default {async fetch(request,env){
     const [players,styles,replays]=await Promise.all([
      rows(db,'SELECT mp.roblox_id,p.username,p.display_name,mp.team,mp.position,mp.played_ms,mp.goals,mp.assists,mp.saves,mp.steals,mp.ankle_breaks,mp.points,mp.rating,mp.rating_version,mp.stats_quality FROM match_players mp JOIN players p ON p.roblox_id=mp.roblox_id WHERE mp.match_id=? ORDER BY mp.team,mp.points DESC,mp.roblox_id',[id]),
      rows(db,'SELECT roblox_id,style,played_ms FROM match_styles WHERE match_id=? ORDER BY roblox_id,played_ms DESC',[id]),
-     rows(db,"SELECT id,bytes,recorder_version FROM replays WHERE match_id=? AND state='ready' ORDER BY created_at",[id])
+     rows(db,"SELECT r.id,r.bytes,r.recorder_version FROM replays r JOIN matches m ON m.id=r.match_id JOIN publishers p ON p.roblox_id=m.publisher_id WHERE r.match_id=? AND r.state='ready' AND m.status='published' AND p.active=1 ORDER BY r.created_at",[id])
     ]);
     return response({match,players,styles,replays});
    }
@@ -394,7 +424,7 @@ export default {async fetch(request,env){
     return response(paginated(await rows(db,'SELECT seq,at_ms,kind,roblox_id,team FROM match_events WHERE match_id=? ORDER BY seq LIMIT ? OFFSET ?',[id,p.limit+1,p.offset]),p));
    }
    if(parts.length===4&&parts[2]==='replays'&&ID.test(parts[3])){
-    const rec=await first(db,"SELECT r.object_key FROM replays r JOIN matches m ON m.id=r.match_id WHERE r.id=? AND m.id=? AND r.state='ready' AND m.status='published'",[parts[3],id]);if(!rec)return fail('not_found',404);
+    const rec=await first(db,"SELECT r.object_key FROM replays r JOIN matches m ON m.id=r.match_id JOIN publishers p ON p.roblox_id=m.publisher_id WHERE r.id=? AND m.id=? AND r.state='ready' AND m.status='published' AND p.active=1",[parts[3],id]);if(!rec)return fail('not_found',404);
     const obj=await env.REPLAY_BUCKET.get(rec.object_key);if(!obj)return fail('not_found',404);
     return new Response(obj.body,{headers:{'Content-Type':'application/zip','Content-Disposition':'attachment; filename="blr-replay.zip"','Content-Length':String(obj.size),'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
    }
