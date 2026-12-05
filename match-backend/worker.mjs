@@ -142,9 +142,20 @@ function reviewPlayer(s,id,roster){
  }
  return s.players[id];
 }
-function scanFrame(s,frame,roster,meta){
+function scanFrame(s,frame,roster,meta,prior){
  if(!Array.isArray(frame)||frame.length!==3||!Number.isFinite(frame[0])||frame[0]<0||frame[0]<=s.lastT||frame[0]>meta.duration+1||!Array.isArray(frame[1])||frame[1].length>64||!frame[2]||typeof frame[2]!=='object'||Array.isArray(frame[2]))invalid();
- const [t,actors,f]=frame;s.frames++;s.lastT=t;
+ const [t,actors,f]=frame;
+ const seen=new Set();
+ for(const a of actors){
+  if(!Array.isArray(a)||a.length<5||a.length>6||!LOCAL_ID.test(String(a[0]))||![1,2].includes(a[1])||![0,1].includes(a[2])||typeof a[3]!=='boolean'||!Array.isArray(a[4])||(a.length===6&&(!a[5]||typeof a[5]!=='object'||Array.isArray(a[5]))))invalid();
+  const id=String(a[0]),mask=a[4][0];
+  if(seen.has(id)||!Number.isInteger(mask)||mask<0||mask>63||(!prior.has(id)&&mask!==63))invalid();seen.add(id);
+  const cf=prior.get(id)?.slice()||Array(6);let k=1;
+  for(let j=0;j<6;j++)if(mask&(1<<j))cf[j]=a[4][k++];
+  if(k!==a[4].length||cf.some(x=>!Number.isFinite(x)||Math.abs(x)>1e7))invalid();
+  prior.set(id,cf);
+ }
+ s.frames++;s.lastT=t;
  if(s.frames>meta.frames)invalid();
  if(f.scoreboard){
   const home=asCount(f.scoreboard.home),away=asCount(f.scoreboard.away),timer=reviewClock(f.scoreboard.timer);
@@ -163,7 +174,6 @@ function scanFrame(s,frame,roster,meta){
  }
  if(!s.first||s.waiting)return;
  for(const a of actors){
-  if(!Array.isArray(a)||!LOCAL_ID.test(String(a[0]))||!Array.isArray(a[4])||a[4].length<2||a[4].length>7||a[4].some(x=>!Number.isFinite(x)))invalid();
   const id=String(a[0]),p=reviewPlayer(s,id,roster),style=a[5]?.style;
   if(p&&typeof style==='string'&&style.length>0&&style.length<=80&&!p.styles.includes(style)&&p.styles.length<32)p.styles.push(style);
  }
@@ -221,8 +231,8 @@ async function reviewRoute(request,env,identity,id){
    const end=Math.min(cursor+REVIEW_BATCH,meta.chunks);
    for(let i=cursor+1;i<=end;i++){
     const chunk=await zipJson(files.get('chunk_'+String(i).padStart(6,'0')+'.json'),2*1024*1024);
-    if(chunk?.format!=='blr-compact-v1'||!Array.isArray(chunk.frames)||!chunk.frames.length)invalid();
-    for(const f of chunk.frames)scanFrame(summary,f,roster,meta);
+    if(chunk?.format!=='blr-compact-v1'||!Array.isArray(chunk.frames)||!chunk.frames.length||chunk.frames.length>1000)invalid();
+    const prior=new Map();for(const f of chunk.frames)scanFrame(summary,f,roster,meta,prior);
    }
    cursor=end;
    if(cursor===meta.chunks){if(summary.frames!==meta.frames||Math.abs(summary.lastT-meta.duration)>1)invalid();finishCandidate(summary,meta,null,'end_of_recording');resetCandidate(summary);state='scanned';}
