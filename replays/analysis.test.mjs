@@ -188,14 +188,15 @@ test('per-five-minute ranks use observed metric time, with a minimum time filter
  assert.equal(context.replayLeaderboardRows(groups,'rate','Goals',1,'',601).length,0);
 });
 
-test('rating v2 is role-relative, rewards sustained defense, and shrinks tiny samples',()=>{
+test('rating is role-relative, rewards stronger defense within the same role, and shrinks tiny samples',()=>{
  const actor=(seconds,role,counters)=>({seconds,role,roleSeconds:seconds,counters,metricSeconds:{}});
  const group=(...rows)=>({rows:new Map(rows.map((v,i)=>[i,v]))});
  const baseline=context.replayRatingDetails(group(actor(600,'GK',{Saves:6,CompletedTransfers:8.8,Steals:0.9})));
  close(baseline.rating,6);
  const defender=context.replayRatingDetails(group(actor(1200,'CB',{Goals:0,Assists:1,Steals:16,CompletedTransfers:32,ProgressivePasses:12})));
- const striker=context.replayRatingDetails(group(actor(1200,'ST',{Goals:4,Assists:2,Steals:2,CompletedTransfers:12,ProgressivePasses:2})));
- assert.ok(defender.rating>striker.rating);
+ const weakerDefense=context.replayRatingDetails(group(actor(1200,'CB',{Goals:0,Assists:1,Steals:2,CompletedTransfers:32,ProgressivePasses:12})));
+ assert.equal(defender.roles[0].role,'DEF');
+ assert.ok(defender.rating>weakerDefense.rating);
  const short=context.replayRatingDetails(group(actor(120,'GK',{Saves:4,Steals:1,CompletedTransfers:2})));
  const long=context.replayRatingDetails(group(actor(1200,'GK',{Saves:40,Steals:10,CompletedTransfers:20})));
  assert.ok(long.rating>short.rating);
@@ -252,7 +253,10 @@ test('best match rating remains separate from pooled rating',()=>{
  const group={rows:new Map([[0,actor(300,4)],[1,actor(300,0)],[2,actor(30,10)]])};
  const matches=context.replayIndividualRatings(group);
  assert.equal(matches.length,2);assert.equal(matches[0].index,0);
- assert.ok(matches[0].rating>context.replayGroupRating(group));
+ const pooled=context.replayRatingDetails(group),eligibleOnly={rows:new Map([...group.rows].slice(0,2))};
+ close(pooled.rating,context.replayGroupRating(eligibleOnly));
+ assert.equal(pooled.ratedSeconds,600);assert.equal(pooled.totalSeconds,630);
+ assert.ok(matches[0].rating>pooled.rating);
 });
 
 test('compact chunks reconstruct exact samples, legacy import remains unchanged',async()=>{

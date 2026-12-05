@@ -495,10 +495,12 @@ function replayRatingMetric(a,key,role,target){
  if(!observed(key))return null;
  const duration=seconds(key);return duration?{count:c[key],seconds:duration,reliability:1}:null;
 }
+const REPLAY_RATING_MIN_MATCH_SECONDS=120;
 function replayRatingDetails(group){
  const rows=[...(group?.rows.values()||[])],totalSeconds=rows.reduce((s,a)=>s+(Number.isFinite(a.seconds)?Math.max(0,a.seconds):0),0),buckets=new Map();
  for(const a of rows){
-  if(!(a.seconds>0))continue;
+  // A match below the individual time minimum supplies no rating counters.
+  if(!Number.isFinite(a.seconds)||a.seconds<REPLAY_RATING_MIN_MATCH_SECONDS)continue;
   const info=replayRatingRoleInfo(a),role=info.role;
   if(!buckets.has(role))buckets.set(role,{role,seconds:0,roleEvidence:0,metrics:new Map()});
   const bucket=buckets.get(role);bucket.seconds+=a.seconds;bucket.roleEvidence+=a.seconds*info.reliability;
@@ -530,7 +532,7 @@ function replayRatingDetails(group){
   if(!eligible)continue;
   ratedSeconds+=bucket.seconds;evidenceSeconds+=evidence*bucket.seconds;weightedUtility+=utility*roleReliability*bucket.seconds;
  }
- const eligible=ratedSeconds>=120&&ratedSeconds>=totalSeconds*.5;
+ const eligible=ratedSeconds>=REPLAY_RATING_MIN_MATCH_SECONDS&&ratedSeconds>=totalSeconds*.5;
  const u=ratedSeconds?weightedUtility/ratedSeconds:0;
  // Reference level remains 6. The positive scale expands meaningful
  // above-reference utility without guaranteeing anyone an 8 or 9.
