@@ -30,6 +30,32 @@ export const NAGI_CATALOG={
  }
 };
 
+
+ // v482: keep old simulation exports for historical consumers; the current catalog
+ // uses the new NEL configuration and does not reuse the retired ability previews.
+ const oldNagiEntries=NAGI_CATALOG.nagi.entries;
+ const cfgCd=v=>cfg('Cooldown',v,'s');
+ const pending=['Live activation timing','Player i-frames','Ball i-frames','Measured range and endlag'];
+ const current=(name,kit,input,variant,condition,stats,description)=>({...entry(name,kit,input,variant,condition,stats,description,pending),v482:true,preview:false});
+ NAGI_CATALOG.nagi.reviewedOn='client configuration · v482 · 5 Dec 2026';
+ NAGI_CATALOG.nagi.summary='Legendary Nagi and NEL quest/mastery evolution share this page. The new v482 selector uses possession and follow-up states.';
+ NAGI_CATALOG.nagi.entries=[
+  ...oldNagiEntries.filter(x=>x.variant==='Regular'&&x.name!=='I Am Nagi'),
+  current('Fake Volley','base','C','Mastery I','On-ball; NEL C unlocked.',[cfgCd(25)],'On-ball feint. In awakening a successful fake can unlock Two Stage Volley.'),
+  current('Blackhole Trap','base','C','Mastery I','Off-ball; NEL C unlocked.',[cfgCd(25),cfg('Trap distance parameter',65,'stud')],'Trap branch when the player lacks possession. A successful trap changes C to Breakdance Shot. The configured distance is not a measured hitbox.'),
+  current('Breakdance Shot','base','C','Mastery I','After Blackhole Trap.',[cfgCd(25),...shot(189,.05)],'New v482 follow-up configuration; separate from the retired Skull Trap follow-up.'),
+  current('Zero Reset Turn','base','V','Mastery II','On-ball; NEL V unlocked.',[cfgCd(27),cfg('Movement distance parameter',63,'stud'),cfg('Activation range parameter',30,'stud')],'Reworked on-ball move. Shared configured cooldown reduced from 45 s to 27 s. Old steering demonstration does not represent this implementation.'),
+  current('Death Flick','base','V','Mastery II','Off-ball; NEL V unlocked.',[cfgCd(20),cfg('Travel distance parameter',43,'stud')],'Off-ball alternative to Zero Reset Turn. Distance parameter is not measured displacement.'),
+  current('Genius Shot','base','B','Mastery III','On-ball; NEL B unlocked.',[cfgCd(35),...shot(165,.1)],'New on-ball shot. Configured power and tilt do not establish the full launch equation.'),
+  current('Juggling Shot','base','B','Mastery III','Off-ball, or juggle follow-up state.',[cfgCd(25),cfg('Shot cooldown',40,'s'),cfg('Travel distance parameter',6,'stud'),cfg('Ball activation range parameter',14,'stud'),cfg('Follow-up window',1.5,'s'),cfg('Miss endlag parameter',.6,'s'),...shot(180,.2)],'The new configuration separates the trap and shot stages. B selects the shot follow-up after a successful juggle.'),
+  current('Jumping Turn','awakening','B','Regular','Awakened and on-ball.',[cfgCd(70),...shot(161.5,.2)],'Legendary Nagi animation rework. Announced as Jumping Turn; the client selector still displays I Am Nagi.'),
+  current('Two Stage Volley','awakening','C','Mastery IV','On-ball after a successful Fake Volley.',[cfgCd(40),...shot(171,.18)],'New feint-triggered configuration; the old off-ball B volley is not the same ability.'),
+  {...oldNagiEntries.find(x=>x.name==='Effortless Miracle'),description:'Awakened V aerial ability. After use, V selects the new Zero Reset Turn. Client implementation unchanged in the matched export.',v482:true,preview:false},
+  {...oldNagiEntries.find(x=>x.name==='Five Stage Volley'),description:'Awakened B on-ball ability; configuration unchanged. Animation changes announced; additional rework is planned.',v482:true,preview:false}
+ ];
+ NAGI_CATALOG.nagi.awakeningNote='Mastery IV selects the current NEL C trap/feint branches (including Two Stage Volley after a successful fake), V Effortless Miracle until used then Zero Reset Turn, and B Five Stage Volley.';
+ NAGI_CATALOG.nagi.archive='Older standalone NEL modules and v480 models are historical references, not the active v482 quest kit.';
+
 export const NAGI_SHOTS=Object.freeze({
  'Trap Shot':{p:130,k:.35,mode:'additive',aim:'Camera elevation (°)',confirmed:true,requestDelay:.35,animation:'140530897604940'},
  'Breakdance Shot':{p:170,k:.1,mode:'minimum',aim:'Camera elevation (°)',helper:'Shared shot helper',requestDelay:1.5},
@@ -40,11 +66,17 @@ export const NAGI_SHOTS=Object.freeze({
  'Two Stage Volley':{p:171,k:.18,mode:'minimum',aim:'Camera elevation (°)',helper:'Shared cutscene helper',captureAim:true}
 });
 export const NAGI_OBSERVATIONS=Object.freeze({trap:{observedCleanCatches:5,observedDelay:[.395,.423],largestSampleDistance:23.69,largestHorizontal:17.47,largestVertical:22.93,serverRange:null,serverShape:null},skullTrap:{serverRange:null,serverShape:null}});
-export function nagiSelect({awk=false,mastery=0,disabled=[],trapped=false,trapShot=false,usedEffortless=false,onBall=false}={}){
+export function nagiSelect({awk=false,mastery=0,disabled=[],trapped=false,trapShot=false,blackholeTrap=trapShot,fakeVolleyWindow=false,juggling=false,usedEffortless=false,onBall=false}={}){
  const enabled=n=>mastery>=n&&!disabled.includes(n);
- const out={C:trapped?'Trap Shot':'Trap',V:'Dash',B:awk?'I Am Nagi':null};
- if(!awk){if(enabled(1))out.C=trapShot?'Breakdance Shot':'Skull Trap';if(enabled(2))out.V='Zero Reset Turn';if(enabled(3))out.B='Direct Heel Lift';}
- else if(enabled(4)){out.C=trapShot?'Breakdance Shot':'Skull Trap';out.V=usedEffortless?'Zero Reset Turn':'Effortless Miracle';out.B=onBall?'Five Stage Volley':'Two Stage Volley';}
+ const out={C:trapped?'Trap Shot':'Trap',V:'Dash',B:awk?'Jumping Turn':null};
+ if(!awk){
+  if(enabled(1))out.C=blackholeTrap?'Breakdance Shot':onBall?'Fake Volley':'Blackhole Trap';
+  if(enabled(2))out.V=onBall?'Zero Reset Turn':'Death Flick';
+  if(enabled(3))out.B=juggling?'Juggling Shot':onBall?'Genius Shot':'Juggling Shot';
+ }else if(enabled(4)){
+  out.C=blackholeTrap?'Breakdance Shot':onBall&&fakeVolleyWindow?'Two Stage Volley':onBall?'Fake Volley':'Blackhole Trap';
+  out.V=usedEffortless?'Zero Reset Turn':'Effortless Miracle';out.B='Five Stage Volley';
+ }
  return out;
 }
 export function nagiCheck(name,c={}){
