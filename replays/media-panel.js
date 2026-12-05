@@ -2,7 +2,7 @@
 (function(){
 "use strict";
 const core=globalThis.BLRReplayMedia;
-let context=null, enabled=false, timeline=[], pack=null, observations=[], recordedMode=false,needsResume=true,cueCounts={};
+let context=null, enabled=false, audioError="", decodeFailed=new Set(), audioAttempt=0, unlockPending=false, timeline=[], pack=null, observations=[], recordedMode=false,needsResume=true,cueCounts={};
 const $=id=>document.getElementById(id);
 const soundRoot="/simulator/audio/";
 let packLoad=null,packError="",playedCues=0, lastCue="", cutsceneWindows=[], observedMoves=0, cueSoundIndex=new Map(), replayClock=0, replayRate=1, footsteps=[], listener=null;
@@ -10,8 +10,8 @@ function setListener(pos,right){listener=Array.isArray(pos)&&Array.isArray(right
 function spatial(e){if(!listener||!e.pos||e.cutscene)return {volume:1,pan:0};if(e.type==="recorded_sfx"){const dx=e.pos[0]-listener.pos[0],dy=e.pos[1]-listener.pos[1],dz=e.pos[2]-listener.pos[2],d=Math.hypot(dx,dy,dz),min=e.minDistance,max=Math.max(min+.001,e.maxDistance),linear=Math.max(0,Math.min(1,(max-d)/(max-min))),inverse=d<=min?1:Math.min(1,Math.max(.01,min)/Math.max(.01,d)),volume=d>=max?0:e.rolloff==="Inverse"?inverse:e.rolloff==="InverseTapered"?inverse*linear:e.rolloff==="LinearSquare"?linear*linear:linear;return {volume,pan:Math.max(-.95,Math.min(.95,(dx*listener.right[0]+dz*listener.right[2])/Math.max(1,d)))}}const dx=e.pos[0]-listener.pos[0],dz=e.pos[2]-listener.pos[2],d=Math.hypot(dx,dz),foot=e.type==="footstep",range=foot?85:180;return {volume:Math.max(0,1-d/range)*(foot?.8:1),pan:Math.max(-.9,Math.min(.9,(dx*listener.right[0]+dz*listener.right[2])/Math.max(35,d)))};}
 function stepsBetween(from,to){if(to<=from||to-from>2)return [];let l=0,h=footsteps.length;while(l<h){const m=(l+h)>>1;if(footsteps[m].t<=from)l=m+1;else h=m;}const out=[];for(let i=l;i<footsteps.length&&footsteps[i].t<=to;i++){const e=footsteps[i],gain=spatial(e).volume;if(gain>.08)out.push({e,gain});}return out.sort((a,b)=>b.gain-a.gain).slice(0,2).map(r=>r.e);}
 function refreshCueCounts(){cueCounts={};for(const e of timeline)if(eventIds(e).length)cueCounts[e.type]=(cueCounts[e.type]||0)+1;}
-function cueStatus(){const el=$("replayCueStatus");if(!el)return;const counts=cueCounts;const summary=Object.entries(counts).map(([k,v])=>k.replaceAll("_"," ")+": "+v).join(" · ");el.textContent=(enabled?"Audio enabled":"Audio off")+" · "+(localSounds.size?localSounds.size+" recorded SFX available":packError||"Loading recorded SFX")+" · "+(recordedMode?"Recorded sound IDs":"Basic mechanics · reconstructed")+" · "+Object.values(counts).reduce((a,b)=>a+b,0)+" mapped event cues"+(recordedMode?" · "+(timeline.length-(counts.recorded_sfx||0))+" missing assets":" + "+footsteps.length+" inferred footsteps")+(summary?" ("+summary+")":"; no supported events in this replay")+(lastCue?" · Last cue: "+lastCue+" ("+playedCues+" played)":"")+" · "+cutsceneWindows.length+" cutscene windows · "+observedMoves+" named ability/awakening observations. Unmapped events remain silent. Offline only.";}
-async function enableAudio(){const toggle=$("replayCueSound");try{await audioContext();enabled=toggle.checked&&context.state==="running";void loadRecordedPack();void warmTimeline();if(!enabled&&toggle.checked)throw Error("Audio context is not running; click Enable replay audio.");cueStatus();}catch(e){enabled=false;toggle.checked=false;$("replayCueStatus").textContent=e.message;}}
+function cueStatus(){const el=$("replayCueStatus"),notice=$("replayAudioNotice"),toggle=$("replayCueSound");if(notice){const wanted=!!toggle?.checked;let msg="";if(wanted){if(audioError)msg=audioError;else if(unlockPending)msg="Enabling audio…";else if(context?.state!=="running")msg="Audio paused — tap Play or SFX to resume.";else if(packError)msg=packError;else if(!localSounds.size)msg="Loading sounds…";else if(decodeFailed.size)msg="Some sounds could not be decoded ("+decodeFailed.size+"). Your browser may not support Opus.";else msg="SFX on · sounds play at recorded or reconstructed events.";}if(notice.textContent!==msg)notice.textContent=msg;notice.hidden=!msg;}if(!el)return;const counts=cueCounts;const summary=Object.entries(counts).map(([k,v])=>k.replaceAll("_"," ")+": "+v).join(" · ");el.textContent=(enabled?"Audio enabled":"Audio off")+" · "+(localSounds.size?localSounds.size+" recorded SFX available":packError||"Loading recorded SFX")+" · "+(recordedMode?"Recorded sound IDs":"Basic mechanics · reconstructed")+" · "+Object.values(counts).reduce((a,b)=>a+b,0)+" mapped event cues"+(recordedMode?" · "+(timeline.length-(counts.recorded_sfx||0))+" missing assets":" + "+footsteps.length+" inferred footsteps")+(summary?" ("+summary+")":"; no supported events in this replay")+(lastCue?" · Last cue: "+lastCue+" ("+playedCues+" played)":"")+" · "+cutsceneWindows.length+" cutscene windows · "+observedMoves+" named ability/awakening observations. Unmapped events remain silent. Offline only.";}
+async function enableAudio(){const toggle=$("replayCueSound"),attempt=++audioAttempt;audioError="";unlockPending=true;cueStatus();try{await audioContext();if(attempt!==audioAttempt)return;enabled=toggle.checked&&context.state==="running";if(!enabled&&toggle.checked)audioError="Audio blocked — tap Play or turn SFX off and on again.";void loadRecordedPack();void warmTimeline();}catch(e){if(attempt!==audioAttempt)return;enabled=false;audioError="Audio unavailable: "+e.message+". Tap Play to retry.";}finally{if(attempt===audioAttempt){unlockPending=false;cueStatus();}}}
 
 let localSounds=new Map(), localCues={}, localFiles=new Map(), decoded=new Map(), active=new Set(), preview=null, previewGeneration=0, loadGeneration=0, playbackGeneration=0;
 function stopLocal(){
@@ -22,13 +22,17 @@ function stopLocal(){
 async function audioContext(){
  const C=window.AudioContext||window.webkitAudioContext;
  if(!C)throw Error("Web Audio unsupported");
- context ||= new C();await context.resume();return context;
+ if(!context){context=new C();context.addEventListener("statechange",()=>{if($("replayCueSound")?.checked){enabled=context.state==="running";if(enabled){audioError="";needsResume=true;}else stopLocal();cueStatus();}});}
+ // Run both resume and a silent buffer start synchronously in the trusted click.
+ const resume=context.state==="running"?Promise.resolve():context.resume();
+ try{const silent=context.createBufferSource();silent.buffer=context.createBuffer(1,1,context.sampleRate);silent.connect(context.destination);silent.onended=()=>silent.disconnect();silent.start(0);}catch{}
+ let timeout;try{await Promise.race([resume,new Promise((_,reject)=>{timeout=setTimeout(()=>reject(Error("browser did not unlock audio")),2500);})]);}finally{clearTimeout(timeout);}return context;
 }
 async function decode(id){
  if(decoded.has(id))return decoded.get(id);
  const f=localFiles.get(id),meta=localSounds.get(id);if(!f&&!meta)throw Error("Audio file not found");
  const cache=decoded;const p=(f?f.arrayBuffer():fetch(soundRoot+meta.file,{credentials:"same-origin"}).then(r=>{if(!r.ok)throw Error("Missing recorded audio");return r.arrayBuffer();})).then(data=>context.decodeAudioData(data));
- cache.set(id,p);try{return await p;}catch(e){if(cache.get(id)===p)cache.delete(id);throw e;}
+ cache.set(id,p);try{const buffer=await p;decodeFailed.delete(id);return buffer;}catch(e){if(cache.get(id)===p)cache.delete(id);decodeFailed.add(id);cueStatus();throw e;}
 }
 function playBuffer(buffer,isPreview=false,offset=0,rate=1,maxDuration=null,volume=.8,pan=0,looped=false){
  if(!context||context.state!=="running")return;
@@ -96,8 +100,8 @@ async function readFile(input,limit){const f=input.files?.[0];if(!f)return null;
 function init(){
  void loadRecordedPack();
  const toggle=$("replayCueSound");
- toggle.addEventListener("change",async()=>{enabled=false;if(!toggle.checked){stopLocal();cueStatus();return;}await enableAudio();});
- $("play")?.addEventListener("click",()=>{if(toggle.checked&&context?.state!=="running")void enableAudio();});cueStatus();
+ toggle.addEventListener("click",()=>{enabled=false;if(!toggle.checked){audioAttempt++;unlockPending=false;audioError="";stopLocal();cueStatus();return;}void enableAudio();});
+ $("play")?.addEventListener("click",()=>{if(toggle.checked&&(!enabled||context?.state!=="running"))void enableAudio();});cueStatus();
  $("mediaPackFile").addEventListener("change",async e=>{try{const raw=await readFile(e.target,8*1024*1024);if(!raw)return;pack=core.validatePack(raw);$("mediaPackStatus").textContent="Snapshot "+pack.snapshotVersion+" · "+pack.styles.size+" styles · "+pack.abilities.size+" ability records. Local reference only.";renderAbilities();renderObservations();}catch(error){$("mediaPackStatus").textContent=error.message;}finally{e.target.value="";}});
  $("mediaAbilityQuery").addEventListener("input",renderAbilities);
  $("mediaSignalFile").addEventListener("change",async e=>{try{const raw=await readFile(e.target,2*1024*1024);if(!raw)return;if(!Array.isArray(raw)||raw.length>20000)throw Error("Expected an array of at most 20,000 observations");observations=raw.filter(o=>Number.isFinite(o?.t)&&o.t>=0&&(typeof o.signalId==="string"||Array.isArray(o.signals))).sort((a,b)=>a.t-b.t);$("mediaSignalStatus").textContent=observations.length+" valid observations; "+(pack?"candidate matches only.":"load a technical pack to match.");renderObservations();}catch(error){$("mediaSignalStatus").textContent=error.message;}finally{e.target.value="";}});
