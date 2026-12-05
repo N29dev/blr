@@ -25,5 +25,60 @@ function at(frames,i,t){
 function radius(scale,focal,depth,top){
  return top?RADIUS*scale:depth>RADIUS?focal*RADIUS/Math.sqrt(depth*depth-RADIUS*RADIUS):0;
 }
-root.BLRBallVisual=Object.freeze({at,radius,RADIUS});
+// Cosmetic ground rolling for held balls. Integrate the owner's horizontal
+// displacement in replay time, rather than wall time or camera movement.
+// Checkpoint cache is tied to the frame array, so pause/seek/speed are deterministic.
+const rollCache=new WeakMap();
+const identity=[0,0,0,1];
+const defaultBasis={right:[1,0,0],up:[0,1,0],forward:[0,0,-1]};
+function heldOwner(f){
+ if(f?.ball?.state!=='held'||f.ball.owner==null)return null;
+ const id=String(f.ball.owner),p=f.players?.find(p=>String(p.id)===id);
+ return p&&p.hasBall!==false&&Array.isArray(p.cf)&&p.cf.slice(0,3).length===3&&p.cf.slice(0,3).every(Number.isFinite)?p:null;
+}
+function rollStep(a,b){
+ const p=heldOwner(a),q=heldOwner(b),dt=b?.t-a?.t;
+ if(!p||!q||String(p.id)!==String(q.id)||!(dt>0&&dt<=.15))return null;
+ const dx=q.cf[0]-p.cf[0],dz=q.cf[2]-p.cf[2],dy=q.cf[1]-p.cf[1],distance=Math.hypot(dx,dz);
+ // Do not animate teleports, dropped samples, or implausibly large jumps.
+ if(distance>Math.min(12,150*dt+1)||Math.abs(dy)>Math.min(8,100*dt+1))return null;
+ return {dx,dz,distance,dt};
+}
+function multiply(a,b){
+ const [x,y,z,w]=a,[u,v,k,s]=b;
+ const q=[w*u+x*s+y*k-z*v,w*v-x*k+y*s+z*u,w*k+x*v-y*u+z*s,w*s-x*u-y*v-z*k];
+ const n=Math.hypot(...q)||1;return q.map(x=>x/n);
+}
+function advance(q,step,fraction=1){
+ if(!step||step.distance<1e-5||fraction<=0)return q;
+ // Angular speed = horizontal owner speed / physical ball radius.
+ const angle=step.distance/RADIUS*Math.min(1,fraction),sin=Math.sin(angle/2),d=step.distance;
+ return multiply([step.dz/d*sin,0,-step.dx/d*sin,Math.cos(angle/2)],q);
+}
+function rotate(v,q){
+ const [x,y,z,w]=q,[a,b,c]=v;
+ const u=2*(y*c-z*b),k=2*(z*a-x*c),l=2*(x*b-y*a);
+ return [a+w*u+y*l-z*k,b+w*k+z*u-x*l,c+w*l+x*k-y*u];
+}
+function recordedBasis(f,basis){
+ const cf=f?.ball?.cf;return Array.isArray(cf)&&cf.length>=6&&cf.slice(0,6).every(Number.isFinite)?basis(cf):null;
+}
+function rollingBasis(frames,i,t,basis){
+ const f=frames[i],raw=recordedBasis(f,basis);
+ if(!heldOwner(f))return raw;
+ let cache=rollCache.get(frames);
+ if(!cache){cache=new Map();rollCache.set(frames,cache);}
+ if(!cache.has(i)){
+  let start=i;
+  while(start>0&&!cache.has(start)&&rollStep(frames[start-1],frames[start]))start--;
+  if(!cache.has(start))cache.set(start,{q:identity,base:recordedBasis(frames[start],basis)||defaultBasis});
+  for(let j=start+1;j<=i;j++){
+   const previous=cache.get(j-1),step=rollStep(frames[j-1],frames[j]);
+   cache.set(j,step&&previous?{q:advance(previous.q,step),base:previous.base}:{q:identity,base:recordedBasis(frames[j],basis)||defaultBasis});
+  }
+ }
+ const entry=cache.get(i),step=rollStep(f,frames[i+1]),fraction=step&&Number.isFinite(t)?Math.max(0,Math.min(1,(t-f.t)/step.dt)):0,q=advance(entry.q,step,fraction);
+ return {right:rotate(entry.base.right,q),up:rotate(entry.base.up,q),forward:rotate(entry.base.forward,q)};
+}
+root.BLRBallVisual=Object.freeze({at,radius,RADIUS,rollingBasis});
 })(globalThis);
