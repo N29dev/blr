@@ -47,3 +47,62 @@ original replay frame clock in seconds.
   that clock. Match switching selects a separate event index. An older
   recording, unknown extension version, or unresolved clip continues to use
   the existing movement inference where needed.
+
+## Ball presentation
+
+A ball play event can carry a binding alongside its playback state. The
+binding identifies the original clip channel and the anchor in the replay.
+
+```json
+{
+  "type": "play", "t": 4.23, "target": "ball", "trackId": "ball-1",
+  "animationId": "123", "position": 0, "speed": 1, "weight": 1,
+  "priority": "Action", "loop": false, "fadeIn": 0.08,
+  "binding": {
+    "anchor": { "target": "actor", "actorId": "12", "part": "Right Leg" },
+    "posePath": ["RootPart", "Ball"]
+  }
+}
+```
+
+Use a recording-local actor ID and an R6 part name. Omit the anchor's optional
+`localCFrame` to use that part's origin. A `{"target":"ball"}` anchor uses the
+recorded ball transform. Each joint applies `C0 × pose × inverse(C1)` after its
+parent transform. Supply the original `c0` and `c1` when the rig needs bind
+offsets. Use an ordered `joints` array of `{posePath,c0,c1}` objects in place of
+a single path for a multi-joint binding. Transform arrays carry XYZ followed by
+the nine row-major rotation entries.
+
+The viewer draws the center at the existing recorded ball position. While
+the ball is held or anchored, valid bound tracks can contribute rotation on
+the same clock as the character. Attachment state changes and authored fades
+mix the orientation over replay time. A free ball uses the recorded physics
+presentation. Missing frames, clips, pose channels and unbound tracks leave the
+recorded ball presentation in control. The computed attachment transform is
+available to downstream renderers while the ball center stays on its
+recorded trajectory.
+
+## Visual effect cues
+
+An optional `cues` array inside `animationTracks` can schedule original effects
+on the same match clock. A cue carries a unique `id`, `kind: "vfx"`, exact
+`effectId`, start `time`, and positive `duration`. It can include an attachment
+`anchor`, a local `offset` CFrame, and an authored integer `seed`. Lifetimes
+use the half-open interval from the start through the frame before the end.
+
+```js
+const vfx = createVfxPlayback({
+  timeline: schedule,
+  resolveEffect: id => originals.get(id),
+  resolveAnchor: (anchor, time) => scene.resolveAnchor(anchor, time),
+  checkDependencies: definition => scene.unresolvedResources(definition)
+});
+const { effects, unavailable } = vfx.sampleAt(replayTime);
+```
+
+The resolver returns an exact `{id, definition}` record from an authorized
+original library. A renderer can use the elapsed cue time, attachment transform
+and optional seed for deterministic playback on seek. The sampler reports
+missing originals, unresolved attachments and missing dependencies. Replay
+Studio currently loads the cue schedule. Drawing VFX requires a renderer for
+the exported classes and their original dependencies.

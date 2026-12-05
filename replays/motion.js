@@ -113,36 +113,44 @@ globalThis.ReplayMotion??=(()=>{
   if(weight>=1)return b;
   return interpolate({p:a.slice(0,3),q:quaternion(a)},{p:b.slice(0,3),q:quaternion(b)},weight);
  }
+ const priorityIndex=priority=>priorities.indexOf(easingName(priority));
+ function addBlendLayer(groups,priority,cf,weight){
+  if(!Number.isFinite(weight)||weight<=0)return;
+  if(!groups.has(priority))groups.set(priority,[]);
+  groups.get(priority).push({cf,weight:Math.min(weight,1)});
+ }
+ function mixBlendGroups(groups,base){
+  let total=0,result=base;
+  for(const priority of [...groups.keys()].sort((a,b)=>b-a)){
+   let groupWeight=0,groupPose=base;
+   for(const {cf,weight} of groups.get(priority)){
+    groupWeight+=weight;
+    groupPose=blendMatrices(groupPose,cf,weight/groupWeight);
+   }
+   const applied=Math.min(groupWeight,1-total);
+   result=blendMatrices(result,groupPose,applied/(total+applied));
+   total+=applied;
+   if(total>=1)break;
+  }
+  return {cf:blendMatrices(base,result,total),weight:total};
+ }
+ function blendCFrames(layers,base=identity){
+  const groups=new Map();
+  for(const {priority,cf,weight} of layers)addBlendLayer(groups,priorityIndex(priority),cf,weight);
+  return mixBlendGroups(groups,base);
+ }
  function blendSequences(layers){
   const byJoint=new Map();
   for(const {sequence,time,weight=1,loop=false,sample,priority:override} of layers){
    if(!Number.isFinite(weight)||weight<=0)continue;
-   const priority=priorities.indexOf(easingName(override??sequence.clip.priority));
+   const priority=priorityIndex(override??sequence.clip.priority);
    for(const [id,pose] of sample??seekSequence(sequence,time,{loop})){
     if(!sequence.tracks.get(id).active||!pose.weight)continue;
     if(!byJoint.has(id))byJoint.set(id,new Map());
-    const groups=byJoint.get(id);
-    if(!groups.has(priority))groups.set(priority,[]);
-    groups.get(priority).push({cf:pose.cf,weight:Math.min(weight,1)*pose.weight});
+    addBlendLayer(byJoint.get(id),priority,pose.cf,Math.min(weight,1)*pose.weight);
    }
   }
-  const mixed=new Map();
-  for(const [id,groups] of byJoint){
-   let total=0,result=identity;
-   for(const priority of [...groups.keys()].sort((a,b)=>b-a)){
-    let groupWeight=0,groupPose=identity;
-    for(const {cf,weight} of groups.get(priority)){
-     groupWeight+=weight;
-     groupPose=blendMatrices(groupPose,cf,weight/groupWeight);
-    }
-    const applied=Math.min(groupWeight,1-total);
-    result=blendMatrices(result,groupPose,applied/(total+applied));
-    total+=applied;
-    if(total>=1)break;
-   }
-   mixed.set(id,{cf:blendMatrices(identity,result,total),weight:total});
-  }
-  return mixed;
+  return new Map([...byJoint].map(([id,groups])=>[id,mixBlendGroups(groups,identity)]));
  }
  function r6Pose(sample){
   const pose={};
@@ -236,5 +244,5 @@ globalThis.ReplayMotion??=(()=>{
   return {...actor,cf};
  }
  return {load,sample,list,transforms,gait,statesAt,poseAt,visualActor,resetTimeline,
-  compileSequence,seekSequence,blendSequences,r6Pose,referenceSequence,referenceDuration:id=>referenceData.get(id)?.duration,point,pathKey,ID,hasClips:()=>clips.size>0};
+  compileSequence,seekSequence,blendSequences,blendCFrames,compose:mul,inverse:inv,r6Pose,referenceSequence,referenceDuration:id=>referenceData.get(id)?.duration,point,pathKey,ID,hasClips:()=>clips.size>0};
 })();

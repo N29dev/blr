@@ -6,6 +6,7 @@ const maxClipBytes = 72 * 1024 * 1024;
 const validAssetId = value => typeof value === 'string' && /^[1-9]\d{0,15}$/.test(value);
 
 export const replayActorTarget = actor => 'actor:' + String(actor.replaySessionId ?? actor.id);
+export { sampleReplayBall, transformFromBasis } from './visual-timeline.mjs';
 
 function makeIndex(events) {
   const spans = [], latest = new Map();
@@ -23,7 +24,11 @@ function makeIndex(events) {
     if (prior) prior.end = Math.min(prior.end, event.t);
     const animationId = event.animationId ?? prior?.animationId;
     const target = event.type === 'update' ? prior.target : event.target === 'actor' ? 'actor:' + event.actorId : event.target;
-    const span = { ...event, animationId, target, end: Infinity, ordinal: spans.length };
+    const previous = event.type === 'update' ? prior : null;
+    const span = { ...event, animationId, target, end: Infinity, ordinal: spans.length,
+      fadeIn: previous ? previous.fadeIn : event.fadeIn,
+      fadeStart: previous ? previous.fadeStart : event.t,
+      binding: previous ? previous.binding : event.binding };
     spans.push(span);
     latest.set(event.trackId, span);
   }
@@ -49,8 +54,11 @@ function makeIndex(events) {
 }
 
 export function createRecordedAnimationSchedule(extension) {
-  const spansAt = makeIndex(extension?.version === 1 ? extension.events : []);
+  const supported = extension?.version === 1;
+  const spansAt = makeIndex(supported ? extension.events ?? [] : []);
+  const visualTimeline = createAnimationTimeline({ cues: supported ? extension.cues : [] });
   return {
+    cuesAt: visualTimeline.cuesAt,
     sampleAt(time, resolveSequence, { durationOf = () => undefined, retain = () => {} } = {}) {
       const spans = spansAt(time).filter(span => {
         const duration = durationOf(span.animationId);
@@ -71,9 +79,9 @@ export function createRecordedAnimationSchedule(extension) {
         const offset = span.loop && duration > 0 ? span.position % duration : Math.min(span.position, duration);
         tracks.push({ id: String(span.ordinal), target: span.target, sequence, start: span.t,
           stop: span.stop, fadeOut: span.fadeOut, offset, rate: span.speed, weight: span.weight,
-          priority: span.priority, loop: span.loop });
+          priority: span.priority, loop: span.loop, binding: span.binding, fadeIn: span.fadeIn, fadeStart: span.fadeStart });
       }
-      return { ...createAnimationTimeline({ tracks }).sampleAt(time), missing };
+      return { ...createAnimationTimeline({ tracks }).sampleAt(time), cues: visualTimeline.cuesAt(time), missing };
     }
   };
 }

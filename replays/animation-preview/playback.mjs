@@ -62,7 +62,7 @@ export function interruptTrack(track, at, fadeOut = 0) {
 }
 
 function normalizeTrack({ id, target, sequence, start = 0, stop, offset = 0, rate = 1,
-  weight = 1, fadeIn = 0, fadeOut = 0, hold = false, loop = sequence?.clip?.loop === true, priority }) {
+  weight = 1, fadeIn = 0, fadeStart = start, fadeOut = 0, hold = false, loop = sequence?.clip?.loop === true, priority, binding }) {
   if (typeof id !== 'string' || !id || typeof target !== 'string' || !target || !sequence?.clip) {
     throw Error('Track ID, target and compiled sequence are required.');
   }
@@ -74,8 +74,10 @@ function normalizeTrack({ id, target, sequence, start = 0, stop, offset = 0, rat
   check(rate, value => Math.abs(value) <= 64, 'track speed');
   check(weight, value => value >= 0 && value <= 1, 'track weight');
   check(fadeIn, value => value >= 0, 'fade-in');
+  check(fadeStart, value => value >= 0 && value <= start, 'fade-in start');
   check(fadeOut, value => value >= 0, 'fade-out');
-  return { id, target, sequence, start, stop, offset, rate, weight, fadeIn, fadeOut, hold, loop: loop && duration > 0, duration, priority };
+  return { id, target, sequence, start, stop, offset, rate, weight, fadeIn, fadeStart, fadeOut, hold, loop: loop && duration > 0, duration,
+    priority: priority ?? sequence.clip.priority, binding };
 }
 
 function evaluate(track, at) {
@@ -85,11 +87,11 @@ function evaluate(track, at) {
   const pastEnd = position < 0 || position > duration;
   if (!track.loop && !track.hold && pastEnd) return null;
   const localTime = track.loop ? wrap(position, duration) : clamp(position, duration);
-  const incoming = fadeIn ? clamp((Math.min(at, stop ?? at) - start) / fadeIn, 1) : 1;
+  const incoming = fadeIn ? clamp((Math.min(at, stop ?? at) - track.fadeStart) / fadeIn, 1) : 1;
   const outgoing = stop !== undefined && at >= stop ? 1 - (at - stop) / fadeOut : 1;
   const phase = at >= (stop ?? Infinity) ? 'interrupted' : !track.loop && pastEnd ? 'held' : 'playing';
   return { id: track.id, target: track.target, assetId: track.sequence.clip.id, localTime,
-    weight: track.weight * incoming * outgoing, phase,
+    weight: track.weight * incoming * outgoing, phase, priority: track.priority, binding: track.binding,
     sample: motion.seekSequence(track.sequence, localTime) };
 }
 
@@ -99,8 +101,14 @@ export function createAnimationTimeline({ tracks = [], cues = [] } = {}) {
   const scheduled = cues.map(cue => {
     check(cue.time, value => value >= 0, 'cue time');
     if (typeof cue.kind !== 'string' || !cue.kind) throw Error('Cue kind is required.');
+    if (cue.duration !== undefined) check(cue.duration, value => value > 0 && Number.isFinite(cue.time + value), 'cue duration');
     return { ...cue };
   });
+  function cuesAt(time, kind) {
+    check(time, () => true, 'timeline time');
+    return scheduled.filter(cue => (!kind || cue.kind === kind) && cue.duration !== undefined
+      && cue.time <= time && time < cue.time + cue.duration);
+  }
   function sampleAt(time) {
     check(time, () => true, 'timeline time');
     const active = [];
@@ -141,5 +149,5 @@ export function createAnimationTimeline({ tracks = [], cues = [] } = {}) {
     }
     return events.sort((a, b) => a.time - b.time || (a.trackId === b.trackId ? (a.cycle ?? 0) - (b.cycle ?? 0) : 0));
   }
-  return { sampleAt, eventsBetween };
+  return { sampleAt, eventsBetween, cuesAt };
 }
