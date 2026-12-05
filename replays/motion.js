@@ -44,6 +44,109 @@ globalThis.ReplayMotion=(()=>{
   return pose;
  }
  function list(){return [...clips.values()].map(c=>({id:c.id,label:label(c.id),duration:c.duration})).sort((a,b)=>a.label.localeCompare(b.label));}
+ // Paths identify joints in the export, including rigs that reuse a bone name.
+ const pathKey=path=>JSON.stringify(path);
+ const r6Paths=Object.fromEntries(names.map(name=>[name,pathKey(name==='Torso'
+  ? ['HumanoidRootPart','Torso'] : ['HumanoidRootPart','Torso',name])]));
+ const priorities=['Core','Idle','Movement','Action','Action2','Action3','Action4'];
+ const easingName=value=>String(value??'').split('.').at(-1);
+ const keyTransform=key=>key.transform??=({p:key.cf.slice(0,3),q:quaternion(key.cf)});
+ function compileSequence(clip){
+  const tracks=new Map(),markers=[];
+  for(const frame of clip.frames){
+   for(const marker of frame.markers??[])markers.push({time:frame.time,frame:frame.name,...marker});
+   const visit=(poses,parent)=>{
+    for(const pose of poses){
+     const path=[...parent,pose.name],id=pathKey(path);
+     if(!tracks.has(id))tracks.set(id,{path,keys:[],active:false});
+     const track=tracks.get(id),weight=pose.weight??1;
+     track.active ||= weight>0;
+     track.keys.push({time:frame.time,cf:pose.cframe,weight,
+      style:easingName(pose.easingStyle)||'Linear',direction:easingName(pose.easingDirection)||'In'});
+     visit(pose.children??[],path);
+    }
+   };
+   visit(frame.poses,[]);
+  }
+  return {clip,tracks,markers};
+ }
+ function ease(alpha,style,direction){
+  if(style==='Linear')return alpha;
+  if(style==='Constant')return 0;
+  // PoseEasingDirection uses the opposite one-sided convention to TweenService.
+  // The legacy Cubic enum reverses the direction compared with CubicV2.
+  if(style==='Cubic'||style==='CubicV2'){
+   if(direction==='InOut')return alpha<.5?4*alpha**3:1-4*(1-alpha)**3;
+   const reverse=style==='Cubic'?direction==='Out':direction==='In';
+   return reverse?1-(1-alpha)**3:alpha**3;
+  }
+  throw Error('Unsupported pose easing: '+style);
+ }
+ function sampleTrack(track,time){
+  const keys=track.keys;
+  let low=0,high=keys.length;
+  while(low<high){
+   const mid=(low+high)>>>1;
+   if(keys[mid].time<=time)low=mid+1;else high=mid;
+  }
+  const a=keys[Math.max(0,low-1)],b=keys[Math.min(low,keys.length-1)];
+  if(a===b||time<=a.time)return {cf:a.cf,weight:a.weight,key:a};
+  const u=ease((time-a.time)/(b.time-a.time),a.style,a.direction);
+  return {cf:u===0?a.cf:interpolate(keyTransform(a),keyTransform(b),u),
+   weight:a.weight+(b.weight-a.weight)*u};
+ }
+ function seekSequence(sequence,seconds,{loop=false}={}){
+  if(!Number.isFinite(seconds))throw Error('Expected a finite timeline time.');
+  const duration=sequence.clip.duration;
+  const phase=loop&&duration>0?seconds%duration:clamp(seconds,0,duration);
+  const time=phase<0?phase+duration:phase;
+  return new Map([...sequence.tracks].map(([id,track])=>[id,sampleTrack(track,time)]));
+ }
+ function blendMatrices(a,b,weight){
+  if(weight<=0||a===b)return a;
+  if(weight>=1)return b;
+  return interpolate({p:a.slice(0,3),q:quaternion(a)},{p:b.slice(0,3),q:quaternion(b)},weight);
+ }
+ function blendSequences(layers){
+  const byJoint=new Map();
+  for(const {sequence,time,weight=1,loop=false} of layers){
+   if(!Number.isFinite(weight)||weight<=0)continue;
+   const priority=priorities.indexOf(easingName(sequence.clip.priority));
+   for(const [id,pose] of seekSequence(sequence,time,{loop})){
+    if(!sequence.tracks.get(id).active||!pose.weight)continue;
+    if(!byJoint.has(id))byJoint.set(id,new Map());
+    const groups=byJoint.get(id);
+    if(!groups.has(priority))groups.set(priority,[]);
+    groups.get(priority).push({cf:pose.cf,weight:Math.min(weight,1)*pose.weight});
+   }
+  }
+  const mixed=new Map();
+  for(const [id,groups] of byJoint){
+   let total=0,result=identity;
+   for(const priority of [...groups.keys()].sort((a,b)=>b-a)){
+    let groupWeight=0,groupPose=identity;
+    for(const {cf,weight} of groups.get(priority)){
+     groupWeight+=weight;
+     groupPose=blendMatrices(groupPose,cf,weight/groupWeight);
+    }
+    const applied=Math.min(groupWeight,1-total);
+    result=blendMatrices(result,groupPose,applied/(total+applied));
+    total+=applied;
+    if(total>=1)break;
+   }
+   mixed.set(id,{cf:blendMatrices(identity,result,total),weight:total});
+  }
+  return mixed;
+ }
+ function r6Pose(sample){
+  const pose={};
+  for(const name of names){
+   const entry=sample.get(r6Paths[name]);
+   // Blended results already include the unfilled contribution from the rest pose.
+   if(entry?.weight>0)pose[name]=entry.cf;
+  }
+  return pose;
+ }
  function mul(a,b){const out=[0,0,0];for(let i=0;i<3;i++){out[i]=a[i]+a[3+i*3]*b[0]+a[4+i*3]*b[1]+a[5+i*3]*b[2];for(let j=0;j<3;j++)out[3+i*3+j]=a[3+i*3]*b[3+j]+a[4+i*3]*b[6+j]+a[5+i*3]*b[9+j];}return out;}
  function inv(a){const b=[0,0,0,a[3],a[6],a[9],a[4],a[7],a[10],a[5],a[8],a[11]];for(let i=0;i<3;i++)b[i]=-(b[3+i*3]*a[0]+b[4+i*3]*a[1]+b[5+i*3]*a[2]);return b;}
  const cf=(p,r)=>[...p,...r],rootRot=[-1,0,0,0,0,1,0,1,0],rightRot=[0,0,1,0,1,0,-1,0,0],leftRot=[0,0,-1,0,1,0,1,0,0];
@@ -115,7 +218,7 @@ globalThis.ReplayMotion=(()=>{
   const elapsed=clamp(time-g.from.t,0,g.fade),u=elapsed/g.fade;if(u>=1)return target;
   const source=sample(g.from.id,g.from.phase+elapsed*g.from.rate);if(!source)return target;
   const w=u*u*(3-2*u),out={};
-  for(const name of names){const a=source[name]||identity,b=target[name]||identity;out[name]=interpolate({p:a.slice(0,3),q:quaternion(a)},{p:b.slice(0,3),q:quaternion(b)},w);}
+  for(const name of names)out[name]=blendMatrices(source[name]||identity,target[name]||identity,w);
   return out;
  }
  function visualActor(actor,next,alpha,dt){
@@ -126,5 +229,6 @@ globalThis.ReplayMotion=(()=>{
   for(let i=3;i<6;i++)cf[i]=a[i]+Math.atan2(Math.sin(b[i]-a[i]),Math.cos(b[i]-a[i]))*u;
   return {...actor,cf};
  }
- return {load,sample,list,transforms,point,gait,statesAt,poseAt,visualActor,resetTimeline,ID,hasClips:()=>clips.size>0};
+ return {load,sample,list,transforms,gait,statesAt,poseAt,visualActor,resetTimeline,
+  compileSequence,seekSequence,blendSequences,r6Pose,point,pathKey,ID,hasClips:()=>clips.size>0};
 })();

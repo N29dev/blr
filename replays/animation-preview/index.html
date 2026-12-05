@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Animation Preview · BL:R Hub</title>
+  <link rel="stylesheet" href="/preview.css">
+  <script defer src="/motion.js"></script>
+  <script defer src="/avatars.js"></script>
+  <script type="module" src="/preview.mjs"></script>
+</head>
+<body>
+  <header class="masthead">
+    <div>
+      <div class="brand">BL:R Hub <span> /  Local library</span></div>
+      <h1>Animation preview</h1>
+    </div>
+    <p id="library-status" role="status">Loading catalogue…</p>
+  </header>
+  <main>
+    <aside class="catalogue panel" aria-label="Animation catalogue">
+      <div class="filters">
+        <label for="search">Search animations</label>
+        <input id="search" type="search" placeholder="Name or asset ID" autocomplete="off" spellcheck="false">
+        <label for="rig-filter">Rig type</label>
+        <select id="rig-filter">
+          <option value="">All rigs</option>
+          <option value="r6">R6 character</option>
+          <option value="ball">Ball</option>
+          <option value="camera">Camera</option>
+          <option value="custom">Custom rig</option>
+          <option value="missing">Unavailable</option>
+        </select>
+      </div>
+      <div id="featured" class="featured" aria-label="Requested animations"></div>
+      <p id="results-count" aria-live="polite"></p>
+      <ul id="results" class="results"></ul>
+      <button id="more" type="button" hidden>Show more</button>
+    </aside>
+
+    <section class="preview panel" aria-labelledby="selection">
+      <header class="selection">
+        <h2 id="selection">Select an animation</h2>
+        <p id="metadata"></p>
+        <p id="clip-status" role="status"></p>
+      </header>
+      <div class="stage">
+        <canvas id="stage" width="800" height="440" aria-label="Animation visualization"></canvas>
+        <span id="stage-caption"></span>
+      </div>
+      <div class="timeline">
+        <button id="play" type="button" disabled>Play</button>
+        <input id="seek" type="range" aria-label="Timeline" step="any" min="0" max="0" value="0" disabled>
+        <label for="seconds">Time (s)</label>
+        <input id="seconds" type="number" step="any" min="0" max="0" value="0" disabled>
+        <output id="duration" for="seek"></output>
+      </div>
+      <div class="options">
+        <div>
+          <label for="blend">Blend with</label>
+          <select id="blend" disabled><option value="">None</option></select>
+        </div>
+        <div>
+          <label for="mix">Blend weight <output id="weight" for="mix">50%</output></label>
+          <input id="mix" type="range" min="0" max="1" step="0.01" value="0.5" disabled>
+        </div>
+        <label class="loop"><input id="loop" type="checkbox" disabled> Loop playback</label>
+        <p id="blend-status" role="status"></p>
+      </div>
+      <details class="inspector">
+        <summary>Pose channels and keyframe markers</summary>
+        <div class="options">
+          <div>
+            <label for="track">Pose channel</label>
+            <select id="track" disabled></select>
+          </div>
+          <label class="loop"><input id="track-view" type="checkbox" disabled> Show channel transform</label>
+        </div>
+        <pre id="transform"></pre>
+        <h3>Markers</h3>
+        <ul id="markers"></ul>
+      </details>
+    </section>
+  </main>
+</body>
+</html>
