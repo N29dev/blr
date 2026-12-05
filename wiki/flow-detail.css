@@ -58,3 +58,20 @@
 .flow-detail .flow-nav a{border:1px solid #354b63;border-radius:8px;padding:8px 11px;background:#182433}
 @media(max-width:670px){.flow-detail{gap:12px}.flow-detail .flow-hero{grid-template-columns:80px minmax(0,1fr);gap:13px;padding:15px}.flow-detail .flow-summary{font-size:.84rem}.flow-detail .flow-meta{font-size:.72rem;gap:4px 10px}.flow-detail .flow-panel{padding:13px}.flow-detail .flow-kpis{gap:6px}.flow-detail .flow-kpi{padding:10px 7px}.flow-detail .flow-kpi strong{font-size:clamp(18px,5.2vw,25px)}.flow-detail .flow-kpi small{font-size:.69rem}.flow-detail .flow-kpi span{font-size:.65rem}.flow-detail .flow-bottom{grid-template-columns:1fr}.flow-detail .flow-equation{padding:9px}.flow-detail .flow-math{font-size:1rem}.flow-detail h2{font-size:1.12rem}}
 @media(max-width:350px){.flow-detail .flow-hero{grid-template-columns:64px minmax(0,1fr);gap:10px}.flow-detail .flow-kpis{grid-template-columns:1fr 1fr}.flow-detail .flow-kpi:last-child{grid-column:1/-1}}
+
+/* Shared detail page extensions for the remaining rarities. */
+.flow-detail[data-flow-rarity="epic"]{--flow-accent:#bd9bff}
+.flow-detail[data-flow-rarity="legendary"]{--flow-accent:#f0ce80}
+.flow-detail[data-flow-rarity="mythic"]{--flow-accent:#ff9b94}
+.flow-detail[data-flow-rarity="world"]{--flow-accent:#d0ddf4}
+.flow-detail[data-flow-rarity="master"]{--flow-accent:#e1b4ff}
+.flow-detail[data-flow-rarity="limited"]{--flow-accent:#a3ddd1}
+.flow-detail[data-flow-rarity="dev"]{--flow-accent:#d0ddf4}
+.flow-detail[data-flow-rarity] .flow-kpis{grid-template-columns:repeat(var(--flow-kpi-count,3),minmax(0,1fr))}
+.flow-detail .flow-dual-bar{height:18px;border-radius:4px;background:transparent}
+.flow-detail .flow-dual-bar .flow-before{height:7px;top:0;background:#7c8da2}
+.flow-detail .flow-dual-bar .flow-after{height:7px;top:10px;background:var(--flow-accent)}
+.flow-detail[data-flow-rarity] .flow-legend span:last-child:before{background:var(--flow-accent)}
+.flow-detail .flow-compat-copy{font-size:.88rem;color:#c4d2e2;line-height:1.6;margin-bottom:12px}
+.flow-detail .flow-compat-copy+.flow-other{margin-top:12px}
+@media(max-width:350px){.flow-detail[data-flow-rarity] .flow-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.flow-detail[data-flow-rarity] .flow-kpi:only-child{grid-column:1/-1}.flow-detail[data-flow-rarity] .flow-kpi:nth-child(2):last-child{grid-column:auto}}
