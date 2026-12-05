@@ -1,5 +1,6 @@
 // Match archive v1: public read API only. All publishing is disabled until
 // Roblox session verification and the trusted publisher ingestion pipeline are implemented.
+import {normalizeJobId,duplicateRoundQuery} from './match-identity.mjs';
 const PREFIX='/api/match-archive';
 const MODES=new Set(['main','pro','8v8','customs','competitive','og','unknown']);
 const ID=/^[A-Za-z0-9_-]{1,80}$/;
@@ -86,7 +87,7 @@ async function recordingSummary(bytes){
  const tail=m.chunks===1?head:await zipJson(files.get('chunk_'+String(m.chunks).padStart(6,'0')+'.json'),2*1024*1024);
  for(const c of [head,tail])if(c?.format!=='blr-compact-v1'||!Array.isArray(c.frames)||!c.frames.length||!c.frames.every(f=>Array.isArray(f)&&Number.isFinite(f[0])&&Array.isArray(f[1])&&f[2]&&typeof f[2]==='object'))invalid();
  if(head.frames[0][0]<0||tail.frames.at(-1)[0]<head.frames[0][0]||Math.abs(tail.frames.at(-1)[0]-m.duration)>5)invalid();
- return {id:m.id.toLowerCase(),placeId:/^\d{1,20}$/.test(String(m.placeId))?String(m.placeId):null,version:typeof m.recorderVersion==='string'?m.recorderVersion.slice(0,60):null,recordedAt:m.createdAt*1000,frames:m.frames,duration:Math.round(m.duration*1000),chunks:m.chunks,complete:m.complete?1:0};
+ return {id:m.id.toLowerCase(),jobId:normalizeJobId(m.jobId??m.serverJobId),placeId:/^\d{1,20}$/.test(String(m.placeId))?String(m.placeId):null,version:typeof m.recorderVersion==='string'?m.recorderVersion.slice(0,60):null,recordedAt:m.createdAt*1000,frames:m.frames,duration:Math.round(m.duration*1000),chunks:m.chunks,complete:m.complete?1:0};
  }catch(e){if(e instanceof UploadError)throw e;invalid();}
 }
 async function stageUpload(request,env,identity){
@@ -100,7 +101,7 @@ async function stageUpload(request,env,identity){
  const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('');
  const id=crypto.randomUUID(),key='staging/'+id+'.zip';
  // A single atomic insert rechecks role, quota, and duplicate constraints.
- const insert=await db.prepare("INSERT OR IGNORE INTO replay_uploads(id,publisher_id,object_key,sha256,recording_id,bytes,place_id,recorder_version,recorded_at,frame_count,duration_ms,chunk_count,recording_complete,state,created_at) SELECT ?,?,?,?,?,?,?,?,?,?,?,?,?,'pending',? FROM publishers p WHERE p.roblox_id=? AND p.active=1 AND (SELECT COUNT(*) FROM replay_uploads WHERE publisher_id=p.roblox_id AND created_at>=?)<p.daily_limit").bind(id,actor,key,hash,summary.id,bytes.length,summary.placeId,summary.version,summary.recordedAt,summary.frames,summary.duration,summary.chunks,summary.complete,now,actor,day).run();
+ const insert=await db.prepare("INSERT OR IGNORE INTO replay_uploads(id,publisher_id,object_key,sha256,recording_id,bytes,place_id,recorder_version,recorded_at,frame_count,duration_ms,chunk_count,recording_complete,server_job_id,state,created_at) SELECT ?,?,?,?,?,?,?,?,?,?,?,?,?,?,'pending',? FROM publishers p WHERE p.roblox_id=? AND p.active=1 AND (SELECT COUNT(*) FROM replay_uploads WHERE publisher_id=p.roblox_id AND created_at>=?)<p.daily_limit").bind(id,actor,key,hash,summary.id,bytes.length,summary.placeId,summary.version,summary.recordedAt,summary.frames,summary.duration,summary.chunks,summary.complete,summary.jobId,now,actor,day).run();
  if(insert.meta.changes!==1)return fail('duplicate_or_limit_reached',409);
  try{await env.REPLAY_BUCKET.put(key,bytes,{httpMetadata:{contentType:'application/zip'}});}
  catch(e){await db.prepare("UPDATE replay_uploads SET state='failed' WHERE id=? AND state='pending'").bind(id).run();return fail('storage_failed',503);}
@@ -268,11 +269,11 @@ async function publishCandidate(request,env,identity,id){
  if(existing)return response({error:'already_published',matchId:existing.id,status:existing.status},409);
  const match=crypto.randomUUID(),now=Date.now(),start=upload.recorded_at+Math.round(c.start.t*1000),duration=Math.round((c.resetTime-c.start.t)*1000);
  if(!Number.isSafeInteger(start)||!Number.isSafeInteger(duration)||duration<=0)return fail('invalid_match_boundary',409);
- const ids=c.players.map(p=>p.identity.id),markers=ids.map(()=>'?').join(',');
- // Detect possible duplicates from another recording perspective. The overlap
- // test is deliberately conservative; it is not an official server match ID.
- const dedup="SELECT 1 FROM matches m WHERE m.place_id=? AND m.home_score=? AND m.away_score=? AND m.started_at<? AND m.started_at+m.duration_ms>? AND (SELECT COUNT(*) FROM match_players mp WHERE mp.match_id=m.id AND mp.roblox_id IN ("+markers+"))>=2";
- const batch=[db.prepare("INSERT INTO matches(id,source_match_id,fingerprint,publisher_id,mode,place_id,started_at,duration_ms,home_score,away_score,complete,status,evidence,created_at,published_at,review_upload_id,review_candidate,coverage) SELECT ?,?,?,?,?,?,?,?,?,?,1,'published','recorded',?,?,?,?,'near_full_candidate' WHERE EXISTS(SELECT 1 FROM publishers WHERE roblox_id=? AND active=1) AND NOT EXISTS("+dedup+") ON CONFLICT DO NOTHING").bind(match,id+':'+input.candidate,'review:'+id+':'+input.candidate,actor,input.mode,upload.place_id,start,duration,c.end.home,c.end.away,now,now,id,input.candidate,actor,upload.place_id,c.end.home,c.end.away,start+duration,start,...ids)];
+ const ids=c.players.map(p=>p.identity.id);
+ const jobId=normalizeJobId(upload.server_job_id);
+ const duplicate=duplicateRoundQuery({placeId:upload.place_id,jobId,start,duration,home:c.end.home,away:c.end.away,ids});
+ // Recheck inside the atomic insert to guard concurrent uploads.
+ const batch=[db.prepare("INSERT INTO matches(id,source_match_id,fingerprint,publisher_id,mode,place_id,server_job_id,started_at,duration_ms,home_score,away_score,complete,status,evidence,created_at,published_at,review_upload_id,review_candidate,coverage) SELECT ?,?,?,?,?,?,?,?,?,?,?,1,'published','recorded',?,?,?,?,'near_full_candidate' WHERE EXISTS(SELECT 1 FROM publishers WHERE roblox_id=? AND active=1) AND NOT EXISTS("+duplicate.sql+") ON CONFLICT DO NOTHING").bind(match,id+':'+input.candidate,'review:'+id+':'+input.candidate,actor,input.mode,upload.place_id,jobId,start,duration,c.end.home,c.end.away,now,now,id,input.candidate,actor,...duplicate.params)];
  const participants=c.players.map(p=>({id:p.identity.id,name:p.identity.username,team:p.team.toLowerCase(),quality:p.atLastSnapshot?'final_observed':'left_early',goals:p.counters?.Goals??null,assists:p.counters?.Assists??null,saves:p.counters?.Saves??null,steals:p.counters?.Steals??null,points:p.counters?.Points??null,styles:[...new Set(p.styles||[])].filter(x=>typeof x==='string'&&x.length>0&&x.length<=80).slice(0,32)}));
  const payload=JSON.stringify(participants);
  batch.push(db.prepare("INSERT INTO players(roblox_id,username,display_name,updated_at) SELECT json_extract(value,'$.id'),json_extract(value,'$.name'),NULL,? FROM json_each(?) WHERE EXISTS(SELECT 1 FROM matches WHERE id=?) ON CONFLICT(roblox_id) DO UPDATE SET username=excluded.username,updated_at=excluded.updated_at").bind(now,payload,match));
@@ -280,7 +281,11 @@ async function publishCandidate(request,env,identity,id){
  batch.push(db.prepare("INSERT INTO match_styles(match_id,roblox_id,style) SELECT ?,json_extract(p.value,'$.id'),st.value FROM json_each(?) p JOIN json_each(p.value,'$.styles') st WHERE EXISTS(SELECT 1 FROM matches WHERE id=?)").bind(match,payload,match));
  batch.push(db.prepare("INSERT INTO publisher_audit(actor_id,action,target_id,created_at) SELECT ?,'match_publish',?,? WHERE EXISTS(SELECT 1 FROM matches WHERE id=?)").bind(actor,match,now,match));
  const results=await db.batch(batch);
- if(results[0].meta.changes!==1)return fail('possible_duplicate_or_access_revoked',409);
+ if(results[0].meta.changes!==1){
+  const duplicateMatch=await first(db,duplicate.sql+" AND m.status='published' ORDER BY m.started_at LIMIT 1",duplicate.params);
+  if(duplicateMatch)return response({error:'possible_duplicate',matchId:duplicateMatch.id},409);
+  return fail('possible_duplicate_or_access_revoked',409);
+ }
  return response({matchId:match,status:'published',replayPublic:false},201);
 }
 async function hideMatch(request,env,identity,id){
