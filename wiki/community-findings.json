@@ -1,5 +1,101 @@
 [
   {
+    "id": "v482-nagi-kit",
+    "date": "2026-12-05",
+    "title": "NEL Nagi moveset",
+    "type": "Rework",
+    "text": "The v482 Nagi controller adds the reworked evolution kit and ten new ability modules. The announced base and awakening slots are documented on the Nagi style page.",
+    "evidence": "Client configuration / selected source comparison · v481 → v482",
+    "styles": [
+      "nagi"
+    ],
+    "flows": [],
+    "source": "https://discord.com/channels/1304535758899777626/1304576435800899694/1578842147107639410",
+    "sourceLabel": "Related official announcement (context)"
+  },
+  {
+    "id": "v482-zrt",
+    "date": "2026-12-05",
+    "title": "Zero Reset Turn",
+    "type": "Balance",
+    "text": "Configured cooldown 45 → 27 seconds (−40%); distance parameter 63 and activation range parameter 30 unchanged.",
+    "evidence": "Client configuration / selected source comparison · v481 → v482",
+    "styles": [
+      "nagi"
+    ],
+    "flows": [],
+    "source": "https://discord.com/channels/1304535758899777626/1304576435800899694/1578842147107639410",
+    "sourceLabel": "Related official announcement (context)"
+  },
+  {
+    "id": "v482-nagi-c",
+    "date": "2026-12-05",
+    "title": "Fake Volley / Blackhole Trap / Breakdance Shot",
+    "type": "Rework",
+    "text": "New configured values: Fake Volley 25 s; Blackhole Trap 25 s, trap-distance parameter 65; Breakdance Shot 25 s, shot power 189.",
+    "evidence": "Client configuration / selected source comparison · v481 → v482",
+    "styles": [
+      "nagi"
+    ],
+    "flows": [],
+    "source": "https://discord.com/channels/1304535758899777626/1304576435800899694/1578842147107639410",
+    "sourceLabel": "Related official announcement (context)"
+  },
+  {
+    "id": "v482-nagi-vb",
+    "date": "2026-12-05",
+    "title": "Death Flick / Genius Shot / Juggling Shot",
+    "type": "Rework",
+    "text": "Death Flick cooldown 20 s, travel parameter 43; Genius Shot cooldown 35 s, power 165; new Juggling Shot configuration uses 25 s and 40 s shot cooldown, power 180. These are configuration values, not measured ranges.",
+    "evidence": "Client configuration / selected source comparison · v481 → v482",
+    "styles": [
+      "nagi"
+    ],
+    "flows": [],
+    "source": "https://discord.com/channels/1304535758899777626/1304576435800899694/1578842147107639410",
+    "sourceLabel": "Related official announcement (context)"
+  },
+  {
+    "id": "v482-nagi-awak",
+    "date": "2026-12-05",
+    "title": "Awakening and Jumping Turn",
+    "type": "Balance",
+    "text": "New feint-triggered Two Stage Volley configuration: 40 s, power 171. Existing Two Stage Volley remains 70 s in its legacy configuration. Five Stage Volley remains 70 s, power 200. Jumping Turn configuration: 70 s, power 161.5.",
+    "evidence": "Client configuration / selected source comparison · v481 → v482",
+    "styles": [
+      "nagi"
+    ],
+    "flows": [],
+    "source": "https://discord.com/channels/1304535758899777626/1304576435800899694/1578842147107639410",
+    "sourceLabel": "Related official announcement (context)"
+  },
+  {
+    "id": "v482-nagi-quest",
+    "date": "2026-12-05",
+    "title": "NEL Nagi progression",
+    "type": "Change",
+    "text": "NEL quest configuration is one of three matched client modules that changed in v482. Quest completion and live eligibility are not independently tested.",
+    "evidence": "Client configuration / selected source comparison · v481 → v482",
+    "styles": [
+      "nagi"
+    ],
+    "flows": [],
+    "source": "https://discord.com/channels/1304535758899777626/1304576435800899694/1578842147107639410",
+    "sourceLabel": "Related official announcement (context)"
+  },
+  {
+    "id": "v482-gameplay",
+    "date": "2026-12-05",
+    "title": "Gameplay source comparison: v481 → v482",
+    "type": "Verification",
+    "text": "609 of 609 previously exported client gameplay modules matched by path. 606 unchanged after comment and whitespace normalization; three changed (Nagi ability selector, shared ability controller and NEL quest config). Ten new Nagi ability modules. Scope excludes cosmetics, VFX, audio, server-only logic and modules absent from the v481 export.",
+    "evidence": "Client configuration / selected source comparison · v481 → v482",
+    "styles": [],
+    "flows": [],
+    "source": "https://discord.com/channels/1304535758899777626/1304576435800899694/1578842147107639410",
+    "sourceLabel": "Related official announcement (context)"
+  },
+  {
     "id": "v481-balancing-comparison-2026-12-05",
     "date": "2026-12-05",
     "title": "Ability balancing comparison: v480 → v481",
