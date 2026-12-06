@@ -85,9 +85,10 @@ globalThis.ReplayMotion=(()=>{
  // A per-recording phase integrator. Store sparse immutable checkpoints to
  // make arbitrary seeks deterministic without retaining every actor-frame.
  let timelineFrames=null,timelineGround=null,cursor=-1,current=new Map(),checkpoints=new Map();
- function resetTimeline(){timelineFrames=null;timelineGround=null;cursor=-1;current=new Map();checkpoints=new Map();}
+ function resetTimeline(){observedFrames=null;observed=new Map();timelineFrames=null;timelineGround=null;cursor=-1;current=new Map();checkpoints=new Map();}
  function statesAt(frames,index,ground){
   if(timelineFrames!==frames||timelineGround!==ground||cursor>=frames.length){resetTimeline();timelineFrames=frames;timelineGround=ground;}
+  observedIndex(frames);
   index=Math.min(index,frames.length-1);if(index<0)return new Map();
   if(index<cursor){
    let best=-1;for(const k of checkpoints.keys())if(k<=index&&k>best)best=k;
@@ -109,7 +110,7 @@ globalThis.ReplayMotion=(()=>{
   }
   return current;
  }
- function poseAt(states,actor,time){
+ function inferredPoseAt(states,actor,time){
   const g=states.get(String(actor.id));if(!g)return sample(ID.idle,0,true);
   const target=sample(g.id,g.phase+clamp(time-g.t,0,.25)*g.rate);if(!target||!g.from)return target;
   const elapsed=clamp(time-g.from.t,0,g.fade),u=elapsed/g.fade;if(u>=1)return target;
@@ -118,6 +119,61 @@ globalThis.ReplayMotion=(()=>{
   for(const name of names){const a=source[name]||identity,b=target[name]||identity;out[name]=interpolate({p:a.slice(0,3),q:quaternion(a)},{p:b.slice(0,3),q:quaternion(b)},w);}
   return out;
  }
+
+ // Sparse, seekable observed animation history. No guessed event attribution.
+ const PRIORITY={Core:0,Idle:1,Movement:2,Action:3,Action2:4,Action3:5,Action4:6};
+ let observedFrames=null,observed=new Map();
+ function observedIndex(frames){
+  if(observedFrames===frames)return;
+  observedFrames=frames;observed=new Map();const tracks=new Map();let count=0;
+  for(const f of frames){
+   if(!Array.isArray(f.animationEvents))continue;
+   for(const e of f.animationEvents){
+    if(++count>100000)return;
+    if(!e||typeof e.trackId!=='string'||e.trackId.length>64||!Number.isFinite(e.t)||Math.abs(e.t-f.t)>.5)continue;
+    const key=e.trackId;
+    if(e.type==='play'){
+     const id=String(e.actorId??''),aid=String(e.animationId??'');
+     if(!id||id.length>100||!/^\\d{1,16}$/.test(aid)||tracks.has(key)||!Number.isFinite(e.position)||e.position<0||!Number.isFinite(e.speed)||Math.abs(e.speed)>64||!Number.isFinite(e.weight))continue;
+     const entry={id,aid,start:e.t,end:Infinity,updates:[{t:e.t,position:e.position,speed:e.speed,weight:clamp(e.weight,0,1),priority:PRIORITY[e.priority]??0,loop:e.loop===true}]};
+     tracks.set(key,entry);if(!observed.has(id))observed.set(id,[]);observed.get(id).push(entry);
+    }else{
+     const entry=tracks.get(key);if(!entry||e.t<entry.updates.at(-1).t||entry.end!==Infinity)continue;
+     if(e.type==='stop'){entry.end=e.t;continue}
+     if(e.type==='update'&&Number.isFinite(e.position)&&e.position>=0&&Number.isFinite(e.speed)&&Math.abs(e.speed)<=64&&Number.isFinite(e.weight)){
+      entry.updates.push({t:e.t,position:e.position,speed:e.speed,weight:clamp(e.weight,0,1),priority:PRIORITY[e.priority]??0,loop:e.loop===true});
+     }
+    }
+   }
+  }
+  // Sort once and add a prefix maximum end time for fast backward interval queries.
+  for(const rows of observed.values()){rows.sort((a,b)=>a.start-b.start);let end=-Infinity;for(const row of rows){end=Math.max(end,row.end);row.prefixEnd=end}}
+ }
+ function activeObserved(actor,time){
+  const rows=observed.get(String(actor.id));if(!rows?.length)return [];
+  let l=0,h=rows.length;while(l<h){const m=(l+h)>>1;if(rows[m].start<=time)l=m+1;else h=m}
+  const active=[];for(let i=l-1;i>=0&&rows[i].prefixEnd>time;i--){const row=rows[i];if(row.end<=time||!clips.has(row.aid))continue;
+   const a=row.updates;let j=0,k=a.length;while(j<k){const m=(j+k)>>1;if(a[m].t<=time)j=m+1;else k=m}const u=a[Math.max(0,j-1)];
+   if(u.weight<=.001)continue;const c=clips.get(row.aid);let pos=u.position+(time-u.t)*u.speed;
+   if(u.loop)pos=((pos%c.duration)+c.duration)%c.duration;else pos=clamp(pos,0,c.duration);
+   const pose=sample(row.aid,pos,u.loop);if(pose)active.push({pose,weight:u.weight,priority:u.priority});
+   if(active.length>=32)break;
+  }
+  return active.sort((a,b)=>a.priority-b.priority);
+ }
+ function recordedPose(base,actor,time){
+  const active=activeObserved(actor,time);if(!active.length)return base;
+  const out={};for(const name of names){let current=base?.[name]||identity;
+   for(let p=0;p<active.length;){let q=p+1;while(q<active.length&&active[q].priority===active[p].priority)q++;
+    let mix=null,weight=0;for(let j=p;j<q;j++){const a=active[j],target=a.pose[name];if(!target)continue;const w=a.weight;
+     if(!mix)mix=target;else mix=interpolate({p:mix.slice(0,3),q:quaternion(mix)},{p:target.slice(0,3),q:quaternion(target)},w/(weight+w));weight+=w;
+    }
+    if(mix)current=interpolate({p:current.slice(0,3),q:quaternion(current)},{p:mix.slice(0,3),q:quaternion(mix)},Math.min(1,weight));p=q;
+   }out[name]=current;
+  }return out;
+ }
+
+ function poseAt(states,actor,time){return recordedPose(inferredPoseAt(states,actor,time),actor,time);}
  function visualActor(actor,next,alpha,dt){
   if(!next||!Array.isArray(actor?.cf)||!Array.isArray(next.cf)||actor.cf.length<6||next.cf.length<6||!(dt>0&&dt<=.25)||actor.team!==next.team||!actor.cf.slice(0,6).every(Number.isFinite)||!next.cf.slice(0,6).every(Number.isFinite))return actor;
   const a=actor.cf,b=next.cf;if(Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2])>Math.max(5,85*dt))return actor;
@@ -126,5 +182,5 @@ globalThis.ReplayMotion=(()=>{
   for(let i=3;i<6;i++)cf[i]=a[i]+Math.atan2(Math.sin(b[i]-a[i]),Math.cos(b[i]-a[i]))*u;
   return {...actor,cf};
  }
- return {load,sample,list,transforms,point,gait,statesAt,poseAt,visualActor,resetTimeline,ID,hasClips:()=>clips.size>0};
+ return {load,sample,list,transforms,point,gait,statesAt,poseAt,visualActor,resetTimeline,ID,hasObserved:(actor,time)=>activeObserved(actor,time).length>0,hasClips:()=>clips.size>0};
 })();
