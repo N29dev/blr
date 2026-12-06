@@ -126,22 +126,22 @@ globalThis.ReplayMotion=(()=>{
  function observedIndex(frames){
   if(observedFrames===frames)return;
   observedFrames=frames;observed=new Map();const tracks=new Map();let count=0;
-  for(const f of frames){
+  scan: for(const f of frames){
    if(!Array.isArray(f.animationEvents))continue;
    for(const e of f.animationEvents){
-    if(++count>100000)return;
+    if(++count>100000)break scan;
     if(!e||typeof e.trackId!=='string'||e.trackId.length>64||!Number.isFinite(e.t)||Math.abs(e.t-f.t)>.5)continue;
     const key=e.trackId;
     if(e.type==='play'){
      const id=String(e.actorId??''),aid=String(e.animationId??'');
-     if(!id||id.length>100||!/^\\d{1,16}$/.test(aid)||tracks.has(key)||!Number.isFinite(e.position)||e.position<0||!Number.isFinite(e.speed)||Math.abs(e.speed)>64||!Number.isFinite(e.weight))continue;
-     const entry={id,aid,start:e.t,end:Infinity,updates:[{t:e.t,position:e.position,speed:e.speed,weight:clamp(e.weight,0,1),priority:PRIORITY[e.priority]??0,loop:e.loop===true}]};
+     if(!id||id.length>100||!/^\d{1,16}$/.test(aid)||tracks.has(key)||!Number.isFinite(e.position)||e.position<0||!Number.isFinite(e.speed)||Math.abs(e.speed)>64||!Number.isFinite(e.weight))continue;
+     const entry={id,aid,start:e.t,end:Infinity,updates:[{t:e.t,position:e.position,speed:e.speed,weight:clamp(e.weight,0,1),priority:Object.hasOwn(PRIORITY,e.priority)?PRIORITY[e.priority]:0,loop:e.loop===true}]};
      tracks.set(key,entry);if(!observed.has(id))observed.set(id,[]);observed.get(id).push(entry);
     }else{
      const entry=tracks.get(key);if(!entry||e.t<entry.updates.at(-1).t||entry.end!==Infinity)continue;
      if(e.type==='stop'){entry.end=e.t;continue}
      if(e.type==='update'&&Number.isFinite(e.position)&&e.position>=0&&Number.isFinite(e.speed)&&Math.abs(e.speed)<=64&&Number.isFinite(e.weight)){
-      entry.updates.push({t:e.t,position:e.position,speed:e.speed,weight:clamp(e.weight,0,1),priority:PRIORITY[e.priority]??0,loop:e.loop===true});
+      entry.updates.push({t:e.t,position:e.position,speed:e.speed,weight:clamp(e.weight,0,1),priority:Object.hasOwn(PRIORITY,e.priority)?PRIORITY[e.priority]:0,loop:e.loop===true});
      }
     }
    }
@@ -154,7 +154,7 @@ globalThis.ReplayMotion=(()=>{
   let l=0,h=rows.length;while(l<h){const m=(l+h)>>1;if(rows[m].start<=time)l=m+1;else h=m}
   const active=[];for(let i=l-1;i>=0&&rows[i].prefixEnd>time;i--){const row=rows[i];if(row.end<=time||!clips.has(row.aid))continue;
    const a=row.updates;let j=0,k=a.length;while(j<k){const m=(j+k)>>1;if(a[m].t<=time)j=m+1;else k=m}const u=a[Math.max(0,j-1)];
-   if(u.weight<=.001)continue;const c=clips.get(row.aid);let pos=u.position+(time-u.t)*u.speed;
+   if(u.weight<=.001)continue;const c=clips.get(row.aid);let pos=u.position+(time-u.t)*u.speed;if(row.end===Infinity&&!u.loop&&u.speed>0&&pos>c.duration+.25)continue;
    if(u.loop)pos=((pos%c.duration)+c.duration)%c.duration;else pos=clamp(pos,0,c.duration);
    const pose=sample(row.aid,pos,u.loop);if(pose)active.push({pose,weight:u.weight,priority:u.priority});
    if(active.length>=32)break;
