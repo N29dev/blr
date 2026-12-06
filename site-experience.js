@@ -516,6 +516,14 @@
   try { initSiteConnections(); } catch(error) { console.warn('Site map enhancement unavailable',error); }
   try { if(page!=='replays'||(document.body.dataset.presence==='enabled'&&!new URLSearchParams(location.search).has('live')&&!new URLSearchParams(location.search).has('room')))initWebsitePresence(); } catch(error) { console.warn('Visitor statistics unavailable',error); }
   try { initScrollableNav(); } catch(error) { console.warn('Scrollable navigation unavailable',error); }
+  // Language preference is shared across all public pages. The replay page
+  // loads the same module early to preserve original select values.
+  if(window.BLRLanguage)window.BLRLanguage.refresh();
+  else if(!location.pathname.startsWith('/tech/admin/')){
+    const script=document.createElement('script');
+    script.src='/replays/i18n.js?v=2';
+    document.head.append(script);
+  }
   if(page==='home') {
     try { initHomeFilters(); } catch(error) { console.warn('Tool filters unavailable',error); }
   }
