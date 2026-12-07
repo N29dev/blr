@@ -181,6 +181,7 @@ async function parseReplayFiles(selected){
    if(n==='metadata.json'){if(!d||typeof d!=='object'||Array.isArray(d))throw Error('Invalid metadata.');m=d;bytes+=file.size}
    else if(n==='players.json'){p=d||{};bytes+=file.size}
    else if(Array.isArray(d)){for(const v of d)chunks.push(validateFrame(v));bytes+=file.size}
+   else if(d?.format==='blr-packed-v1'){for(const v of ReplayPacked.decode(d)){if(chunks.length+count>=MAX_REPLAY_FRAMES)throw Error('Too many replay frames across selected matches.');chunks.push(v)}bytes+=file.size}
    else if(d?.format==='blr-compact-v1'){for(const v of decodeCompactChunk(d)){if(chunks.length+count>=MAX_REPLAY_FRAMES)throw Error('Too many replay frames across selected matches.');chunks.push(v)}bytes+=file.size}
    else if(Array.isArray(d?.frames)){
     await addMatch((group.name?group.name+' / ':'')+file.name.replace(/\.json$/i,''),d.frames.map(validateFrame),d.metadata||d.meta||{},d.players||{},file.size);
