@@ -173,6 +173,7 @@ async function parseReplayFiles(selected){
   }
  }
  for(const group of groups){
+  if(group.files.some(f=>f.name.toLowerCase()==='meta.json')&&!group.files.some(f=>f.name.toLowerCase()==='metadata.json'))continue; // Optional sidecars are parsed separately; malformed VFX cannot interrupt ordinary match import.
   let chunks=[],m={},p={},bytes=0;
   for(const file of group.files){
    let d;try{d=JSON.parse(await file.text())}catch{throw Error('Invalid JSON: '+(file.path||file.name))}
