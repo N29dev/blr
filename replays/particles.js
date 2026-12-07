@@ -47,7 +47,12 @@ function build(side){
 }
 function getModel(side){if(!side)return null;if(!models.has(side)){try{models.set(side,build(side))}catch(e){console.warn("Replay particle data skipped:",e);models.set(side,null)}}return models.get(side)}
 function matrix(a,t){const s=a.samples;let l=0,r=s.length-1;while(l<r){const m=Math.ceil((l+r)/2);if(s[m].t<=t)l=m;else r=m-1}const x=s[l],y=s[Math.min(l+1,s.length-1)],u=clamp((t-x.t)/Math.max(.001,y.t-x.t),0,1);return x.m.map((v,i)=>i<3?v+(y.m[i]-v)*u:v)}
-function texture(id,redraw){if(!approved.has(id))return null;let entry=cache.get(id);if(!entry){const img=new Image();entry={img,ready:false};cache.set(id,entry);img.onload=()=>{entry.ready=img.naturalWidth>0&&img.naturalWidth*img.naturalHeight<=16*1024*1024;if(entry.ready)redraw?.()};img.onerror=()=>{entry.ready=false};img.src="/replays/assets/textures/"+id+".png"}return entry.ready?entry.img:null}
+const localTextures=new Map();let localPixels=0;
+function texture(id,redraw){if(localTextures.has(id))return localTextures.get(id);if(!approved.has(id))return null;let entry=cache.get(id);if(!entry){const img=new Image();entry={img,ready:false};cache.set(id,entry);img.onload=()=>{entry.ready=img.naturalWidth>0&&img.naturalWidth*img.naturalHeight<=16*1024*1024;if(entry.ready)redraw?.()};img.onerror=()=>{entry.ready=false;redraw?.()};img.src="/replays/assets/textures/"+id+".png"}return entry.ready?entry.img:null}
+function textureIds(side){return [...new Set((side?.chunks||[]).flatMap(c=>(c.events||[]).map(e=>asset(e?.properties?.Texture))).filter(Boolean))].sort()}
+function coverage(side){const ids=textureIds(side),available=ids.filter(id=>approved.has(id)||localTextures.has(id));return {total:ids.length,available:available.length,loaded:ids.filter(id=>localTextures.has(id)||cache.get(id)?.ready).length,missing:ids.filter(id=>!approved.has(id)&&!localTextures.has(id))}}
+async function importTextures(files){let added=0;for(const file of files){const id=file.name.match(/^(\d+)\.(?:png|jpe?g|webp|gif)$/i)?.[1];if(!id||file.size>16*1024*1024)continue;const url=URL.createObjectURL(file),img=new Image();try{await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=reject;img.src=url});const pixels=img.naturalWidth*img.naturalHeight,previous=localTextures.get(id),previousPixels=previous?previous.naturalWidth*previous.naturalHeight:0;if(!pixels||pixels>16*1024*1024||localPixels-previousPixels+pixels>48*1024*1024)continue;localTextures.set(id,img);localPixels+=pixels-previousPixels;added++}catch{}finally{URL.revokeObjectURL(url)}}return added}
+
 let tintCanvas,tintCtx;
 function draw(ctx,side,t,project,pixelsPerStud,redraw,budget=1800){
  const m=getModel(side);if(!m||!Number.isFinite(t))return 0;
@@ -95,5 +100,5 @@ function draw(ctx,side,t,project,pixelsPerStud,redraw,budget=1800){
   ctx.restore();
  }ctx.restore();return particles.length;
 }
-return {draw,getModel};
+return {draw,getModel,coverage,importTextures};
 })();
