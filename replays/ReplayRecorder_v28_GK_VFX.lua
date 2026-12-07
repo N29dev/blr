@@ -370,6 +370,20 @@ local function vfxMatrix(p)
     for i=1,12 do out[i]=round(out[i]) end
     return out
 end
+-- Ignore cosmetic ball trails and ordinary trajectory prediction, not GK prediction.
+local function vfxExcluded(o)
+    local underBall,trail=false,false
+    local node=o
+    while node and node~=workspace do
+        local name=node.Name:lower():gsub("[^%w]","")
+        if name=="predict" or name=="prediction" or name=="predictionvfx" or name=="predictvfx" or name=="ballprediction" or name=="ballpredict" or name=="trajectoryindicator" or name=="balltrajectoryindicator" then return true end
+        if name=="balltrail" or name=="footballtrail" or name=="balltrails" or name=="footballtrails" then return true end
+        if name=="football" or name=="ball" then underBall=true end
+        if node:IsA("Trail") or name=="trail" or name=="trails" or name=="trailvfx" then trail=true end
+        node=node.Parent
+    end
+    return underBall and trail
+end
 local function vfxPath(o)
     local names={}
     while o and o~=workspace and #names<10 do
@@ -393,6 +407,7 @@ end
 local function vfxAdd(s,o)
     local v=s.vfx
     if not v or v.stopped or not o:IsA("ParticleEmitter") or v.active[o] then return end
+    if vfxExcluded(o) then v.filtered+=1;return end
     if v.total>=SIDE_MAX_EVENTS or v.chunks>=SIDE_MAX_CHUNKS then return end
     if v.count>=SIDE_MAX_ACTIVE or v.total>SIDE_MAX_EVENTS-4 or v.chunks>=SIDE_MAX_CHUNKS then v.dropped+=1;return end
     local parent=o.Parent;local m=vfxMatrix(parent)
@@ -422,7 +437,7 @@ end
 function side.start(s)
     if not PARTICLE_SIDECAR then return end
     local folder=s.folder.."_VFX";makefolder(folder)
-    local v={folder=folder,active={},events={},total=0,dropped=0,count=0,nextId=0,chunks=0,nextAt=0,stopped=false}
+    local v={folder=folder,active={},events={},total=0,dropped=0,filtered=0,count=0,nextId=0,chunks=0,nextAt=0,stopped=false}
     s.vfx=v
     v.add=workspace.DescendantAdded:Connect(function(o)
         if not o:IsA("ParticleEmitter") then return end
@@ -438,7 +453,7 @@ function side.sample(s,t)
     v.nextAt=t+.1
     if v.total>=SIDE_MAX_EVENTS or v.chunks>=SIDE_MAX_CHUNKS then return end
     for o,a in pairs(v.active) do
-        local m=o:IsDescendantOf(workspace) and vfxMatrix(o.Parent)
+        local m=o:IsDescendantOf(workspace) and not vfxExcluded(o) and vfxMatrix(o.Parent)
         if not m then vfxRemove(s,o,t)
         else
             if m then
@@ -460,7 +475,7 @@ function side.flush(s,complete)
         saveValue(v.folder,string.format("chunk_%05d.json",nextChunk),{schema=3,chunk=nextChunk,events=v.events})
         v.chunks=nextChunk;v.events={}
     end
-    saveValue(v.folder,"meta.json",{schema=3,recordingId=s.id,duration=s.lastT,chunks=v.chunks,complete=complete,events=v.total,droppedEvents=v.dropped,source="replay-v28-experimental",anchorRate=10,fieldLimiter=game.PlaceId==92517437168342})
+    saveValue(v.folder,"meta.json",{schema=3,recordingId=s.id,duration=s.lastT,chunks=v.chunks,complete=complete,events=v.total,droppedEvents=v.dropped,filteredEmitters=v.filtered,excludeBallTrailAndPredict=true,source="replay-v28-experimental",anchorRate=10,fieldLimiter=game.PlaceId==92517437168342})
 end
 function side.stop(s)
     local v=s.vfx;if not v or v.stopped then return end
