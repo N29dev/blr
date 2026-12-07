@@ -13,7 +13,7 @@
 <section class="panel" data-stage="visuals"><h2>Visual direction</h2><div class="two"><label>Primary colour<input id="color" type="color" value="#8b9cff"></label><select id="aura" hidden aria-label="Aura style"><option>Energy</option><option>Lightning</option><option>Orbit</option><option>Glitch</option><option>Flames</option><option>Singularity</option><option>Dual Flame</option><option>Frost</option><option>Cursed Energy</option><option>Magician</option><option>Wings</option></select><label>Secondary colour<input type="color" id="secondary" value="#ffffff"></label></div><p class="muted">Choose a concept preset inspired by BL:R effects.</p><div id="vfxGrid" class="vfx-grid"></div><p id="vfxSource" class="muted"></p><label>Quick palettes</label><div id="palettes" class="swatches"></div><label style="margin-top:12px">Aura / VFX<textarea id="visuals" maxlength="1000" placeholder="Describe particles, textures, colours, movement…"></textarea></label><label style="margin-top:12px">Activation animation<textarea id="animation" maxlength="1000" placeholder="Pose, camera, transition…"></textarea></label><label style="margin-top:12px">Sound effects<textarea id="sfx" maxlength="600" placeholder="Activation sound, ambient effects…"></textarea></label></section>
 </div><div class="stack">
 <section class="panel preview-card" data-stage="visuals review"><h2>Live concept preview</h2><div class="preview"><canvas id="preview" aria-label="Animated stylized block-avatar aura preview" role="img"></canvas><div class="preview-label"><small>FAN CONCEPT</small><strong id="previewName">Untitled Flow</strong><small id="previewAuthor"></small></div></div><div class="preview-tools"><label>Rotate avatar<input type="range" min="0" max="360" value="25" id="angle"></label><button type="button" id="activate">▶ Activate</button></div><small>Drag horizontally to rotate. Original browser interpretation, not Roblox VFX assets.</small><div class="summary" id="summary"></div><div id="formulas"></div></section>
-<section class="panel" data-stage="review"><h2>Compare existing Flows</h2><label>Reference Flow<select id="reference"></select></label><div id="compare"></div><p id="referenceNote" class="muted"></p><p class="muted">All 33 catalogued Flows, grouped by rarity. Includes 17 v482 configurations plus v480 article evidence for all 33. Configured values are not necessarily runtime-verified. Unset means no comparable value is specified, not that the effect is absent. Conditional effects and unknown values are explained separately. Reference-only rows show special effects that do not map onto the editable configuration keys; propose these through the unique passive field.</p><p class="warning" id="balance"></p><p><a id="referenceLink" href="/flows/">Read the reference Flow article ↗</a></p></section>
+<section class="panel" data-stage="review"><h2>Compare existing Flows</h2><label>Reference Flow<select id="reference"></select></label><div id="compare"></div><p id="referenceNote" class="muted"></p><p class="muted">All 33 catalogued Flows, grouped by rarity. Includes 17 v482–483 configurations, client evidence for all 33 and v483 measured M1 results for 10 flows. Configured values are not necessarily runtime-verified. Unset means no comparable value is specified, not that the effect is absent. Conditional effects and unknown values are explained separately. Reference-only rows show special effects that do not map onto the editable configuration keys; propose these through the unique passive field.</p><p class="warning" id="balance"></p><p><a id="referenceLink" href="/flows/">Read the reference Flow article ↗</a></p></section>
 <section class="panel" data-stage="review"><h2>Share your concept</h2><p class="muted">No account needed. A share link contains your concept itself; anyone with the link can open or remix it. Drafts save locally.</p><div class="actions"><button class="primary" id="share">Copy share link</button><button id="discord">Copy Discord text</button></div><div class="actions" style="margin-top:8px"><button id="download">Export JSON</button><button id="import">Import JSON</button><button id="reset">Reset</button></div><input id="file" type="file" accept=".json,application/json" hidden><label style="margin-top:12px">Share URL<input id="shareURL" readonly placeholder="Generate a share link"></label><p id="status" class="status" role="status" aria-live="polite"></p></section>
 </div></div><div class="mobile-actions"><button type="button" id="backStep">← Back</button><button type="button" class="primary" id="nextStep">Next: Buffs →</button></div></div>
 <script type="module">
@@ -73,10 +73,12 @@ const configuredRefs={
 };
 const additionalRefs={
   "Buddha's Blessing": {
-    "SpeedAddition": 1.5
+    "SpeedAddition": 1.5,
+    "ShotPowerMultiplier": 1.15
   },
   "Lightning": {
-    "SpeedAddition": 2
+    "SpeedAddition": 2,
+    "ShotPowerMultiplier": 1.25
   },
   "Puzzle": {
     "SpeedAddition": 3
@@ -87,12 +89,16 @@ const additionalRefs={
     "DribbleCooldown": 0.8
   },
   "Stealth": {
-    "ShotChargeSpeed": 1.1
+    "ShotChargeSpeed": 1.1,
+    "ShotPowerMultiplier": 1.2
   },
-  "Crow": {},
+  "Crow": {
+    "ShotPowerMultiplier": 1.25
+  },
   "Demon Wings": {},
   "Dribbler": {
-    "BallSpeedAddition": 4
+    "BallSpeedAddition": 4,
+    "ShotPowerMultiplier": 1.125
   },
   "Trap": {},
   "Wild Card": {
@@ -105,7 +111,8 @@ const additionalRefs={
   },
   "Emperor": {
     "SpeedAddition": 2.5,
-    "AbilityCooldown": 0.8
+    "AbilityCooldown": 0.8,
+    "ShotPowerMultiplier": 1.2
   },
   "Godspeed": {
     "SpeedAddition": 5,
@@ -132,20 +139,24 @@ const specialReferenceRows={
       "Additional 25% (description only; probability implementation unknown)"
     ],
     [
-      "Shot power",
-      "Increased; exact multiplier unknown"
+      "Fully charged M1 (v483 measured)",
+      "110 → 126.5; grounded Kaiser, no awakening"
     ]
   ],
   "Lightning": [
     [
-      "Shot power",
-      "Increased; exact multiplier unknown"
+      "Fully charged M1 (v483 measured)",
+      "110 → 137.5; grounded Kaiser, no awakening"
     ]
   ],
   "Puzzle": [
     [
       "Stamina consumption",
       "Reduced; exact multiplier unknown"
+    ],
+    [
+      "Fully charged grounded M1 (v483 measured)",
+      "110 → 110 (no increase observed); other shot types untested"
     ]
   ],
   "Genius": [
@@ -182,6 +193,10 @@ const specialReferenceRows={
     [
       "Stamina regeneration",
       "Increased; exact coefficient unknown"
+    ],
+    [
+      "Fully charged M1 (v483 measured)",
+      "110 → 132; grounded Kaiser, no awakening"
     ]
   ],
   "Crow": [
@@ -194,8 +209,8 @@ const specialReferenceRows={
       "46.2 studs vs 34.53 (+33.78%); not hitbox range"
     ],
     [
-      "Shot strength",
-      "Increased; exact multiplier unknown"
+      "Fully charged M1 (v483 measured)",
+      "110 → 137.5; grounded Kaiser, no awakening"
     ]
   ],
   "Demon Wings": [
@@ -208,15 +223,11 @@ const specialReferenceRows={
       "×1.4 (standard branch ×1.2)"
     ],
     [
-      "Shot speed",
-      "Increased; exact value unknown"
+      "Fully charged grounded M1 (v483 measured)",
+      "110 → 110 (no increase observed); other shot types untested"
     ]
   ],
   "Dribbler": [
-    [
-      "Shot strength",
-      "Increased; coefficient unknown"
-    ],
     [
       "Dribble duration",
       "Increased; coefficient unknown"
@@ -224,6 +235,10 @@ const specialReferenceRows={
     [
       "Ankle-break Flow gain",
       "Increased; coefficient unknown"
+    ],
+    [
+      "Fully charged M1 (v483 measured)",
+      "110 → 123.75; grounded Kaiser, no awakening"
     ]
   ],
   "Magician Flow": [
@@ -262,6 +277,10 @@ const specialReferenceRows={
     [
       "Random outcomes",
       "Speed, shot strength, stamina or jackpot; odds and remaining multipliers unknown"
+    ],
+    [
+      "Observed strength outcome (v483 measured)",
+      "110 → 137.5 (×1.25); conditional, not a permanent buff"
     ]
   ],
   "Bee Freestyle": [
@@ -362,8 +381,8 @@ const specialReferenceRows={
   ],
   "Emperor": [
     [
-      "Shot power",
-      "Increased; exact multiplier unknown"
+      "Fully charged M1 (v483 measured)",
+      "110 → 132; grounded Kaiser, no awakening"
     ]
   ],
   "Master Of All Trades": [
@@ -466,8 +485,8 @@ const specialReferenceRows={
       "Increased; exact coefficient unknown"
     ],
     [
-      "Shot power",
-      "Increased; exact multiplier unknown"
+      "Fully charged grounded M1 (v483 measured)",
+      "110 → 110 (no increase observed); other shot types untested"
     ]
   ],
   "Brazil": [
@@ -518,20 +537,20 @@ const specialReferenceRows={
   ]
 };
 const referenceNotes={
-  "Buddha's Blessing": "Client: +1.5 studs/s while walking or sprinting. Description lists an additional 25% ankle-break chance without dribbling and increased shot power; implementation and shot multiplier are unverified.",
-  "Lightning": "Client: +2 studs/s while walking or sprinting. Stronger shots are described, but the exact multiplier is unknown.",
-  "Puzzle": "Client: +3 studs/s while walking or sprinting. Reduced stamina consumption is described; coefficient unknown.",
+  "Buddha's Blessing": "Client: +1.5 studs/s while walking or sprinting. Description lists an additional 25% ankle-break chance without dribbling and increased shot power; ankle-break implementation remains unverified. v483 grounded M1 measurement: ×1.15 (110 → 126.5), Kaiser without awakening.",
+  "Lightning": "Client: +2 studs/s while walking or sprinting.  v483 grounded M1 measurement: ×1.25 (110 → 137.5), Kaiser without awakening.",
+  "Puzzle": "Client: +3 studs/s while walking or sprinting. Reduced stamina consumption is described; coefficient unknown. v483 grounded fully charged M1 remained 110.",
   "Genius": "Description only: teammates gain 30 Flow points on activation; server application not recovered. No verified numeric configuration for this reference.",
   "Monster": "Client: removes ball-carrier movement penalty; ordinary dribble interval 3 → 2.4 s. Last-charge reset can override to 3 s.",
-  "Stealth": "Client: charge rate 125 → 137.5 units/s. Increased stamina regeneration is described, but coefficient unknown.",
-  "Crow": "Client: fixed tackle launch speed 75 studs/s (ordinary 65), overriding Loki and defensive Reo launch speeds. Not a tackle-distance or hitbox-range parameter. Increased shot strength is described; factor unknown.",
-  "Demon Wings": "Client: absolute jump height 11.3 studs (ordinary 8.15); alternate header velocity branch ×1.4 instead of ×1.2. These are branch-specific values, not the builder’s additive jump or generic header multiplier. Shot speed increase is described; coefficient unknown.",
-  "Dribbler": "Client: ball-carrier speed +4 studs/s, walking or sprinting. Shot strength, dribble duration and ankle-break Flow gain are described; exact coefficients unknown.",
+  "Stealth": "Client: charge rate 125 → 137.5 units/s. Increased stamina regeneration is described, but coefficient unknown. v483 grounded M1 measurement: ×1.2 (110 → 132), Kaiser without awakening.",
+  "Crow": "Client: fixed tackle launch speed 75 studs/s (ordinary 65), overriding Loki and defensive Reo launch speeds. Not a tackle-distance or hitbox-range parameter.  v483 grounded M1 measurement: ×1.25 (110 → 137.5), Kaiser without awakening.",
+  "Demon Wings": "Client: absolute jump height 11.3 studs (ordinary 8.15); alternate header velocity branch ×1.4 instead of ×1.2. These are branch-specific values, not the builder’s additive jump or generic header multiplier. v483 grounded fully charged M1 remained 110; other shot types may differ. Jump height 11.3 confirmed.",
+  "Dribbler": "Client: ball-carrier speed +4 studs/s, walking or sprinting. Dribble duration and ankle-break Flow gain coefficients remain unknown. v483 grounded M1 measurement: ×1.125 (110 → 123.75), Kaiser without awakening.",
   "Trap": "Client: AirDribble and AirDash cooldown ×0.5 only (not all abilities). Teammate-pass reception for 3 s: sprint speed +2 and shot power ×1.2; walking branch uses sprint baseline +3 and shot power ×1.3. Conditional values are not generic buffs.",
-  "Wild Card": "Client: +3 studs/s only on speed/jackpot outcomes (RNG states 3 or 4). Other random outcomes are shot strength, stamina or all three; exact odds and remaining multipliers unknown.",
+  "Wild Card": "Client: +3 studs/s only on speed/jackpot outcomes (RNG states 3 or 4). Other random outcomes are shot strength, stamina or all three; exact odds and remaining multipliers unknown. v483 observed strength outcome: grounded M1 ×1.25; outcome odds unverified.",
   "Bee Freestyle": "Client: sprint 36.8 and walk 26.8 studs/s with or without the ball. Activation/refresh sets 3 dribble charges; depletion resets to base +3 (normally 4). Between charges 1 s; depletion 3 s. Ankle-break increase described; exact duration unknown.",
-  "Emperor": "Client: +2.5 studs/s walking or sprinting and ability cooldown ×0.8. Shot power increase described; exact factor unknown.",
-  "Godspeed": "Client: sprint 38/38 studs/s (off/on-ball); walking branch has no Godspeed addition. Tackle launch +7 studs/s: ordinary 72, running Loki 79.5. Ability cooldown ×0.65 and shot charge ×1.1. Stamina regen, acceleration and shot power coefficients unknown.",
+  "Emperor": "Client: +2.5 studs/s walking or sprinting and ability cooldown ×0.8.  v483 grounded M1 measurement: ×1.2 (110 → 132), Kaiser without awakening.",
+  "Godspeed": "Client: sprint 38/38 studs/s (off/on-ball); walking branch has no Godspeed addition. Tackle launch +7 studs/s: ordinary 72, running Loki 79.5. Ability cooldown ×0.65 and shot charge ×1.1. Stamina regen and acceleration coefficients unknown. v483 grounded fully charged M1 remained 110 (no power increase observed).",
   "Homeless Man": "Developer-only. Client sprint 41/38 studs/s; walking branch differs. Extra dribbles +2 on depletion reset. Configured shot power ×3; runtime application unverified. Excluded from normal balance ranges.",
   "Spade": "Developer-only. Client sprint 49/46 studs/s; walking branch differs. Configured shot power ×1.75; runtime application unverified. Excluded from normal balance ranges."
 };
@@ -778,7 +797,7 @@ for(const cat of ['',...new Set(defs.map(d=>d[2]))]){const b=E('button',cat||'Al
 function refreshPicker(){const q=$('search').value.toLowerCase(),cat=$('category').value;const available=defs.filter(d=>!(d[0] in state.stats)&&(!cat||d[2]===cat)&&(!q||(d[0]+' '+d[1]).toLowerCase().includes(q)));$('pick').replaceChildren();for(const d of available){const o=E('option',d[1]+' · '+d[2]);o.value=d[0];$('pick').append(o)}$('add').disabled=!available.length;for(const b of $('categories').children)b.setAttribute('aria-pressed',String(b.dataset.cat===cat));const catalog=$('catalog');catalog.replaceChildren();for(const d of available){const b=E('button');b.type='button';b.append(E('strong','+ '+d[1]),E('small',d[2]+' · '+d[8]));b.onclick=()=>addBuff(d[0]);catalog.append(b)}$('catalogEmpty').hidden=!!available.length;$('buffCount').textContent='· '+Object.keys(state.stats).length+' selected'}
 function renderBuffs(){const root=$('buffs');root.replaceChildren();for(const d of defs.filter(d=>d[0] in state.stats)){const row=E('div');row.className='buff';const label=E('label',d[1]);label.htmlFor='stat-'+d[0];label.append(E('small',d[0]+' · '+d[8]));const input=E('input');input.id=label.htmlFor;if(d[3]==='bool'){input.type='checkbox';input.checked=true;input.addEventListener('change',()=>{if(!input.checked){delete state.stats[d[0]];renderBuffs();refresh()}})}else{input.type='number';input.min=d[5];input.max=d[6];input.step='any';input.value=state.stats[d[0]];input.addEventListener('change',()=>{const v=input.valueAsNumber;state.stats[d[0]]=Number.isFinite(v)?Math.max(d[5],Math.min(d[6],d[7]===1?Math.round(v):v)):d[4];input.value=state.stats[d[0]];refresh()})}const remove=E('button','×');remove.type='button';remove.setAttribute('aria-label','Remove '+d[1]);remove.onclick=()=>{delete state.stats[d[0]];renderBuffs();refresh()};if(d[3]!=='bool'){const effect=E('small',fmt(d[0],state.stats[d[0]]));effect.className='effect-value';label.append(effect);const control=E('div');control.className='number-control';const change=delta=>{state.stats[d[0]]=Math.max(d[5],Math.min(d[6],Number((state.stats[d[0]]+delta).toFixed(3))));input.value=state.stats[d[0]];effect.textContent=fmt(d[0],state.stats[d[0]]);refresh()};const minus=E('button','−'),plus=E('button','+');for(const [b,dir] of [[minus,-1],[plus,1]]){b.type='button';b.setAttribute('aria-label',(dir<0?'Decrease ':'Increase ')+d[1]);b.onclick=()=>change(dir*d[7])}input.addEventListener('change',()=>effect.textContent=fmt(d[0],state.stats[d[0]]));control.append(minus,input,plus);row.append(label,control,remove)}else row.append(label,input,remove);root.append(row)}$('empty').hidden=Object.keys(state.stats).length>0;refreshPicker()}
 function formulas(){const s=state.stats,root=$('formulas');root.replaceChildren();const add=(title,value)=>{const p=E('div');p.className='formula';p.append(E('small',title),E('div',value));root.append(p)};if('SpeedAddition'in s||s.NoBallSpeedReduction){const a=s.SpeedAddition||0;add('Ordinary sprint example · additive model','Off-ball: 33 + '+number(a)+' = '+number(33+a)+' studs/s; on-ball: '+(s.NoBallSpeedReduction?33:30)+' + '+number(a)+' = '+number((s.NoBallSpeedReduction?33:30)+a)+' studs/s')}if('AbilityCooldown'in s)add('40-second ability example','40 × '+s.AbilityCooldown+' = '+number(40*s.AbilityCooldown)+' s');if('ShotChargeSpeed'in s)add('Ordinary charge rate example','125 × '+s.ShotChargeSpeed+' = '+number(125*s.ShotChargeSpeed)+' units/s; time × '+number(1/s.ShotChargeSpeed));if('SlideCooldown'in s)add('Configured tackle cooldown',number(s.SlideCooldown)+' s (other states may override)');if(root.children.length)root.prepend(E('small','Illustrative client-path calculations; not server-tested.'))}
-function compare(){const name=$('reference').value,ref=refs[name]||{},meta=referenceByName[name],root=$('compare'),keys=defs.map(d=>d[0]).filter(k=>k in state.stats||k in ref);root.replaceChildren();const table=E('table');table.className='comparison';let head=E('thead'),tr=E('tr');for(const t of ['Parameter','Yours',name])tr.append(E('th',t));head.append(tr);table.append(head);const body=E('tbody');for(const k of keys){const tr=E('tr');const refCell=E('td',fmt(k,ref[k]));if(k in ref){const source=E('small',Object.hasOwn(configuredRefs[name]||{},k)?'v482 config':'v480 client / config');source.style.display='block';source.style.fontWeight='400';source.style.marginTop='4px';refCell.append(source)}tr.append(E('td',D[k][1]),E('td',fmt(k,state.stats[k])),refCell);body.append(tr)}const specialRows=specialReferenceRows[name]||[];for(const [label,value] of specialRows){const tr=E('tr');for(const v of [label,'— (reference only)',value])tr.append(E('td',v));body.append(tr)}table.append(body);if(keys.length||specialRows.length)root.append(table);else root.append(E('p','No directly comparable numeric parameters recovered for this Flow.'));$('referenceLink').href=meta?.url||'/flows/';$('referenceNote').textContent=(meta?rarityLabels[meta.rarity]+(meta.availability==='View effects'?'':' · '+meta.availability)+' · ':'')+(referenceNotes[name]||'v482 configuration values; runtime application and ability-specific overrides may differ. See the reference article for details.');const notes=[];for(const [k,v] of Object.entries(state.stats)){const seen=Object.values(configuredRefs).map(r=>r[k]).filter(x=>typeof x==='number');if(typeof v!=='number'||!seen.length)continue;const d=D[k],low=['AbilityCooldown','DribbleCooldown','SlideCooldown','StaminaDrainMultiplier','RagdollRecoveryMultiplier'].includes(k);if(['raw'].includes(d[3]))continue;if(low?v<Math.min(...seen):v>Math.max(...seen))notes.push(d[1])}$('balance').textContent=notes.length?'Outside the stronger observed v482 reference range: '+notes.join(', ')+'. Review stacking and balance.':'No selected numeric buffs exceed the stronger observed reference values where comparable. This does not establish overall balance.'}
+function compare(){const name=$('reference').value,ref=refs[name]||{},meta=referenceByName[name],root=$('compare'),keys=defs.map(d=>d[0]).filter(k=>k in state.stats||k in ref);root.replaceChildren();const table=E('table');table.className='comparison';let head=E('thead'),tr=E('tr');for(const t of ['Parameter','Yours',name])tr.append(E('th',t));head.append(tr);table.append(head);const body=E('tbody');for(const k of keys){const tr=E('tr');const refCell=E('td',fmt(k,ref[k]));if(k in ref){const source=E('small',k==='ShotPowerMultiplier'&&["Crow","Lightning","Emperor","Stealth","Buddha's Blessing","Dribbler"].includes(name)?'v483 measured M1':Object.hasOwn(configuredRefs[name]||{},k)?'v482–483 config':'v480 client / config');source.style.display='block';source.style.fontWeight='400';source.style.marginTop='4px';refCell.append(source)}tr.append(E('td',D[k][1]),E('td',fmt(k,state.stats[k])),refCell);body.append(tr)}const specialRows=specialReferenceRows[name]||[];for(const [label,value] of specialRows){const tr=E('tr');for(const v of [label,'— (reference only)',value])tr.append(E('td',v));body.append(tr)}table.append(body);if(keys.length||specialRows.length)root.append(table);else root.append(E('p','No directly comparable numeric parameters recovered for this Flow.'));$('referenceLink').href=meta?.url||'/flows/';$('referenceNote').textContent=(meta?rarityLabels[meta.rarity]+(meta.availability==='View effects'?'':' · '+meta.availability)+' · ':'')+(referenceNotes[name]||'v482 configuration values; runtime application and ability-specific overrides may differ. See the reference article for details.');const notes=[];for(const [k,v] of Object.entries(state.stats)){const seen=Object.values(configuredRefs).map(r=>r[k]).filter(x=>typeof x==='number');if(typeof v!=='number'||!seen.length)continue;const d=D[k],low=['AbilityCooldown','DribbleCooldown','SlideCooldown','StaminaDrainMultiplier','RagdollRecoveryMultiplier'].includes(k);if(['raw'].includes(d[3]))continue;if(low?v<Math.min(...seen):v>Math.max(...seen))notes.push(d[1])}$('balance').textContent=notes.length?'Outside the stronger observed v482 reference range: '+notes.join(', ')+'. Review stacking and balance.':'No selected numeric buffs exceed the stronger observed reference values where comparable. This does not establish overall balance.'}
 function refresh(){persist();syncVfx();document.dispatchEvent(new Event('flow-preview-change'));$('previewName').textContent=state.name||'Untitled Flow';$('previewAuthor').textContent=state.author?'by '+state.author:'';$('conditionWrap').hidden=state.compat==='Universal';const root=$('summary');root.replaceChildren();for(const [k,v] of Object.entries(state.stats)){const r=E('div');r.append(E('span',D[k][1]),E('span',fmt(k,v)));root.append(r)}if(!root.children.length)root.append(E('small','Add buffs to preview your concept.'));if(state.passive||state.passiveName){const p=E('p', (state.passiveName||'Unique passive')+': '+state.passive);root.append(p)}formulas();compare();$('shareURL').value=''}
 for(const c of [...new Set(defs.map(d=>d[2]))])$('category').append(E('option',c));for(const [rarity,label] of Object.entries(rarityLabels)){const group=E('optgroup');group.label=label;for(const item of referenceCatalog.filter(x=>x.rarity===rarity)){const option=E('option',item.name+(item.availability==='Unobtainable'?' (Unobtainable)':''));option.value=item.name;group.append(option)}$('reference').append(group)}$('reference').value='Crown Messenger';$('reference').onchange=compare;$('category').onchange=refreshPicker;$('search').oninput=refreshPicker;$('add').onclick=()=>{const k=$('pick').value;if(D[k]){state.stats[k]=D[k][4];renderBuffs();refresh()}};
 for(const k of fields)$(k).addEventListener('input',()=>{state[k]=$(k).value;refresh()});
