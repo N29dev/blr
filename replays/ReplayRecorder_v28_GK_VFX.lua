@@ -330,6 +330,14 @@ local function compactFrame(s,frame)
     frame.t=nil;frame.players=nil
     return {t,rows,frame}
 end
+local function vfxInField(c)
+    if game.PlaceId~=92517437168342 then return true end
+    local p=c.Position
+    return p.X>=-278.93428 and p.X<=356.10114
+        and p.Z>=-299.31633 and p.Z<=198.99551
+        and p.Y>=-12 and p.Y<=160
+end
+
 local side={}
 do
 -- Experimental VFX sidecar: observed new particle emitters only, same replay clock.
@@ -357,7 +365,7 @@ local function vfxMatrix(p)
     local c
     if p and p:IsA("Attachment") then c=p.WorldCFrame
     elseif p and p:IsA("BasePart") then c=p.CFrame end
-    if not c then return nil end
+    if not c or not vfxInField(c) then return nil end
     local out={c:GetComponents()}
     for i=1,12 do out[i]=round(out[i]) end
     return out
@@ -430,9 +438,9 @@ function side.sample(s,t)
     v.nextAt=t+.1
     if v.total>=SIDE_MAX_EVENTS or v.chunks>=SIDE_MAX_CHUNKS then return end
     for o,a in pairs(v.active) do
-        if not o:IsDescendantOf(workspace) then vfxRemove(s,o,t)
+        local m=o:IsDescendantOf(workspace) and vfxMatrix(o.Parent)
+        if not m then vfxRemove(s,o,t)
         else
-            local m=vfxMatrix(o.Parent)
             if m then
                 local changed=false
                 for i=1,12 do if math.abs(m[i]-a.m[i])>.005 then changed=true;break end end
@@ -452,7 +460,7 @@ function side.flush(s,complete)
         saveValue(v.folder,string.format("chunk_%05d.json",nextChunk),{schema=3,chunk=nextChunk,events=v.events})
         v.chunks=nextChunk;v.events={}
     end
-    saveValue(v.folder,"meta.json",{schema=3,recordingId=s.id,duration=s.lastT,chunks=v.chunks,complete=complete,events=v.total,droppedEvents=v.dropped,source="replay-v28-experimental",anchorRate=10})
+    saveValue(v.folder,"meta.json",{schema=3,recordingId=s.id,duration=s.lastT,chunks=v.chunks,complete=complete,events=v.total,droppedEvents=v.dropped,source="replay-v28-experimental",anchorRate=10,fieldLimiter=game.PlaceId==92517437168342})
 end
 function side.stop(s)
     local v=s.vfx;if not v or v.stopped then return end
@@ -979,13 +987,6 @@ local function vfxTransform(c)
 end
 -- Only this place has the measured field calibration. Do not apply it to other maps.
 -- 45-stud sideline margin and generous vertical margin retain ordinary aerial effects.
-local function vfxInField(c)
-    if game.PlaceId~=92517437168342 then return true end
-    local p=c.Position
-    return p.X>=-278.93428 and p.X<=356.10114
-        and p.Z>=-299.31633 and p.Z<=198.99551
-        and p.Y>=-12 and p.Y<=160
-end
 local function vfxGenericName(name)
     local n=string.lower(name)
     return n=="part" or n=="meshpart" or n=="attachment" or n=="particles"
