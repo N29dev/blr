@@ -338,8 +338,10 @@ local function compactFrame(s,frame)
     frame.t=nil;frame.players=nil
     return {t,rows,frame}
 end
+-- Both regular BLR and 8v8 use the same observed pitch coordinate region.
+local FIELD_LIMITER_ACTIVE=game.PlaceId==92517437168342 or game.PlaceId==124087144919678
 local function vfxInField(c)
-    if game.PlaceId~=92517437168342 then return true end
+    if not FIELD_LIMITER_ACTIVE then return true end
     local p=c.Position
     return p.X>=-278.93428 and p.X<=356.10114
         and p.Z>=-299.31633 and p.Z<=198.99551
@@ -451,7 +453,7 @@ local function vfxAdd(s,o)
     if v.total>=SIDE_MAX_EVENTS or v.chunks>=SIDE_MAX_CHUNKS then return end
     if v.count>=SIDE_MAX_ACTIVE or v.total>SIDE_MAX_EVENTS-4 or v.chunks>=SIDE_MAX_CHUNKS then v.dropped+=1;return end
     local parent=o.Parent;local m=vfxMatrix(parent)
-    if not m then return end
+    if not m then v.filteredWorld+=1;return end
     local p={}
     for _,k in ipairs(SIDE_KEYS) do
         local ok,val=pcall(function() return o[k] end)
@@ -477,7 +479,7 @@ end
 function side.start(s)
     if not s.captureParticles then return end
     local folder=s.folder.."_VFX";makefolder(folder)
-    local v={folder=folder,active={},events={},total=0,dropped=0,filtered=0,filteredFlow=0,count=0,nextId=0,chunks=0,nextAt=0,stopped=false}
+    local v={folder=folder,active={},events={},total=0,dropped=0,filtered=0,filteredFlow=0,filteredWorld=0,count=0,nextId=0,chunks=0,nextAt=0,stopped=false}
     s.vfx=v
     v.add=workspace.DescendantAdded:Connect(function(o)
         if not o:IsA("ParticleEmitter") then return end
@@ -515,7 +517,7 @@ function side.flush(s,complete)
         saveValue(v.folder,string.format("chunk_%05d.json",nextChunk),{schema=3,chunk=nextChunk,events=v.events})
         v.chunks=nextChunk;v.events={}
     end
-    saveValue(v.folder,"meta.json",{schema=3,recordingId=s.id,duration=s.lastT,chunks=v.chunks,complete=complete,events=v.total,droppedEvents=v.dropped,filteredEmitters=v.filtered,filteredFlowEmitters=v.filteredFlow,excludeFlowVfx=true,excludeBallTrailAndPredict=true,source="replay-v28-experimental",anchorRate=10,fieldLimiter=game.PlaceId==92517437168342})
+    saveValue(v.folder,"meta.json",{schema=3,recordingId=s.id,duration=s.lastT,chunks=v.chunks,complete=complete,events=v.total,droppedEvents=v.dropped,filteredEmitters=v.filtered,filteredFlowEmitters=v.filteredFlow,filteredWorldEmitters=v.filteredWorld,excludeFlowVfx=true,excludeBallTrailAndPredict=true,source="replay-v28-experimental",anchorRate=10,fieldLimiter=FIELD_LIMITER_ACTIVE,placeId=game.PlaceId})
 end
 function side.stop(s)
     local v=s.vfx;if not v or v.stopped then return end
