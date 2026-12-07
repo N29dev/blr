@@ -147,7 +147,20 @@ function replaySameRound(a,b){
 }
 
 async function parseReplayFiles(selected){
- const groups=await replayFileGroups(selected),matches=[];let count=0;
+ const groups=await replayFileGroups(selected),matches=[],sidecars=new Map();let count=0;
+ for(const group of groups){
+  const metaFile=group.files.find(f=>f.name.toLowerCase()==='meta.json');
+  if(!metaFile)continue;
+  try{
+   const meta=JSON.parse(await metaFile.text());if(meta.schema!==3||typeof meta.recordingId!=='string')continue;
+   if(sidecars.has(meta.recordingId)){sidecars.set(meta.recordingId,null);continue}
+   const files=group.files.filter(f=>/^chunk_\d+\.json$/i.test(f.name)).sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true}));
+   if(files.length>100||files.reduce((n,f)=>n+f.size,0)>16*REPLAY_MIB)continue;
+   const chunks=[];let events=0;
+   for(const file of files){const c=JSON.parse(await file.text());if(c.schema!==3||!Array.isArray(c.events))throw Error('Invalid VFX chunk');events+=c.events.length;if(events>25000)throw Error('VFX event limit');chunks.push(c)}
+   if(chunks.length)sidecars.set(meta.recordingId,{meta,chunks});
+  }catch(e){console.warn('Optional VFX sidecar skipped:',e.message)}
+ }
  async function addMatch(name,chunks,m,p,bytes){
   if(!chunks.length&&!Object.keys(p||{}).length)return;
   count+=chunks.length;if(count>MAX_REPLAY_FRAMES)throw Error('Too many replay frames across selected matches.');
@@ -174,6 +187,12 @@ async function parseReplayFiles(selected){
    if(chunks.length+count>MAX_REPLAY_FRAMES)throw Error('Too many replay frames across selected matches.');
   }
   await addMatch(group.name,chunks,m,p,bytes);
+ }
+ for(const match of matches){
+  const side=sidecars.get(match.m.recordingId||match.m.id);
+  if(side&&Number.isFinite(side.meta.duration)&&side.meta.duration+0.25>=(match.chunks.at(-1)?.t??0)){
+   match.vfx=side;
+  }
  }
  return matches.sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true}));
 }
