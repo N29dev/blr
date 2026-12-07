@@ -60,5 +60,13 @@ function trajectory(position,velocity,gravity=142){
  return points;
 }
 function observedMarker(frame){return vec(frame?.gkPrediction)?frame.gkPrediction.slice(0,3):null}
-root.BLRReplayFlight=Object.freeze({velocity,trajectory,observedMarker});
+// Offline reconstruction of the ordinary v480 Predict model. Height controls
+// scale, not flight time. Actual activation is not recorded, so use airborne
+// samples as a proxy, with no extrapolation across missing or held-ball frames.
+function groundIndicator(frame,position=frame?.ball?.cf){
+ if(!free(frame?.ball)||!vec(position)||position[1]<=10)return null;
+ const scale=Math.max(.1,Math.min(3,(position[1]-8.5)/20));
+ return {position:[position[0],8.5,position[2]],scale};
+}
+root.BLRReplayFlight=Object.freeze({velocity,trajectory,observedMarker,groundIndicator});
 })(globalThis);
