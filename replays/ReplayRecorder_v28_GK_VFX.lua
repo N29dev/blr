@@ -371,6 +371,37 @@ local function vfxMatrix(p)
     return out
 end
 -- Ignore cosmetic ball trails and ordinary trajectory prediction, not GK prediction.
+-- Flow particles are reconstructed from recorded flow state. Keep gameplay effects.
+local FLOW_BODY_TEXTURES={
+    ["86661686280797"]=true,["15441275183"]=true,["89169149094251"]=true,["8589294654"]=true,["11817592243"]=true,
+    ["13341180075"]=true,["13342455894"]=true,["16915028648"]=true,["16645585416"]=true,["13780092154"]=true,
+    ["14197130288"]=true,["6723236274"]=true,["118753107601461"]=true,["102642904486386"]=true,["73203380469470"]=true,["84612084916646"]=true
+}
+local FLOW_ACTIVATION_TEXTURES={
+    ["13718068134"]=true,["14496415643"]=true,["134514628832087"]=true,["13673127317"]=true,
+    ["116961702922018"]=true,["9470659899"]=true,["118971109380738"]=true,["6673021984"]=true,
+    ["97244946320268"]=true,["79800760002655"]=true
+}
+local function flowExcluded(o)
+    local node=o
+    local body,activate,character=false,false,false
+    local direct=false
+    while node and node~=workspace do
+        local name=node.Name:lower():gsub("[^%w]","")
+        if name=="flow" or name=="flows" or name=="flowvfx" or name=="floweffects" or name=="flowaura" or name=="flowactivate" or name=="flowactivation" or name=="flowparticles" then return true end
+        if name=="activate" and node.Parent and node.Parent.Name=="HumanoidRootPart" then activate=true end
+        if name=="head" or name=="torso" or name=="leftarm" or name=="rightarm" or name=="leftleg" or name=="rightleg" or name=="humanoidrootpart" then
+            body=true
+            if o.Parent==node or (o.Parent and o.Parent.Parent==node and o.Parent:IsA("Attachment")) then direct=true end
+        end
+        if node:IsA("Model") and Players:GetPlayerFromCharacter(node) then character=true;break end
+        node=node.Parent
+    end
+    if not character or not body then return false end
+    local id=tostring(o.Texture):match("(%d+)$")
+    -- Exact texture families observed together in the Godspeed activation capture.
+    return (activate and FLOW_ACTIVATION_TEXTURES[id]==true) or (direct and FLOW_BODY_TEXTURES[id]==true)
+end
 local function vfxExcluded(o)
     local underBall,trail=false,false
     local node=o
@@ -408,6 +439,7 @@ local function vfxAdd(s,o)
     local v=s.vfx
     if not v or v.stopped or not o:IsA("ParticleEmitter") or v.active[o] then return end
     if vfxExcluded(o) then v.filtered+=1;return end
+    if flowExcluded(o) then v.filteredFlow+=1;return end
     if v.total>=SIDE_MAX_EVENTS or v.chunks>=SIDE_MAX_CHUNKS then return end
     if v.count>=SIDE_MAX_ACTIVE or v.total>SIDE_MAX_EVENTS-4 or v.chunks>=SIDE_MAX_CHUNKS then v.dropped+=1;return end
     local parent=o.Parent;local m=vfxMatrix(parent)
@@ -437,7 +469,7 @@ end
 function side.start(s)
     if not PARTICLE_SIDECAR then return end
     local folder=s.folder.."_VFX";makefolder(folder)
-    local v={folder=folder,active={},events={},total=0,dropped=0,filtered=0,count=0,nextId=0,chunks=0,nextAt=0,stopped=false}
+    local v={folder=folder,active={},events={},total=0,dropped=0,filtered=0,filteredFlow=0,count=0,nextId=0,chunks=0,nextAt=0,stopped=false}
     s.vfx=v
     v.add=workspace.DescendantAdded:Connect(function(o)
         if not o:IsA("ParticleEmitter") then return end
@@ -453,7 +485,7 @@ function side.sample(s,t)
     v.nextAt=t+.1
     if v.total>=SIDE_MAX_EVENTS or v.chunks>=SIDE_MAX_CHUNKS then return end
     for o,a in pairs(v.active) do
-        local m=o:IsDescendantOf(workspace) and not vfxExcluded(o) and vfxMatrix(o.Parent)
+        local m=o:IsDescendantOf(workspace) and not vfxExcluded(o) and not flowExcluded(o) and vfxMatrix(o.Parent)
         if not m then vfxRemove(s,o,t)
         else
             if m then
@@ -475,7 +507,7 @@ function side.flush(s,complete)
         saveValue(v.folder,string.format("chunk_%05d.json",nextChunk),{schema=3,chunk=nextChunk,events=v.events})
         v.chunks=nextChunk;v.events={}
     end
-    saveValue(v.folder,"meta.json",{schema=3,recordingId=s.id,duration=s.lastT,chunks=v.chunks,complete=complete,events=v.total,droppedEvents=v.dropped,filteredEmitters=v.filtered,excludeBallTrailAndPredict=true,source="replay-v28-experimental",anchorRate=10,fieldLimiter=game.PlaceId==92517437168342})
+    saveValue(v.folder,"meta.json",{schema=3,recordingId=s.id,duration=s.lastT,chunks=v.chunks,complete=complete,events=v.total,droppedEvents=v.dropped,filteredEmitters=v.filtered,filteredFlowEmitters=v.filteredFlow,excludeFlowVfx=true,excludeBallTrailAndPredict=true,source="replay-v28-experimental",anchorRate=10,fieldLimiter=game.PlaceId==92517437168342})
 end
 function side.stop(s)
     local v=s.vfx;if not v or v.stopped then return end
