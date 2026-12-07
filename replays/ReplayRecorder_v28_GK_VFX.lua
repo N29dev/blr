@@ -36,7 +36,7 @@ gui.Name = "ReplayRecorder06"
 gui.ResetOnSpawn = false
 gui.Parent = pg
 local panel = Instance.new("Frame")
-panel.Size = UDim2.fromOffset(260, 118)
+panel.Size = UDim2.fromOffset(260, 153)
 panel.Position = UDim2.new(1,-275,0,15)
 panel.BackgroundColor3 = Color3.fromRGB(22,29,39)
 panel.Parent = gui
@@ -64,6 +64,14 @@ unloadButton.BackgroundColor3=Color3.fromRGB(48,57,70)
 unloadButton.TextColor3=Color3.new(1,1,1)
 unloadButton.TextSize=14
 unloadButton.Parent=panel
+local vfxButton = Instance.new("TextButton")
+vfxButton.Size=UDim2.new(1,-12,0,30)
+vfxButton.Position=UDim2.fromOffset(6,116)
+vfxButton.Text="Record VFX: OFF"
+vfxButton.BackgroundColor3=Color3.fromRGB(48,57,70)
+vfxButton.TextColor3=Color3.new(1,1,1)
+vfxButton.TextSize=14
+vfxButton.Parent=panel
 -- Compact v2 chunks preserve every sampled value; false writes legacy JSON arrays.
 local COMPACT = true
 -- Baseline actions remain unchanged. Poll selected style tracks only; no input or joint capture.
@@ -72,7 +80,7 @@ local VISUAL_RATE, GK_VISUAL_RATE, VISUAL_LIMIT, VISUAL_PER_ACTOR = 10, 30, 8000
 local GK_CLIPS = {}
 for id in string.gmatch("18694489186 18694492159 18694494525 121578069672153 97121751593499 131615442938117 18908607940 18908617808 18908620181","%d+") do GK_CLIPS[id]=true end
 local VFX_CAPTURE = false
-local PARTICLE_SIDECAR = true -- set false for original v27 behavior
+local PARTICLE_SIDECAR = false -- opt-in before F6 / Record
 local VFX_RATE, VFX_LIMIT, VFX_MAX_ACTIVE = 10, 20000, 64
 local VFX_SCAN_BUDGET, VFX_BASELINE_LIMIT = 256, 8192
 local VFX_EXAMPLE_LIMIT = 160
@@ -301,7 +309,7 @@ local function actorId(s,tm)
     return id
 end
 local function metadata(s,complete)
-    return {version=2,recorderVersion="0.28-gk-particle-vfx",particleSidecar=PARTICLE_SIDECAR,particleSidecarFailed=s.vfxFailed==true,unknownVfxSchema=1,unknownVfxStarts=s.unknownStarts,unknownVfxStops=s.unknownStops,unknownVfxDropped=s.unknownDropped,unknownVfxOpen=s.unknownActive,visualTrackSchema=VISUAL_TRACKS and 1 or nil,visualTrackRate=VISUAL_TRACKS and VISUAL_RATE or nil,gkVisualTrackRate=VISUAL_TRACKS and GK_VISUAL_RATE or nil,visualTrackDropped=s.visualDropped,vfxCaptureSchema=VFX_CAPTURE and 2 or nil,vfxMatchingPolicy="exact-name+structure+generic-parent; baseline and field filtered",vfxRate=VFX_RATE,vfxTemplateCount=s.vfxIds.count,vfxDiagnostics=s.vfxDiagnostics,vfxExamples=s.vfxExamples,vfxDropped=s.vfxDropped,vfxMatched=s.vfxMatched,vfxDiscarded=s.vfxDiscarded,chunkEncoding=COMPACT and "blr-compact-v1" or "legacy",cutsceneSchema=1,soundSchema=1,droppedSoundEvents=s.droppedSoundEvents,id=s.id,createdAt=s.createdAt,
+    return {version=2,recorderVersion="0.28-gk-particle-vfx",particleSidecar=s.captureParticles==true,particleSidecarFailed=s.vfxFailed==true,unknownVfxSchema=1,unknownVfxStarts=s.unknownStarts,unknownVfxStops=s.unknownStops,unknownVfxDropped=s.unknownDropped,unknownVfxOpen=s.unknownActive,visualTrackSchema=VISUAL_TRACKS and 1 or nil,visualTrackRate=VISUAL_TRACKS and VISUAL_RATE or nil,gkVisualTrackRate=VISUAL_TRACKS and GK_VISUAL_RATE or nil,visualTrackDropped=s.visualDropped,vfxCaptureSchema=VFX_CAPTURE and 2 or nil,vfxMatchingPolicy="exact-name+structure+generic-parent; baseline and field filtered",vfxRate=VFX_RATE,vfxTemplateCount=s.vfxIds.count,vfxDiagnostics=s.vfxDiagnostics,vfxExamples=s.vfxExamples,vfxDropped=s.vfxDropped,vfxMatched=s.vfxMatched,vfxDiscarded=s.vfxDiscarded,chunkEncoding=COMPACT and "blr-compact-v1" or "legacy",cutsceneSchema=1,soundSchema=1,droppedSoundEvents=s.droppedSoundEvents,id=s.id,createdAt=s.createdAt,
         placeId=game.PlaceId, jobId=s.jobId, serverStartedAtMs=s.serverStartedAtMs, sampleRate=RATE,rotationUnit="radians",positionUnit="studs",
         frames=s.count,chunks=s.chunks,duration=s.lastT,complete=complete,includeNames=true,statsSampleRate=STATS_RATE,scoreboardSampleRate=BOARD_RATE,extensions={"npc","localStats","events","playerStyles","playerScoreboard","abilitySlots","awakeningStates","flowStates","slideState","protectionEvents","flightVisuals","cutsceneFlag","soundEvents"},flightSchema=1,gravity=workspace.Gravity,protectionSchema=1,droppedProtectionEvents=s.droppedProtectionEvents, eventMode="match-counters-stuns-and-ability-state",abilityClock="server clock or tick (candidate; raw preserved)",awakeningReadySource="PlayerStats.Awakening (unverified)",counterScope="replicated-active-players",localPlayerId=s.localId,droppedAbilityUpdates=s.droppedAbilityUpdates}
 end
@@ -467,7 +475,7 @@ local function vfxAdd(s,o)
     end)
 end
 function side.start(s)
-    if not PARTICLE_SIDECAR then return end
+    if not s.captureParticles then return end
     local folder=s.folder.."_VFX";makefolder(folder)
     local v={folder=folder,active={},events={},total=0,dropped=0,filtered=0,filteredFlow=0,count=0,nextId=0,chunks=0,nextAt=0,stopped=false}
     s.vfx=v
@@ -538,7 +546,7 @@ local function flush(s,complete)
     saveValue(s.folder,"players.json",s.players)
     saveValue(s.folder,"metadata.json",metadata(s,complete))
     s.lastFlush = os.clock()
-    if not s.vfxFailed then side.safe(s,side.flush,complete) end
+    if s.captureParticles and not s.vfxFailed then side.safe(s,side.flush,complete) end
 end
 -- Only the packet shape observed in the supplied ability probes is accepted.
 -- User IDs are used for attribution in memory; only replay actor IDs reach disk.
@@ -1296,7 +1304,7 @@ end
 
 local function sample(s)
     local frame={t=round(os.clock()-s.started),players={}}
-    if not s.vfxFailed then side.safe(s,side.sample,frame.t) end
+    if s.captureParticles and not s.vfxFailed then side.safe(s,side.sample,frame.t) end
     local cut=readCutsceneFlag()
     if cut~=nil then frame.cutscene=cut end
     local actors={}
@@ -1558,6 +1566,7 @@ local function start()
     local s={id=id,createdAt=math.floor(now.UnixTimestampMillis/1000),folder=folder,started=started,jobId=jobId,serverStartedAtMs=serverStartedAtMs,
         lastFlush=os.clock(),lastT=0,frames={},compactCF={},players={},ids=setmetatable({},{__mode="k"}),nextId=0,count=0,chunks=0,
         nextStatsAt=0,nextBoardAt=0,previousStats={},lastStats={},lastStyles={},lastStyleSources={},lastRoles={},stunStates={},abilityStates={},dirtyAbility={},lastAwakening={},lastFlows={},actorSeen={},pendingEvents={},droppedAbilityUpdates=0,pendingProtection={},protectionPlayers={},protectionBall=nil,droppedProtectionEvents=0,pendingSounds={},soundRoots={},soundWatch={},soundWatchCount=0,soundCount=0,nextSoundKey=0,droppedSoundEvents=0}
+    s.captureParticles=PARTICLE_SIDECAR
     s.vfxIds=vfxIndex()
     s.vfxDiagnostics={};s.vfxExamples={};s.vfxExampleSeen={};s.vfxCursor=0
     s.vfxTracks={};s.vfxSeen=setmetatable({},{__mode="k"});s.vfxAttempts=setmetatable({},{__mode="k"})
@@ -1574,6 +1583,8 @@ local function start()
     s.visualActors={};s.nextVisualAt=0;s.visualCount=0;s.visualActive=0;s.nextVisualKey=0;s.visualDropped=0
     flush(s,false)
     session=s; accumulator=0
+    vfxButton.Text=s.captureParticles and "Record VFX: ON (locked)" or "Record VFX: OFF (locked)"
+    vfxButton.AutoButtonColor=false
     startSoundWatch(s)
     side.safe(s,side.start)
     button.Text="■ Stop & Save"
@@ -1594,6 +1605,8 @@ local function stop()
     local ok,err=pcall(flush,s,true)
     if not ok then status.Text="Save failed · click to retry";warn(err);return end
     session=nil
+    vfxButton.Text=PARTICLE_SIDECAR and "Record VFX: ON" or "Record VFX: OFF"
+    vfxButton.AutoButtonColor=true
     button.Text="● Record"
     button.BackgroundColor3=Color3.fromRGB(58,105,157)
     status.Text=string.format("Saved %d frames · files",s.count)
@@ -1622,6 +1635,12 @@ local function unload()
     busy=false
     if not ok then warn("[Replay] Unload failed: "..tostring(err)) end
 end
+keep(vfxButton.Activated:Connect(function()
+    if session or busy or unloaded then return end
+    PARTICLE_SIDECAR=not PARTICLE_SIDECAR
+    vfxButton.Text=PARTICLE_SIDECAR and "Record VFX: ON" or "Record VFX: OFF"
+    vfxButton.BackgroundColor3=PARTICLE_SIDECAR and Color3.fromRGB(42,106,77) or Color3.fromRGB(48,57,70)
+end))
 keep(button.Activated:Connect(toggle))
 keep(unloadButton.Activated:Connect(unload))
 keep(UserInputService.InputBegan:Connect(function(input,processed)
