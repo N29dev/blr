@@ -125,12 +125,17 @@ async function renderAccount(id){
  say('Loading outfit metadata for '+id+'…');const model=await deadline(API.Avatar.GetUserAvatarModel(Number(id)),20000,'Outfit lookup');
  if(!(model instanceof OutfitModel))throw Error('Public outfit unavailable (HTTP '+(model?.status||'unknown')+')');
  model.outfit.playerAvatarType='R6';
+ // BLR supplies match jerseys. Never apply the account's personal classic
+ // clothing or layered clothing to a replay outfit. Keep actual accessories,
+ // face and body parts; jersey geometry is handled separately.
+ const personalClothing=new Set([2,11,12,64,65,66,67,68,69,70,71,72]);
+ for(const item of model.outfit.assets.slice())if(personalClothing.has(Number(item.assetType?.id)))model.outfit.removeAsset(item.id);
  const omitted=[];
  // Match the R6 description's accessory and classic clothing GetRBX calls.
  // Test the catalog models first, so a missing/removed catalog item does not
  // reject the whole HumanoidDescription. Body parts use different representation
  // headers and are left to the renderer.
- const optionalTypes=new Set([2,8,11,12,18,41,42,43,44,45,46,47]);
+ const optionalTypes=new Set([8,18,41,42,43,44,45,46,47]);
  const optional=model.outfit.assets.filter(a=>optionalTypes.has(Number(a.assetType?.id)));
  say('Checking '+optional.length+' optional outfit items…');
  for(let i=0;i<optional.length;i+=4){
