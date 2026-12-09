@@ -26,10 +26,10 @@ const BLR1=(()=>{
    if(t===10){const n=count(),a=Object.create(null);for(let i=0;i<n;i++){const k=key(d+1);if(Object.hasOwn(a,k))bad("duplicate key");a[k]=value(missing,d+1)}return a}
    if(t===11){if(p===missing)bad("missing delta base");return p}
    if(t===12){if(!map(p))bad("missing map base");const a=Object.assign(Object.create(null),p),r=count(),n=count(),seen=new Set();for(let i=0;i<r;i++){const k=key(d+1);if(!Object.hasOwn(a,k))bad("invalid removal");delete a[k];seen.add(k)}for(let i=0;i<n;i++){const k=key(d+1);if(seen.has(k))bad("duplicate patch key");seen.add(k);a[k]=value(Object.hasOwn(p,k)?p[k]:missing,d+1)}return a}
-   if(t===13){const n=count(1000),frames=[];let prior=missing;for(let i=0;i<n;i++){prior=value(prior,d+1);frames.push(prior)}return {format:"blr-compact-v1",frames}}
+   if(t===13||t===14){const n=count(1000),frames=[];let prior=missing;for(let i=0;i<n;i++){prior=value(prior,d+1);frames.push(prior)}return t===13?{format:"blr-compact-v1",frames}:frames}
    bad("unknown tag");
   }
-  const items=[];for(let i=0,n=count(1000);i<n;i++){const name=value(),data=value();if(typeof name!=="string"||!/^(?:metadata|players|chunk_\d+)\.json$/.test(name))bad("invalid entry");items.push({name,data})}
+  const items=[];for(let i=0,n=count(1000);i<n;i++){const name=value(),data=value();if(typeof name!=="string"||!/^(?:metadata|players|chunk_\d+|vfx_meta|vfx_chunk_\d+)\.json$/.test(name))bad("invalid entry");items.push({name,data})}
   if(pos!==raw.length)bad("trailing block bytes");return items
  }
  // Accept only one bounded, dictionary-free Zstandard frame with declared content size.
@@ -45,6 +45,11 @@ const BLR1=(()=>{
   let last=false;while(!last){if(pos+3>b.length)throw Error("Truncated Zstandard block");const h=b[pos]+b[pos+1]*256+b[pos+2]*65536;pos+=3;last=!!(h&1);const type=(h>>>1)&3,n=h>>>3;if(type===3||n>131072)throw Error("Invalid Zstandard block");pos+=type===1?1:n;if(pos>b.length)throw Error("Truncated Zstandard payload")}
   if(pos+(check?4:0)!==b.length)throw Error("Trailing Zstandard data")
  }
+ async function inflate(payload,raw){
+  const reader=new Blob([payload]).stream().pipeThrough(new DecompressionStream("deflate")).getReader();const out=new Uint8Array(raw);let n=0;
+  try{while(true){const {value,done}=await reader.read();if(done)break;if(n+value.length>raw){await reader.cancel();throw Error("Expanded block exceeds declared size")}out.set(value,n);n+=value.length}}finally{reader.releaseLock()}
+  if(n!==raw)throw Error("Decompressed length mismatch");return out
+ }
  async function read(file,{maxTotal=512*1024*1024}={}){
   const slice=async (a,b)=>new Uint8Array(await file.slice(a,b).arrayBuffer());
   const m=await slice(0,8);if(m.length!==8||magic.some((x,i)=>x!==m[i]))throw Error("Not an N29BLR1 file");
@@ -55,18 +60,18 @@ const BLR1=(()=>{
    const v=new DataView(h.buffer,h.byteOffset,h.byteLength),kind=ascii(h.subarray(0,4)),n=v.getUint32(4,true),raw=v.getUint32(8,true),packed=v.getUint32(12,true),crc=v.getUint32(16,true);pos+=20;
    if(n!==seq){issue="Unexpected block sequence";break}
    if(kind==="END1"){if(raw||packed||crc||pos!==file.size){issue="Invalid final marker";break}finalized=true;issue=null;break}
-   if(kind!=="BLK1"||!raw||!packed||raw>MAX||packed>MAX){issue="Invalid block header";break}
+   if(!["BLK1","BLD1","BLR0"].includes(kind)||!raw||!packed||raw>MAX||packed>MAX){issue="Invalid block header";break}
    if(total+raw>maxTotal)throw Error("Expanded BLR1 data exceeds replay size limit");
    if(pos+packed>file.size){issue="Interrupted block payload";break}
    const payload=await slice(pos,pos+packed);pos+=packed;
    if(crc32(payload)!==crc){issue="Block checksum mismatch";break}
    let items,newFrames=0;
    try{
-    checkZstd(payload,raw);
-    const out=fzstd.decompress(payload);if(out.length!==raw)throw Error("Decompressed length mismatch");
+    let out;if(kind==="BLK1"){checkZstd(payload,raw);out=fzstd.decompress(payload)}else if(kind==="BLD1"){out=await inflate(payload,raw)}else out=payload;
+    if(out.length!==raw)throw Error("Decompressed length mismatch");
     items=decode(out);const seen=new Set();
     for(const e of items){
-     if(seen.has(e.name)||(/^chunk_/.test(e.name)&&entries.has(e.name)))throw Error("Duplicate BLR1 entry");
+     if(seen.has(e.name)||(/^(?:vfx_)?chunk_/.test(e.name)&&entries.has(e.name)))throw Error("Duplicate BLR1 entry");
      seen.add(e.name);
      if(/^chunk_/.test(e.name)){const rows=Array.isArray(e.data)?e.data:e.data?.frames;if(!Array.isArray(rows)||rows.length>1000)throw Error("Invalid replay chunk");newFrames+=rows.length}
      else if(!e.data||typeof e.data!=="object"||Array.isArray(e.data))throw Error("Invalid replay metadata");
@@ -85,5 +90,5 @@ const BLR1=(()=>{
   }
   return {files:[...entries.values()],totalRaw:total,finalized,issue,frames}
  }
- return {read,decode}
+ return {read,decode,catalog:Object.freeze(catalog.slice()),crc32}
 })();

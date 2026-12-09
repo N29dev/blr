@@ -46,6 +46,28 @@ async function replayFingerprint(chunks,m,large=false){
  const bytes=new TextEncoder().encode(JSON.stringify([m?.id||'',m?.createdAt||'',chunks]));if(globalThis.crypto?.subtle){const h=await crypto.subtle.digest('SHA-256',bytes);return Array.from(new Uint8Array(h),x=>x.toString(16).padStart(2,'0')).join('')}let h=2166136261;for(const b of bytes)h=Math.imul(h^b,16777619);return 'local-'+bytes.length+'-'+(h>>>0).toString(16)}
 /* Each ZIP directory is its own recording. Separate ZIPs never share a namespace.
  * Loose chunks plus metadata form one recording; standalone JSON objects are split later. */
+async function replayBinaryGroups(file,{maxTotal=MAX_REPLAY_BYTES}={}){
+ const slice=async(a,b)=>new Uint8Array(await file.slice(a,b).arrayBuffer()),dec=new TextDecoder("utf-8",{fatal:true});
+ const magic=String.fromCharCode(...await slice(0,8)),groups=[];let raw=0;
+ async function add(f,name){
+  const result=await BLR1.read(f,{maxTotal:maxTotal-raw});raw+=result.totalRaw;
+  const label=name+(result.finalized?"":" · Recovered"),files=result.files.filter(e=>!e.name.startsWith("vfx_")),side=result.files.filter(e=>e.name.startsWith("vfx_")).map(e=>({...e,name:e.name.slice(4)}));
+  groups.push({name:label,files});
+  if(side.length)groups.push({name:label+"_VFX",files:side});
+ }
+ if(magic!=="N29BLB1\n"){await add(file,file.name.replace(/\.blr$/i,""));return {groups,raw}}
+ const h=await slice(8,12);if(h.length!==4)throw Error("Truncated BLR bundle");const n=new DataView(h.buffer).getUint32(0,true);if(!n||n>10000)throw Error("Invalid BLR bundle count");
+ let pos=12;
+ for(let i=0;i<n;i++){
+  const header=await slice(pos,pos+8);if(header.length!==8)throw Error("Truncated BLR bundle member");
+  const v=new DataView(header.buffer),len=v.getUint32(0,true),size=v.getUint32(4,true);pos+=8;
+  if(!len||len>1024||!size||pos+len+size>file.size)throw Error("Invalid or truncated BLR bundle member");
+  const name=dec.decode(await slice(pos,pos+len));pos+=len;
+  await add(file.slice(pos,pos+size),name);pos+=size;
+ }
+ if(pos!==file.size)throw Error("Unexpected trailing BLR bundle data");return {groups,raw}
+}
+
 async function replayFileGroups(selected,{maxTotal=MAX_REPLAY_BYTES,maxEntry=MAX_REPLAY_ENTRY_BYTES}={}){
  if(selected.reduce((n,f)=>n+f.size,0)>maxTotal)throw Error('Selected files exceed '+replaySize(maxTotal)+'.');
  const groups=[];let total=0;
@@ -67,8 +89,7 @@ async function replayFileGroups(selected,{maxTotal=MAX_REPLAY_BYTES,maxEntry=MAX
  const loose=[];
  for(const f of selected){
   if(/\.blr$/i.test(f.name)){
-   const decoded=await BLR1.read(f,{maxTotal:maxTotal-total});total+=decoded.totalRaw;
-   groups.push({name:f.name.replace(/\.blr$/i,'')+(decoded.finalized?'':' · Recovered'),files:decoded.files});
+   const decoded=await replayBinaryGroups(f,{maxTotal:maxTotal-total});total+=decoded.raw;groups.push(...decoded.groups);
   }else if(/\.zip$/i.test(f.name)){
    const entries=await unpackReplayZip(f,{maxTotal:maxTotal-total,maxEntry,preservePaths:true});
    groupEntries(entries,f.name.replace(/\.zip$/i,''));
@@ -156,12 +177,12 @@ async function parseReplayFiles(selected){
   const metaFile=group.files.find(f=>f.name.toLowerCase()==='meta.json');
   if(!metaFile)continue;
   try{
-   const meta=JSON.parse(await metaFile.text());if(meta.schema!==3||typeof meta.recordingId!=='string')continue;
+   const meta=Object.hasOwn(metaFile,'data')?metaFile.data:JSON.parse(await metaFile.text());if(meta.schema!==3||typeof meta.recordingId!=='string')continue;
    if(sidecars.has(meta.recordingId)){sidecars.set(meta.recordingId,null);continue}
    const files=group.files.filter(f=>/^chunk_\d+\.json$/i.test(f.name)).sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true}));
    if(files.length>100||files.reduce((n,f)=>n+f.size,0)>16*REPLAY_MIB)continue;
    const chunks=[];let events=0;
-   for(const file of files){const c=JSON.parse(await file.text());if(c.schema!==3||!Array.isArray(c.events))throw Error('Invalid VFX chunk');events+=c.events.length;if(events>25000)throw Error('VFX event limit');chunks.push(c)}
+   for(const file of files){const c=Object.hasOwn(file,'data')?file.data:JSON.parse(await file.text());if(c.schema!==3||!Array.isArray(c.events))throw Error('Invalid VFX chunk');events+=c.events.length;if(events>25000)throw Error('VFX event limit');chunks.push(c)}
    if(chunks.length)sidecars.set(meta.recordingId,{meta,chunks});
   }catch(e){console.warn('Optional VFX sidecar skipped:',e.message)}
  }
