@@ -66,7 +66,10 @@ async function replayFileGroups(selected,{maxTotal=MAX_REPLAY_BYTES,maxEntry=MAX
  };
  const loose=[];
  for(const f of selected){
-  if(/\.zip$/i.test(f.name)){
+  if(/\.blr$/i.test(f.name)){
+   const decoded=await BLR1.read(f,{maxTotal:maxTotal-total});total+=decoded.totalRaw;
+   groups.push({name:f.name.replace(/\.blr$/i,'')+(decoded.finalized?'':' · Recovered'),files:decoded.files});
+  }else if(/\.zip$/i.test(f.name)){
    const entries=await unpackReplayZip(f,{maxTotal:maxTotal-total,maxEntry,preservePaths:true});
    groupEntries(entries,f.name.replace(/\.zip$/i,''));
   }else if(/\.json$/i.test(f.name))loose.push(f);
@@ -177,7 +180,7 @@ async function parseReplayFiles(selected){
   if(group.files.some(f=>f.name.toLowerCase()==='meta.json')&&!group.files.some(f=>f.name.toLowerCase()==='metadata.json'))continue; // Optional sidecars are parsed separately; malformed VFX cannot interrupt ordinary match import.
   let chunks=[],m={},p={},bytes=0;
   for(const file of group.files){
-   let d;try{d=JSON.parse(await file.text())}catch{throw Error('Invalid JSON: '+(file.path||file.name))}
+   let d;try{d=Object.hasOwn(file,'data')?file.data:JSON.parse(await file.text())}catch{throw Error('Invalid JSON: '+(file.path||file.name))}
    const n=file.name.toLowerCase();
    if(n==='metadata.json'){if(!d||typeof d!=='object'||Array.isArray(d))throw Error('Invalid metadata.');m=d;bytes+=file.size}
    else if(n==='players.json'){p=d||{};bytes+=file.size}
