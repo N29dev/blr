@@ -14,7 +14,7 @@ function validReplayAppearance(a){
  return Object.keys(a.colors).length<=6&&Object.values(a.colors).every(color)&&Object.keys(a.body).length<=16&&Object.values(a.body).every(row)&&a.accessories.every(row)&&a.face.every(id);
 }
 function validateFrame(f){if(!f||!Number.isFinite(f.t)||f.t<0||!Array.isArray(f.players)||f.players.length>64)throw Error('Invalid replay frame.');for(const p of f.players)if(!p||!validId(p.id)||!validCF(p.cf)||typeof p.team!=='string')throw Error('Invalid player data.');for(const p of f.players)if(p.appearance!=null&&!validReplayAppearance(p.appearance))throw Error('Invalid avatar appearance.');if(f.ball?.cf!=null&&!validCF(f.ball.cf))throw Error('Invalid ball coordinates.');if(f.ball?.visualCF!=null&&!validCF(f.ball.visualCF,6))throw Error('Invalid visual ball coordinates.');if(f.camera?.cf!=null&&!validCF(f.camera.cf,6))throw Error('Invalid camera coordinates.');if(f.camera?.fov!=null&&!Number.isFinite(f.camera.fov))throw Error('Invalid camera FOV.');return f}
-async function unpackReplayZip(file,{maxTotal=MAX_REPLAY_BYTES,maxEntry=MAX_REPLAY_ENTRY_BYTES,preservePaths=false}={}){
+async function unpackReplayZip(file,{maxTotal=MAX_REPLAY_BYTES,maxEntry=MAX_REPLAY_ENTRY_BYTES,preservePaths=false,includeBinary=false}={}){
  const tailOffset=Math.max(0,file.size-65557),a=new Uint8Array(await file.slice(tailOffset).arrayBuffer()),v=new DataView(a.buffer),u16=i=>v.getUint16(i,true),u32=i=>v.getUint32(i,true);
  if(a.length<22)throw Error('Invalid ZIP.');let e=a.length-22,low=Math.max(0,a.length-65557);while(e>=low&&u32(e)!==0x06054b50)e--;
  if(e<low||u16(e+4)||u16(e+6)||u16(e+8)!==u16(e+10))throw Error('Unsupported ZIP directory.');
@@ -24,15 +24,27 @@ async function unpackReplayZip(file,{maxTotal=MAX_REPLAY_BYTES,maxEntry=MAX_REPL
  const flags=d16(off+8),method=d16(off+10),packed=d32(off+20),size=d32(off+24),nl=d16(off+28),xl=d16(off+30),cl=d16(off+32),local=d32(off+42);
  if(off+46+nl+xl+cl>directory.length)throw Error('Truncated ZIP entry.');
  const full=new TextDecoder().decode(directory.subarray(off+46,off+46+nl));off+=46+nl+xl+cl;const name=full.split('/').pop();
- if(!name||!name.toLowerCase().endsWith('.json')||full.includes('__MACOSX/')||name.startsWith('._'))continue;
- const key=preservePaths?full:name;if(names.has(key))throw Error('Duplicate JSON path: '+full);names.add(key);total+=size;
- if(total>maxTotal)throw Error('Replay JSON expands to '+replaySize(total)+'; limit is '+replaySize(maxTotal)+'.');
- if(size>maxEntry)throw Error('JSON entry '+name+' is '+replaySize(size)+'; split individual chunks below '+replaySize(maxEntry)+'.');
+ const binary=/\.blr$/i.test(name);
+ if(!name||!(/\.json$/i.test(name)||includeBinary&&binary)||full.includes('__MACOSX/')||name.startsWith('._'))continue;
+ const key=preservePaths?full:name;if(names.has(key))throw Error('Duplicate replay path: '+full);names.add(key);total+=size;
+ if(total>maxTotal)throw Error('Replay ZIP expands to '+replaySize(total)+'; limit is '+replaySize(maxTotal)+'.');
+ const entryLimit=binary?maxTotal:maxEntry;
+ if(size>entryLimit)throw Error('Replay entry '+name+' is '+replaySize(size)+'; limit is '+replaySize(entryLimit)+'.');
  if(flags&1||![0,8].includes(method)||local+30>dirStart)throw Error('Unsupported ZIP entry: '+name);
  const header=new DataView(await file.slice(local,local+30).arrayBuffer());
  if(header.getUint32(0,true)!==0x04034b50||header.getUint16(8,true)!==method)throw Error('Invalid ZIP local header.');
  const start=local+30+header.getUint16(26,true)+header.getUint16(28,true);
  if(start+packed>dirStart||method===0&&packed!==size)throw Error('Truncated or invalid ZIP data.');
+ // Decompress one entry at a time; stored binary entries can be read directly from the archive.
+ if(binary){
+  out.push({name,path:full,size,binary:true,async blob(){
+   if(method===0)return file.slice(start,start+packed);
+   let stream;try{stream=file.slice(start,start+packed).stream().pipeThrough(new DecompressionStream('deflate-raw'))}catch{throw Error('ZIP decompression unsupported. Extract replay files first.')}
+   const reader=stream.getReader(),parts=[];let n=0;
+   try{while(true){const r=await reader.read();if(r.done)break;n+=r.value.length;if(n>size||n>entryLimit){await reader.cancel();throw Error('ZIP exceeds declared size: '+name);}parts.push(r.value);}}finally{reader.releaseLock();}
+   if(n!==size)throw Error('ZIP entry size mismatch: '+name);return new Blob(parts);
+  }});continue;
+ }
  // Decompress one JSON entry at a time; do not hold the entire ZIP or all inflated entries in RAM.
  out.push({name,path:full,size,async text(){
   const decoder=new TextDecoder();
@@ -43,7 +55,7 @@ async function unpackReplayZip(file,{maxTotal=MAX_REPLAY_BYTES,maxEntry=MAX_REPL
   if(n!==size)throw Error('ZIP entry size mismatch: '+name);return parts.join('');
  }});
  }
- if(!out.length)throw Error('No replay JSON files in ZIP.');return out
+ if(!out.length)throw Error(includeBinary?'No replay BLR or JSON files in ZIP.':'No replay JSON files in ZIP.');return out
 }
 async function replayFingerprint(chunks,m,large=false){
  if(large){
@@ -100,8 +112,14 @@ async function replayFileGroups(selected,{maxTotal=MAX_REPLAY_BYTES,maxEntry=MAX
   if(/\.blr$/i.test(f.name)){
    const decoded=await replayBinaryGroups(f,{maxTotal:maxTotal-total});total+=decoded.raw;groups.push(...decoded.groups);
   }else if(/\.zip$/i.test(f.name)){
-   const entries=await unpackReplayZip(f,{maxTotal:maxTotal-total,maxEntry,preservePaths:true});
-   groupEntries(entries,f.name.replace(/\.zip$/i,''));
+   const entries=await unpackReplayZip(f,{maxTotal:maxTotal-total,maxEntry,preservePaths:true,includeBinary:typeof BLR1!=='undefined'});
+   const source=f.name.replace(/\.zip$/i,'');
+   groupEntries(entries.filter(e=>!e.binary),source);
+   for(const e of entries.filter(e=>e.binary)){
+    const blob=await e.blob();
+    const decoded=await replayBinaryGroups({name:e.path,size:blob.size,slice:(a,b)=>blob.slice(a,b)},{maxTotal:maxTotal-total});
+    total+=decoded.raw;groups.push(...decoded.groups);
+   }
   }else if(/\.json$/i.test(f.name))loose.push(f);
  }
  if(loose.length)groupEntries(loose,'');
