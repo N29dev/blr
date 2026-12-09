@@ -20,7 +20,7 @@ jobs:
         with:
           node-version: '22'
       - name: Site navigation and full repository audit
-        run: node --test site-navigation.test.mjs site-audit.test.mjs tech/data.test.mjs tech/ratings.test.mjs wiki/content.test.mjs
+        run: node --test site-living.test.mjs site-navigation.test.mjs site-audit.test.mjs tech/data.test.mjs tech/ratings.test.mjs wiki/content.test.mjs
       - name: Replay analytics and time-weighted statistics
         run: node --test replays/analysis.test.mjs replays/motion.test.mjs replays/round-identity.test.mjs
       - name: Match archive identity and duplicate detection
@@ -33,6 +33,7 @@ jobs:
           node --check wiki/announcement-ui.mjs
           node --check site-experience.js
           node --check site-motion.js
+          node --check site-living.js
           node --check home-matchday.js
           node --check tools/tiktok-info.js
           node --check tools/patch.mjs
