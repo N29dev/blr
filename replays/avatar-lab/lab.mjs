@@ -20,15 +20,69 @@ function assetUrl(input,headers){
  if(url.protocol!=='https:'||!(url.hostname==='avatar.roblox.com'||url.hostname==='assetdelivery.roblox.com'||/^[a-z0-9-]+\.rbxcdn\.com$/.test(url.hostname)))throw Error('Unsupported asset host');
  return endpoint+'?url='+encodeURIComponent(url.href)+'&format='+encodeURIComponent(format)+(url.hostname==='assetdelivery.roblox.com'&&state.userId?'&userId='+encodeURIComponent(state.userId):'');
 }
+// Shared website library: only explicitly approved, redistributable assets
+// registered by the site maintainer. Never fill this manifest from replay input.
+const libraryRoot=new URL('/replays/avatar-assets/',location.origin);
+let libraryPromise=null;
+function libraryRequest(input){
+ try{const raw=typeof input==='string'?input:input instanceof URL?input.href:input.url;const u=new URL(raw,location.href);
+  if(u.protocol!=='https:'||u.username||u.password||u.port||u.hash)return null;
+  if(u.hostname==='assetdelivery.roblox.com'&&/^\/v[12]\/asset\/?$/.test(u.pathname)&&validId(u.searchParams.get('id'))&&[...u.searchParams.keys()].every(k=>['id','version','contentRepresentationPriorityList'].includes(k))){
+   u.searchParams.sort();return u;
+  }
+  if(/^[a-z0-9-]+\.rbxcdn\.com$/.test(u.hostname)&&!u.search)return u;
+  return null;
+ }catch{return null}
+}
+function libraryManifest(){
+ if(!libraryPromise)libraryPromise=(async()=>{
+  const entries=new Map(),files=new Set();
+  try{
+   const response=await fetch(new URL('manifest.json',libraryRoot),{credentials:'omit',signal:AbortSignal.timeout(5000)});
+   if(!response.ok)return {entries,files};
+   const data=await response.json();
+   if(data.version!==1||!Array.isArray(data.entries)||data.entries.length>10000)return {entries,files};
+   for(const row of data.entries){
+    const u=libraryRequest(row?.request);
+    if(!u||typeof row.format!=='string'||!/^([a-zA-Z0-9_,-]{0,120})$/.test(row.format)||typeof row.file!=='string'||!/^assets\/[a-f0-9]{64}\.(bin|mesh|rbxm|png|jpg|webp)$/.test(row.file))continue;
+    const file=new URL(row.file,libraryRoot).href;
+    entries.set(u.href+'|'+row.format,file);files.add(file);
+   }
+  }catch{}
+  return {entries,files};
+ })();
+ return libraryPromise;
+}
+async function libraryEntry(input,headers){
+ const library=await libraryManifest();
+ try{
+  const raw=typeof input==='string'?input:input instanceof URL?input.href:input.url;
+  const u=new URL(raw,location.href);
+  if(library.files.has(u.href))return {file:u.href,locationRequest:false};
+  const request=libraryRequest(input),format=new Headers(headers||{}).get('Roblox-AssetFormat')||'';
+  if(!request)return null;
+  const file=library.entries.get(request.href+'|'+format);
+  return file?{file,locationRequest:request.hostname==='assetdelivery.roblox.com'&&request.pathname.startsWith('/v2/')}:null;
+ }catch{return null}
+}
+async function sharedAssetResponse(input,headers){
+ const entry=await libraryEntry(input,headers);if(!entry)return null;
+ try{
+  const response=await fetch(entry.file,{method:entry.locationRequest?'HEAD':'GET',credentials:'omit',signal:AbortSignal.timeout(10000)});
+  if(!response.ok||/text\/html/i.test(response.headers.get('Content-Type')||''))return null;
+  if(entry.locationRequest)return new Response(JSON.stringify({locations:[{location:entry.file}]}),{headers:{'Content-Type':'application/json'}});
+  return response;
+ }catch{return null}
+}
 async function publicFetch(input,init={}){
  if(init.method&&init.method.toUpperCase()!=='GET')return new Response('Read-only renderer',{status:405});
- try{const url=bundledAsset(input)||assetUrl(input,init.headers);const r=await fetch(url,{credentials:'omit',signal:AbortSignal.timeout(30000)});if(!r.ok){const detail=(await r.clone().text()).slice(0,280);if(r.status===403&&detail.includes('HTTP 401'))deniedAssets.add(String(input));note('HTTP '+r.status+' · '+String(input).slice(0,150)+' · '+detail);}return r;}
+ try{const stored=await sharedAssetResponse(input,init.headers);if(stored)return stored;const url=bundledAsset(input)||assetUrl(input,init.headers);const r=await fetch(url,{credentials:'omit',signal:AbortSignal.timeout(30000)});if(!r.ok){const detail=(await r.clone().text()).slice(0,280);if(r.status===403&&detail.includes('HTTP 401'))deniedAssets.add(String(input));note('HTTP '+r.status+' · '+String(input).slice(0,150)+' · '+detail);}return r;}
  catch(e){note('Asset transport: '+String(input).slice(0,150)+' · '+e.message);return new Response('Public asset unavailable',{status:502})}
 }
 async function imageFetch(input){
- const key=bundledAsset(input)||assetUrl(input);
+ const entry=await libraryEntry(input);const key=entry?.file||bundledAsset(input)||assetUrl(input);
  if(!state.objectUrls.has(key)){
-  const response=await fetch(key,{credentials:'omit',signal:AbortSignal.timeout(30000)});
+  const response=await sharedAssetResponse(input)||await fetch(bundledAsset(input)||assetUrl(input),{credentials:'omit',signal:AbortSignal.timeout(30000)});
   if(!response.ok){note('Texture HTTP '+response.status+' · '+String(input).slice(0,150));throw Error('Texture unavailable: '+response.status);}
   const url=URL.createObjectURL(await response.blob());state.objectUrls.set(key,url);
   if(state.objectUrls.size>256){const oldest=state.objectUrls.keys().next().value;URL.revokeObjectURL(state.objectUrls.get(oldest));state.objectUrls.delete(oldest)}
