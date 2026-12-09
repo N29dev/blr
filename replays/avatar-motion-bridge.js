@@ -9,7 +9,7 @@ const ReplayAnimatedAvatars=(()=>{
  }
  function dispose(){generation++;clearTimeout(timer);timer=null;frame?.remove();frame=null;api=null;loading=null;allowed=new Set();loaded.clear();failed.clear();report()}
  function begin(){
-  const g=++generation;frame=document.createElement('iframe');frame.title='Offline animated R6 renderer';frame.hidden=true;frame.referrerPolicy='no-referrer';frame.src='/replays/avatar-lab/index.html?animated=1&v=17';
+  const g=++generation;frame=document.createElement('iframe');frame.title='Offline animated R6 renderer';frame.hidden=true;frame.referrerPolicy='no-referrer';frame.src='/replays/avatar-lab/index.html?animated=1&v=18';
   document.body.append(frame);
   const started=Date.now();
   const check=()=>{if(g!==generation)return;try{api=frame.contentWindow.BLRAnimatedOutfits||null}catch{}
