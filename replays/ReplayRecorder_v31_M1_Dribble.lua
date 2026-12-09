@@ -796,7 +796,7 @@ local function visualAssetId(animation)
     return string.match(animation.AnimationId,"^rbxassetid://(%d+)$")
 end
 local BASIC_ACTION_CLIPS = {
-    ["18668827116"]="shot", ["116709453693184"]="bicycle", ["118398458393139"]="volley",
+    ["18668827116"]="shot", ["116709453693184"]="bicycle", ["118398458393139"]="volley", ["18908622474"]="header",
     ["124433312440448"]="dribble", ["126793589787347"]="dribble", ["18723192622"]="dribble",
     ["18915766106"]="dribble", ["83331325768349"]="dribble",
 }

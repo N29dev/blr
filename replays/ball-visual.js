@@ -22,6 +22,29 @@ function at(frames,i,t){
  const q=position(next.ball),u=Math.max(0,Math.min(1,(t-f.t)/dt));
  return p.map((x,j)=>x+(q[j]-x)*u);
 }
+// Ball orbit uses the carrier root while held. Do not use the ball's
+// intra-character movement as a camera target. Interpolate only within the
+// same actor and continuous samples; do not interpolate a possession transfer.
+function carrier(f){
+ if(f?.ball?.state==='free')return null;
+ const players=f?.players||[],valid=p=>p&&Array.isArray(p.cf)&&p.cf.length>=3&&p.cf.slice(0,3).every(Number.isFinite);
+ if(f?.ball?.state==='held'&&f.ball.owner!=null){
+  const p=players.find(p=>String(p.id)===String(f.ball.owner));
+  if(valid(p))return p;
+ }
+ const holders=players.filter(p=>p.hasBall===true&&valid(p));
+ return holders.length===1?holders[0]:null;
+}
+function orbitTarget(frames,i,t,f=frames[i]){
+ const p=carrier(f);
+ if(!p)return at(frames,i,t);
+ const a=p.cf.slice(0,3),next=frames[i+1],q=carrier(next),dt=next?.t-f.t;
+ if(!q||String(q.id)!==String(p.id)||!(dt>0&&dt<=.15)||!Number.isFinite(t))return a;
+ const b=q.cf.slice(0,3);
+ if(Math.hypot(...b.map((v,j)=>v-a[j]))>Math.max(5,85*dt))return a;
+ const u=Math.max(0,Math.min(1,(t-f.t)/dt));
+ return a.map((v,j)=>v+(b[j]-v)*u);
+}
 function radius(scale,focal,depth,top){
  return top?RADIUS*scale:depth>RADIUS?focal*RADIUS/Math.sqrt(depth*depth-RADIUS*RADIUS):0;
 }
@@ -80,5 +103,5 @@ function rollingBasis(frames,i,t,basis){
  const entry=cache.get(i),step=rollStep(f,frames[i+1]),fraction=step&&Number.isFinite(t)?Math.max(0,Math.min(1,(t-f.t)/step.dt)):0,q=advance(entry.q,step,fraction);
  return {right:rotate(entry.base.right,q),up:rotate(entry.base.up,q),forward:rotate(entry.base.forward,q)};
 }
-root.BLRBallVisual=Object.freeze({at,radius,RADIUS,rollingBasis});
+root.BLRBallVisual=Object.freeze({at,orbitTarget,carrier,radius,RADIUS,rollingBasis});
 })(globalThis);
