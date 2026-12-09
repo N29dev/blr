@@ -614,7 +614,43 @@ function freeBasis(){let forward=[-Math.sin(freeYaw)*Math.cos(freePitch),Math.si
 function lookAt(pos,target){let forward=norm(sub(target,pos)),right=norm(cross(forward,[0,1,0]));return {pos,forward,right,up:cross(right,forward)}}
 function targetBall(){let b=meta.personalLive?(meta.kind==='network-synthetic'?networkVisualFrame(frames[index],frames[index+1],t):frames[index])?.ball?.cf:BLRBallVisual.at(frames,index,t);if(b)return b.slice(0,3);for(let j=index-1;j>=0&&j>=index-120;j--)if(frames[j].ball?.cf)return frames[j].ball.cf.slice(0,3);return [X,G+2,Z]}
 function travelDirection(){const here=targetBall();let a=frames[Math.max(0,index-12)]?.ball?.cf,b=frames[Math.min(frames.length-1,index+12)]?.ball?.cf;if(a&&b){let d=[b[0]-a[0],0,b[2]-a[2]];if(Math.hypot(...d)>.7)followDirection=norm(d)}return followDirection}
-function followCam(mode,f){let target=mode==='player'?(f.players||[]).find(p=>String(p.id)===$('target').value)?.cf?.slice(0,3):mode==='ballorbit'?(meta.personalLive||meta.kind==='network-synthetic'?(BLRBallVisual.carrier(f)?.cf?.slice(0,3)||targetBall()):(BLRBallVisual.orbitTarget(frames,index,t,f)||targetBall())):targetBall();target=target||[X,G+2,Z];let angle=followYaw;if(mode==='chase'){const dir=travelDirection();angle+=Math.atan2(-dir[0],-dir[2])}const d=followDistance, el=followElev, offset=[d*Math.cos(el)*Math.sin(angle),d*Math.sin(el)+3,d*Math.cos(el)*Math.cos(angle)];return lookAt(add(target,offset),target)}
+// Replay-time camera smoothing: interpolate the same root as the avatar, then
+// suppress tiny high-frequency root jitter without changing recorded coordinates.
+// No wall-clock state, so pause, seek, playback speed and orbit input stay stable.
+function followPlayerTarget(f){
+ const id=$('target').value,find=frame=>(frame?.players||[]).find(p=>String(p.id)===id);
+ const actor=find(f);
+ if(!actor)return null;
+ if(meta.personalLive||meta.kind==='network-synthetic')return actor.cf?.slice(0,3);
+ const valid=p=>Array.isArray(p?.cf)&&p.cf.length>=6&&p.cf.slice(0,6).every(Number.isFinite);
+ if(!valid(actor))return null;
+ const continuous=(a,b,dt)=>valid(a)&&valid(b)&&a.team===b.team&&dt>0&&dt<=.15&&Math.hypot(...a.cf.slice(0,3).map((v,j)=>b.cf[j]-v))<=Math.max(5,85*dt);
+ const next=frames[index+1],nextActor=find(next),step=next?.t-f.t;
+ const center=continuous(actor,nextActor,step)?ReplayMotion.visualActor(actor,nextActor,(t-f.t)/step,step).cf.slice(0,3):actor.cf.slice(0,3);
+ // Sample a small symmetric replay-time window. Stop at discontinuities, respawns and missing actors.
+ function sample(at){
+  let k=index;
+  while(k>0&&frames[k].t>at){
+   if(!continuous(find(frames[k-1]),find(frames[k]),frames[k].t-frames[k-1].t))return null;
+   k--;
+  }
+  while(k+1<frames.length&&frames[k+1].t<=at){
+   if(!continuous(find(frames[k]),find(frames[k+1]),frames[k+1].t-frames[k].t))return null;
+   k++;
+  }
+  const a=frames[k],b=frames[k+1],p=find(a),q=find(b),dt=b?.t-a.t;
+  if(!valid(p)||at<a.t||!b||!continuous(p,q,dt))return null;
+  return ReplayMotion.visualActor(p,q,(at-a.t)/dt,dt).cf.slice(0,3);
+ }
+ let sum=center.map(v=>v*3),weight=3;
+ for(const [delta,w] of [[.045,2],[.09,1]]){
+  const a=sample(t-delta),b=sample(t+delta);
+  if(!a||!b)continue;
+  sum=sum.map((v,j)=>v+w*(a[j]+b[j]));weight+=2*w;
+ }
+ return center.map((v,j)=>v+(sum[j]/weight-v)*(j===1?1:.65));
+}
+function followCam(mode,f){let target=mode==='player'?followPlayerTarget(f):mode==='ballorbit'?(meta.personalLive||meta.kind==='network-synthetic'?(BLRBallVisual.carrier(f)?.cf?.slice(0,3)||targetBall()):(BLRBallVisual.orbitTarget(frames,index,t,f)||targetBall())):targetBall();target=target||[X,G+2,Z];let angle=followYaw;if(mode==='chase'){const dir=travelDirection();angle+=Math.atan2(-dir[0],-dir[2])}const d=followDistance, el=followElev, offset=[d*Math.cos(el)*Math.sin(angle),d*Math.sin(el)+3,d*Math.cos(el)*Math.cos(angle)];return lookAt(add(target,offset),target)}
 
 const V=(x,y,z)=>[x,y,z], add=(a,b)=>a.map((x,i)=>x+b[i]), sub=(a,b)=>a.map((x,i)=>x-b[i]), mul=(a,k)=>a.map(x=>x*k), dot=(a,b)=>a.reduce((s,x,i)=>s+x*b[i],0), cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]], norm=a=>mul(a,1/(Math.hypot(...a)||1));
 const point=(u,v,h=0)=>[bounds.minX+u/1468*L,G+h,bounds.minZ+v/1100*W];
@@ -754,7 +790,7 @@ function worldFootRing(a,color){const y=Math.max(G,a[1]-3),radius=2.15;strokeFoo
 const players=f.players||[],boardRoles=new Map((boardAt(t)?.rows||[]).map(p=>[p.id,p]));
 const useMotion=motionMode()&&!meta.personalLive&&!liveDemo;
 const nf=frames[index+1],dt=nf?.t-f.t,nextActors=new Map((nf?.players||[]).map(p=>[String(p.id),p]));
-const actors=players.filter(p=>p.cf?.length>=3).map(p=>{if(useMotion)p=ReplayMotion.visualActor(p,nextActors.get(String(p.id)),(t-f.t)/dt,dt);return {p,depth:view(p.cf.slice(0,3))[2]}}).sort((a,b)=>b.depth-a.depth);
+const actors=players.filter(p=>p.cf?.length>=3).map(p=>{if(!meta.personalLive&&meta.kind!=='network-synthetic'&&!liveDemo)p=ReplayMotion.visualActor(p,nextActors.get(String(p.id)),(t-f.t)/dt,dt);return {p,depth:view(p.cf.slice(0,3))[2]}}).sort((a,b)=>b.depth-a.depth);
 if(graphics.shadows){
  const inside=p=>p&&p.every(Number.isFinite)&&Math.abs(p[0]-X)<L/2+25&&Math.abs(p[2]-Z)<W/2+25&&p[1]>=G-3&&p[1]<G+150;
  for(const {p} of actors){const a=p.cf.slice(0,3);if(inside(a))BLRReplayGraphics.shadow(poly,a,G,2.7,Math.max(0,a[1]-G-3));}
