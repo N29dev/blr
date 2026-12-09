@@ -9,10 +9,9 @@ let state=defaults(typeof matchMedia==='function'&&matchMedia('(any-pointer:coar
 try{state=normalize(JSON.parse(localStorage.getItem(KEY)||'null'),state);}catch{}
 const settings=()=>state;
 function attach(get,redraw){
- const quality=get('graphicsQuality'),background=get('graphicsBackground'),ball=get('graphicsBall'),shadows=get('graphicsShadows'),lighting=get('graphicsLighting');
- function sync(){quality.value=state.quality;background.value=state.background;ball.value=state.ball;shadows.checked=state.shadows;lighting.checked=state.lighting;}
+ const background=get('graphicsBackground'),ball=get('graphicsBall'),shadows=get('graphicsShadows'),lighting=get('graphicsLighting');
+ function sync(){background.value=state.background;ball.value=state.ball;shadows.checked=state.shadows;lighting.checked=state.lighting;}
  function save(){try{localStorage.setItem(KEY,JSON.stringify(state));}catch{}sync();redraw();}
- quality.addEventListener('change',()=>{if(quality.value==='custom')return;state={...presets[quality.value]};save();});
  for(const el of [background,ball,shadows,lighting])el.addEventListener('change',()=>{state=normalize({quality:'custom',background:background.value,ball:ball.value,shadows:shadows.checked,lighting:lighting.checked},state);save();});
  sync();
 }
