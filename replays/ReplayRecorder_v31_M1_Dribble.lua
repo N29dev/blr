@@ -1612,7 +1612,7 @@ keep(UserInputService.InputBegan:Connect(function(input,processed)
     if input.KeyCode==Enum.KeyCode.F7 and session then toggle();return end
     if not processed and input.KeyCode==Enum.KeyCode.F6 and not session then toggle();return end
     local s=session
-    if not s or s.paused or busy or processed or input.UserInputType~=Enum.UserInputType.MouseButton1 or UserInputService:GetFocusedTextBox() or not activePlayer(me) then return end
+    if not s or s.paused or processed or input.UserInputType~=Enum.UserInputType.MouseButton1 or UserInputService:GetFocusedTextBox() or not activePlayer(me) then return end
     if s.m1Hold then return end
     local char=me.Character
     if not char or readValue(char:FindFirstChild("Values"),"HasBall")~=true then return end

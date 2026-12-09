@@ -127,7 +127,8 @@ function replayReconcileIdentities(frames,roster){
  const result=frames.map(f=>({...f,players:(f.players||[]).map(session),
   ...(f.ball?.owner!=null?{ball:{...f.ball,owner:remap(f.ball.owner)}}:{}),
   ...(Array.isArray(f.playerScoreboard)?{playerScoreboard:f.playerScoreboard.map(session)}:{}),
-  ...(Array.isArray(f.events)?{events:f.events.map(e=>e?.playerId!=null?{...e,playerId:remap(e.playerId)}:e)}:{})
+  ...(Array.isArray(f.events)?{events:f.events.map(e=>e?.playerId!=null?{...e,playerId:remap(e.playerId)}:e)}:{}),
+  ...(Array.isArray(f.animationEvents)?{animationEvents:f.animationEvents.map(e=>e?.actorId!=null?{...e,actorId:String(remap(e.actorId))}:e)}:{})
  }));
  const next=Object.assign(Object.create(null),roster);for(const [id,canonical] of map){if(!uid(next[canonical])&&uid(roster[id]))next[canonical]={...next[canonical],userId:uid(roster[id])};delete next[id];}
  return {frames:result,roster:next,merged:map.size,idMap:map};
