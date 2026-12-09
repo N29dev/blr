@@ -54,7 +54,8 @@ const ReplayAvatars=(()=>{
   const color='#'+[1,3,5].map(i=>Math.max(0,Math.min(255,Math.round(parseInt(hex.slice(i,i+2),16)*level/32))).toString(16).padStart(2,'0')).join('');
   shadeCache.set(key,color);return color
  }
- const fallback=(part,team,npc)=>part==='torso'&&/^#[0-9a-f]{6}$/i.test(team||'')?team:part.endsWith('Leg')?'#34465b':npc?'#04afec':'#c9baa9';
+ // BLR v483 Assets/UI/Rig has uniform RGB 127 gray. Team rings identify outfield players.
+ const fallback=(part,team,npc)=>!npc?'#7f7f7f':part==='torso'&&/^#[0-9a-f]{6}$/i.test(team||'')?team:part.endsWith('Leg')?'#34465b':'#04afec';
  // Face is deliberately generic, not an approximation of the player's actual face.
  const faceInk='#3d3432';
  const faceMarks=[
