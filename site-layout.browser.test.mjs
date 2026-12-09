@@ -15,6 +15,7 @@ import {readFile, stat} from 'node:fs/promises';
 import {resolve, join, sep, extname} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {chromium} from 'playwright';
+import {rewrite} from './tools/build-site.mjs';
 
 const root=resolve(fileURLToPath(new URL('.',import.meta.url)));
 const types={'.html':'text/html; charset=utf-8','.css':'text/css','.js':'text/javascript','.mjs':'text/javascript','.webmanifest':'application/manifest+json','.svg':'image/svg+xml','.png':'image/png','.webp':'image/webp','.avif':'image/avif'};
@@ -533,3 +534,31 @@ test('mobile horizontal navigation has working overflow controls',async()=>{
 });
 
 for(const route of ['/styles/','/flows/','/styles/nagi/','/flows/trap/','/updates/','/mechanics/']){test('Unified wiki directory on desktop '+route,async()=>{const {context,page}=await open(route,1440,900);try{await assertNoOverflow(page,route);assert.ok(!await page.locator('.kb-sidebar').isVisible());const directory=page.locator('.kb-mobile-nav');assert.ok(await directory.isVisible());await directory.locator('summary').click();assert.ok(await directory.getByRole('link',{name:'Cosmetics'}).isVisible());}finally{await context.close();}});}
+
+test('published cross-document transitions are available across hub, wiki and archives',async()=>{
+ const context=await browser.newContext({viewport:{width:390,height:850},reducedMotion:'no-preference'});
+ try{
+  const page=await context.newPage(),build='a'.repeat(40),files=new Set(['site-transitions.css','site-transitions.js']);
+  await page.route('**/*',async route=>{
+   const url=new URL(route.request().url());
+   if(url.origin!==base)return route.abort();
+   if(route.request().resourceType()!=='document')return route.continue();
+   const response=await route.fetch();
+   if(!response.ok())return route.fulfill({response});
+   const path=url.pathname.endsWith('/')?url.pathname.slice(1)+'index.html':url.pathname.slice(1);
+   return route.fulfill({response,body:rewrite(await response.text(),path,files,build)});
+  });
+  await page.addInitScript(()=>{window.__routeTransition=false;window.addEventListener('pagereveal',e=>{window.__routeTransition=!!e.viewTransition})});
+  for(const route of ['/','/styles/','/styles/nagi/','/flows/','/players/','/matches/','/servers/','/tech/','/replays/']){
+   await page.goto(base+route,{waitUntil:'load'});
+   const enabled=await page.evaluate(()=>[...document.styleSheets].some(sheet=>sheet.href?.includes('/site-transitions.css')&&[...sheet.cssRules].some(rule=>rule.cssText.includes('@view-transition')&&rule.cssText.includes('auto'))));
+   assert.ok(enabled,route+' missing native navigation stylesheet');
+  }
+  await page.goto(base+'/',{waitUntil:'load'});
+  await page.locator('.kb-hero-actions a[href="/styles/"]').click();
+  await page.waitForURL('**/styles/');
+  assert.ok(await page.locator('#kb-filter').isVisible());
+  await page.goBack();
+  assert.ok(await page.locator('#kb-search').isVisible());
+ }finally{await context.close();}
+});

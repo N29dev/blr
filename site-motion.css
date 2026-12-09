@@ -97,31 +97,6 @@ body[data-page="tech"] .eyebrow .dot{animation:n29-pip-glow 3.4s ease-in-out inf
 }
 
 
-/* Seamless Servers ↔ Customs navigation, no SPA/router rewrites.
- * Browsers supporting same-origin cross-document View Transitions retain the
- * header's position while the page cross-fades. Unsupported browsers navigate
- * normally; only opt in when motion is allowed. */
-@media (prefers-reduced-motion: no-preference) {
-  @view-transition { navigation: auto; }
-  .n29-nav {view-transition-name:n29-shared-nav;}
-  body[data-page="servers"] header.hero,
-  body[data-page="customs"] header.hero {view-transition-name:n29-match-hero;}
-  /* The shared header is stable across routes; never blur or slide full documents.
-     The scroll position remains native, including history and anchors. */
-  @keyframes n29-page-out {to{opacity:0}}
-  @keyframes n29-page-in {from{opacity:0}}
-  ::view-transition-group(root){animation-duration:.16s}
-  ::view-transition-old(root){animation:.12s ease-out both n29-page-out}
-  ::view-transition-new(root){animation:.16s ease-out both n29-page-in}
-  ::view-transition-group(n29-shared-nav){animation-duration:.16s}
-  ::view-transition-old(n29-shared-nav),
-  ::view-transition-new(n29-shared-nav){animation-duration:.12s}
-  ::view-transition-old(n29-match-hero),
-  ::view-transition-new(n29-match-hero){animation-duration:.16s}
-  /* No second entrance animation while a native route transition is running. */
-  html:active-view-transition .n29-hero-enter{animation:none!important}
-  html:active-view-transition .n29-will-reveal{opacity:1!important;transform:none!important;transition:none!important}
-}
 /* The public server mode picker and custom server mode links now use one
  * segmented navigation design without modifying server controls or state. */
 body[data-page="servers"] .mode-panel.n29-mode-switch,
@@ -195,22 +170,4 @@ body[data-page="tech"] .faq details:hover{
 .n29-nav.n29-scrolled{background:#161c26!important;box-shadow:none!important;border-bottom-color:#303945!important}
 .n29-nav-links a:hover,.n29-nav-brand:hover .n29-nav-mark{transform:none}
 
-/* Keep the shared header stationary during same-origin navigation. The body
-   crossfade is intentionally short and does not animate layout or scrolling. */
-@media (prefers-reduced-motion: no-preference) {
-  ::view-transition-group(root){animation-duration:160ms;animation-timing-function:ease-out}
-  ::view-transition-old(root){animation:100ms ease-out both n29-page-out}
-  ::view-transition-new(root){animation:160ms ease-out both n29-page-in}
-  ::view-transition-group(n29-shared-nav){animation-duration:160ms;animation-timing-function:ease-out}
-  ::view-transition-old(n29-shared-nav){animation:none;opacity:0}
-  ::view-transition-new(n29-shared-nav){animation:none;opacity:1}
-  ::view-transition-image-pair(n29-shared-nav){isolation:auto}
-  /* Navigation indicators and scroll progress are not separate moving layers. */
-  .n29-scroll-progress{view-transition-name:none}
-  html:active-view-transition .kb-tile,
-  html:active-view-transition .kb-category,
-  html:active-view-transition .n29-glow{transition:none!important;transform:none!important}
-}
-@media (prefers-reduced-motion: reduce) {
-  @view-transition { navigation: none; }
-}
+/* Cross-document transitions are provided globally by site-transitions.css at build time. */

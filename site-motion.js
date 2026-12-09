@@ -89,7 +89,7 @@
     story.fill.style.transform='scaleX('+scrollProgress.toFixed(4)+')';
   }
 
-  if(!reduced){
+  if(!reduced&&!document.querySelector('link[href*="/site-transitions.css"]')){
     // Only currently visible hero elements get an entrance; everything else
     // either uses intersection reveal below or remains visibly rendered.
     const entrance=document.querySelectorAll(

@@ -19,3 +19,17 @@ test('versions local dynamic imports and workers without changing external or mi
  assert.ok(output.includes("import('missing.js')"));
  assert.equal(versionedAsset('/style.css?__build=old','index.html',files,build),'/style.css?__build='+build);
 });
+
+test('global navigation assets are injected into public pages, including legacy archives',()=>{
+ const assets=new Set([...files,'site-transitions.css','site-transitions.js']);
+ const html='<html><head><title>Hub</title></head><body><main>Page</main></body></html>';
+ for(const path of ['index.html','styles/index.html','styles/nagi/index.html','flows/trap/index.html','players/index.html','matches/index.html','servers/index.html','tech/index.html','replays/index.html','experiments/index.html']){
+  const output=rewrite(html,path,assets,build);
+  assert.ok(output.includes('/site-transitions.css?__build='+build),path);
+  assert.ok(output.includes('/site-transitions.js?__build='+build),path);
+ }
+ for(const path of ['embed/index.html','tech/admin/index.html','leaderboard/admin.html','replays-dev/index.html','replays/vfx-lab/index.html']){
+  assert.ok(!rewrite(html,path,assets,build).includes('/site-transitions.css'),path);
+ }
+ assert.ok(!rewrite('<head><meta http-equiv="refresh" content="0;url=/"></head><body></body>','wiki/index.html',assets,build).includes('/site-transitions.css'));
+});

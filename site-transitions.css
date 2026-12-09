@@ -1,0 +1,30 @@
+/* Site-wide cross-document navigation. Native links and browser history remain intact. */
+@view-transition { navigation: auto; }
+@media (prefers-reduced-motion: no-preference) {
+  .n29-nav {view-transition-name:n29-shared-nav;}
+  body[data-page="servers"] header.hero,
+  body[data-page="customs"] header.hero {view-transition-name:n29-match-hero;}
+  .n29-scroll-progress{view-transition-name:none}
+  @keyframes n29-route-out {to{opacity:0}}
+  @keyframes n29-route-in {from{opacity:0}}
+  ::view-transition-group(root){animation-duration:180ms;animation-timing-function:ease-out}
+  ::view-transition-old(root){animation:140ms ease-out both n29-route-out}
+  ::view-transition-new(root){animation:180ms ease-out both n29-route-in}
+  ::view-transition-group(n29-shared-nav){animation:none}
+  ::view-transition-old(n29-shared-nav){animation:none;opacity:0}
+  ::view-transition-new(n29-shared-nav){animation:none;opacity:1}
+  ::view-transition-image-pair(n29-shared-nav){isolation:auto}
+  ::view-transition-group(n29-match-hero){animation-duration:180ms}
+  ::view-transition-old(n29-match-hero),::view-transition-new(n29-match-hero){animation-duration:180ms}
+  html:active-view-transition .n29-hero-enter{animation:none!important}
+  html:active-view-transition .n29-will-reveal{opacity:1!important;transform:none!important;transition:none!important}
+  html:active-view-transition :is(.kb-tile,.kb-category,.n29-glow){transition:none!important;transform:none!important}
+  /* A short arrival-only fallback, never hiding the page or delaying a click. */
+  .n29-route-arrival{animation:n29-route-arrival 200ms ease-out both}
+  @keyframes n29-route-arrival{from{opacity:.82;transform:translateY(3px)}to{opacity:1;transform:none}}
+}
+@media (prefers-reduced-motion: reduce) {
+  @view-transition { navigation: none; }
+  ::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation-duration:0s!important}
+  .n29-route-arrival{animation:none!important}
+}

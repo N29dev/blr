@@ -17,12 +17,20 @@ export function versionedAsset(url,from,files,build){
   return name+'?'+params.join('&')+hash;
 }
 
+export function navigationPage(from,source){
+  // Keep embedded widgets, admin pages, test labs and redirect stubs out of transitions.
+  return from.endsWith('.html')&&!/(?:^|\/)(?:admin(?:\.html|\/)|embed\/|replays-dev\/|avatar-lab\/|vfx-lab\/)/i.test(from)&&
+    !/<meta\b[^>]*http-equiv\s*=\s*["']?refresh/i.test(source)&&
+    /<body\b/i.test(source);
+}
+
 export function rewrite(source,from,files,build){
   let result=source.replace(/(["'])([^"'\s<>]+?\.(?:m?js|css)(?:\?[^"'\s<>#]*)?(?:#[^"'\s<>]*)?)\1/gi,
     (all,quote,url)=>quote+versionedAsset(url,from,files,build)+quote);
   if(from.endsWith('.css'))result=result.replace(/url\(\s*([^)"'\s]+)\s*\)/gi,(all,url)=>'url('+versionedAsset(url,from,files,build)+')');
   if(from.endsWith('.html')&&/<\/head\s*>/i.test(result)){
-    result=result.replace(/<\/head\s*>/i,'<meta name="blr-build" content="'+build+'"><script defer src="/site-updater.js?__build='+build+'"></script></head>');
+    const nav=navigationPage(from,result)&&files.has('site-transitions.css')&&files.has('site-transitions.js')?'<link rel="stylesheet" href="/site-transitions.css?__build='+build+'"><script defer src="/site-transitions.js?__build='+build+'"></script>':'';
+    result=result.replace(/<\/head\s*>/i,()=>nav+'<meta name="blr-build" content="'+build+'"><script defer src="/site-updater.js?__build='+build+'"></script></head>');
   }
   return result;
 }

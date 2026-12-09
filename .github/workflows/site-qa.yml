@@ -33,6 +33,7 @@ jobs:
           node --check wiki/announcement-ui.mjs
           node --check site-experience.js
           node --check site-motion.js
+          node --check site-transitions.js
           node --check site-living.js
           node --check home-matchday.js
           node --check tools/tiktok-info.js

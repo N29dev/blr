@@ -175,7 +175,7 @@ test('live-data and owner-maintained features are unchanged by the polish layer'
 test('Servers and Customs share one match switcher and use progressive cross-page view transitions',()=>{
   const servers=fromRoute('/servers/');
   const customs=fromRoute('/servers/customs/');
-  const motionCSS=read('site-motion.css');
+  const motionCSS=read('site-transitions.css');
   assert.ok(servers.includes('class="mode-panel n29-mode-switch"'),'public server tabs should use shared segmented design');
   assert.ok(customs.includes('class="tabs n29-mode-switch"'),'custom match tabs should use shared segmented design');
   assert.ok(servers.includes('href="/servers/customs/"'),'public server page should reach Customs');
