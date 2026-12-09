@@ -1,4 +1,4 @@
--- Replay Recorder v0.30 experimental — single-file BLR1 binary container; authorized recordings only.
+-- Replay Recorder v0.30 experimental - single-file BLR1 binary container; authorized recordings only.
 -- VFX detectors disabled; authorized test sessions only.
 -- Optional sparse protectionEvents and soundEvents extensions; v2 replay format unchanged.
 -- Sound recording observes permitted in-game Sound instances; no microphone, voice chat or audio bytes.
@@ -43,7 +43,7 @@ panel.Parent = gui
 local button = Instance.new("TextButton")
 button.Size = UDim2.new(1,-12,0,37)
 button.Position = UDim2.fromOffset(6,6)
-button.Text = "● Record"
+button.Text = "Record"
 button.BackgroundColor3 = Color3.fromRGB(58,105,157)
 button.TextColor3 = Color3.new(1,1,1)
 button.TextSize = 17
@@ -54,7 +54,7 @@ status.Position = UDim2.fromOffset(6,47)
 status.BackgroundTransparency = 1
 status.TextColor3 = Color3.fromRGB(207,218,232)
 status.TextSize = 13
-status.Text = "v0.30 · binary ready"
+status.Text = "v0.30 - binary ready"
 status.Parent = panel
 local unloadButton = Instance.new("TextButton")
 unloadButton.Size=UDim2.new(1,-12,0,30)
@@ -1528,9 +1528,9 @@ local function start()
     flush(s,false)
     session=s; accumulator=0
     startSoundWatch(s)
-    button.Text="■ Stop & Save"
+    button.Text="Stop & Save"
     button.BackgroundColor3=Color3.fromRGB(157,62,71)
-    status.Text="Recording · 0 frames"
+    status.Text="Recording - 0 frames"
 end
 local function stop()
     local s=session
@@ -1546,9 +1546,9 @@ local function stop()
     if not s.storageFailed then ok,err=pcall(flush,s,true) end
     if not ok then warn("[Replay] Incomplete file preserved: "..tostring(err)) end
     session=nil
-    button.Text="● Record"
+    button.Text="Record"
     button.BackgroundColor3=Color3.fromRGB(58,105,157)
-    status.Text=ok and string.format("Saved %d frames · .blr",s.count) or "Incomplete .blr preserved"
+    status.Text=ok and string.format("Saved %d frames - .blr",s.count) or "Incomplete .blr preserved"
     print("[Replay] Saved: "..s.folder)
 end
 local function toggle()
@@ -1556,7 +1556,7 @@ local function toggle()
     busy=true
     local ok,err=pcall(function() if session then stop() else start() end end)
     busy=false
-    if not ok then status.Text="Recorder error · see Output";warn(err) end
+    if not ok then status.Text="Recorder error - see Output";warn(err) end
 end
 local function unload()
     if busy or unloaded then return end
@@ -1587,7 +1587,7 @@ RunService:BindToRenderStep("ReplayRecorder06",Enum.RenderPriority.Camera.Value+
     if accumulator>=1/RATE then
         accumulator%=1/RATE
         local ok,err=pcall(sample,s)
-        if not ok then s.paused=true;status.Text="Sample failed · click to save";warn(err);return end
+        if not ok then s.paused=true;status.Text="Sample failed - click to save";warn(err);return end
     end
     if s.count>=MAX_FRAMES then
         busy=true
@@ -1603,8 +1603,8 @@ RunService:BindToRenderStep("ReplayRecorder06",Enum.RenderPriority.Camera.Value+
         task.defer(function()
             local ok,err=pcall(flush,s,false)
             busy=false
-            if not ok then s.paused=true;status.Text="Save failed · click to close";warn(err);return end
-            status.Text=string.format("REC %.0fs · %d frames",s.lastT,s.count)
+            if not ok then s.paused=true;status.Text="Save failed - click to close";warn(err);return end
+            status.Text=string.format("REC %.0fs - %d frames",s.lastT,s.count)
         end)
     end
 end)
