@@ -4,7 +4,16 @@ const replayFrameLimitError=()=>Error('Selected recordings exceed '+MAX_REPLAY_F
 const replaySize=n=>(n/REPLAY_MIB).toFixed(1)+' MiB';
 function validId(id){return ['string','number'].includes(typeof id)&&String(id).length>0&&String(id).length<=100&&!['__proto__','constructor','prototype'].includes(String(id))}
 function validCF(cf,n=3){return Array.isArray(cf)&&cf.length>=n&&cf.slice(0,n).every(x=>Number.isFinite(x)&&Math.abs(x)<=1e7)}
-function validateFrame(f){if(!f||!Number.isFinite(f.t)||f.t<0||!Array.isArray(f.players)||f.players.length>64)throw Error('Invalid replay frame.');for(const p of f.players)if(!p||!validId(p.id)||!validCF(p.cf)||typeof p.team!=='string')throw Error('Invalid player data.');if(f.ball?.cf!=null&&!validCF(f.ball.cf))throw Error('Invalid ball coordinates.');if(f.ball?.visualCF!=null&&!validCF(f.ball.visualCF,6))throw Error('Invalid visual ball coordinates.');if(f.camera?.cf!=null&&!validCF(f.camera.cf,6))throw Error('Invalid camera coordinates.');if(f.camera?.fov!=null&&!Number.isFinite(f.camera.fov))throw Error('Invalid camera FOV.');return f}
+function validReplayAppearance(a){
+ if(!a||a.rig!=='R6'||typeof a.colors!=='object'||!a.colors||Array.isArray(a.colors)||!a.body||typeof a.body!=='object'||Array.isArray(a.body)||!Array.isArray(a.accessories)||a.accessories.length>32||!Array.isArray(a.face)||a.face.length>16)return false;
+ const id=v=>v===undefined||typeof v==='string'&&(/^[1-9][0-9]{0,15}$/.test(v)||/^rbxasset:\/\/textures\/[A-Za-z0-9_/.%-]{1,150}$/.test(v));
+ const vec=(v,n)=>v===undefined||Array.isArray(v)&&v.length===n&&v.every(x=>Number.isFinite(x)&&Math.abs(x)<=1e4);
+ const color=v=>v===undefined||typeof v==='string'&&/^#[0-9a-f]{6}$/i.test(v);
+ const str=v=>v===undefined||typeof v==='string'&&v.length<=100;
+ const row=r=>r&&typeof r==='object'&&!Array.isArray(r)&&id(r.asset)&&id(r.mesh)&&id(r.texture)&&color(r.color)&&str(r.name)&&str(r.kind)&&str(r.meshType)&&str(r.part0)&&str(r.part1)&&vec(r.size,3)&&vec(r.scale,3)&&vec(r.offset,3)&&vec(r.weld0,6)&&vec(r.weld1,6);
+ return Object.keys(a.colors).length<=6&&Object.values(a.colors).every(color)&&Object.keys(a.body).length<=16&&Object.values(a.body).every(row)&&a.accessories.every(row)&&a.face.every(id);
+}
+function validateFrame(f){if(!f||!Number.isFinite(f.t)||f.t<0||!Array.isArray(f.players)||f.players.length>64)throw Error('Invalid replay frame.');for(const p of f.players)if(!p||!validId(p.id)||!validCF(p.cf)||typeof p.team!=='string')throw Error('Invalid player data.');for(const p of f.players)if(p.appearance!=null&&!validReplayAppearance(p.appearance))throw Error('Invalid avatar appearance.');if(f.ball?.cf!=null&&!validCF(f.ball.cf))throw Error('Invalid ball coordinates.');if(f.ball?.visualCF!=null&&!validCF(f.ball.visualCF,6))throw Error('Invalid visual ball coordinates.');if(f.camera?.cf!=null&&!validCF(f.camera.cf,6))throw Error('Invalid camera coordinates.');if(f.camera?.fov!=null&&!Number.isFinite(f.camera.fov))throw Error('Invalid camera FOV.');return f}
 async function unpackReplayZip(file,{maxTotal=MAX_REPLAY_BYTES,maxEntry=MAX_REPLAY_ENTRY_BYTES,preservePaths=false}={}){
  const tailOffset=Math.max(0,file.size-65557),a=new Uint8Array(await file.slice(tailOffset).arrayBuffer()),v=new DataView(a.buffer),u16=i=>v.getUint16(i,true),u32=i=>v.getUint32(i,true);
  if(a.length<22)throw Error('Invalid ZIP.');let e=a.length-22,low=Math.max(0,a.length-65557);while(e>=low&&u32(e)!==0x06054b50)e--;
@@ -155,6 +164,17 @@ function replayRoundSegments(frames,m,roster){
  const epoch=replayEpoch(m),jobId=replayServerJob(m.jobId??m.serverJobId);
  return ranges.map((r,i)=>{
   const part=frames.slice(r.from,r.to),names=new Set();
+  // Carry the last sparse appearance into the first observed actor in a split round.
+  // Do not change source frames or invent appearance before its observation.
+  if(r.from>0&&m.appearanceSchema===1){
+   const prior=new Map(),seen=new Set();
+   for(let k=r.from-1;k>=0;k--)for(const a of frames[k].players||[])if(a.appearance&&!prior.has(String(a.id)))prior.set(String(a.id),a.appearance);
+   for(let k=0;k<part.length;k++){
+    let changed=false;
+    const actors=(part[k].players||[]).map(a=>{const id=String(a.id);if(seen.has(id))return a;seen.add(id);if(a.appearance||!prior.has(id))return a;changed=true;return {...a,appearance:prior.get(id)}});
+    if(changed)part[k]={...part[k],players:actors};
+   }
+  }
   for(const f of part)for(const a of f.players||[]){
    const p=roster?.[String(a.id)];if(a.kind==='npc'||p?.kind==='npc')continue;
    if(typeof p?.username==='string'&&p.username)names.add(p.username.toLowerCase());
