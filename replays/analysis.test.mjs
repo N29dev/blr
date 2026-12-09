@@ -302,3 +302,16 @@ test('tied zero-clock overtime remains active and a tying goal does not exclude 
  const windows=context.replayGoalWindows([row(359,'0:01',1,0),row(360,'0:00',1,1),row(900,'0:00',1,1)]);
  assert.equal(JSON.stringify(windows),'[[360,365]]');
 });
+
+
+test('batch import accepts more than the legacy 250,000 frame limit without dropping samples',async()=>{
+ const c=vm.createContext({TextEncoder,TextDecoder,Blob});
+ vm.runInContext(fs.readFileSync(new URL('./import.js',import.meta.url),'utf8'),c);
+ assert.equal(vm.runInContext('MAX_REPLAY_FRAMES',c),1000000);
+ const frames=Array.from({length:125001},(_,i)=>({t:i/60,players:[]}));
+ const file=(name,frames)=>{const data=JSON.stringify({frames});return {name,size:data.length,text:async()=>data};};
+ const matches=await c.parseReplayFiles([file('match-a.json',frames),file('match-b.json',frames)]);
+ assert.equal(matches.length,2);
+ assert.equal(matches.reduce((n,m)=>n+m.chunks.length,0),250002);
+ assert.equal(matches[0].chunks.at(-1).t,125000/60);
+});

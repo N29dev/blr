@@ -1,5 +1,6 @@
 /* Local-only replay validation and ZIP import; no network access. */
-const REPLAY_MIB=1024*1024,MAX_REPLAY_BYTES=512*REPLAY_MIB,MAX_REPLAY_ENTRY_BYTES=128*REPLAY_MIB,MAX_REPLAY_FRAMES=250000,MAX_REPLAY_ZIP_ENTRIES=10000;
+const REPLAY_MIB=1024*1024,MAX_REPLAY_BYTES=512*REPLAY_MIB,MAX_REPLAY_ENTRY_BYTES=128*REPLAY_MIB,MAX_REPLAY_FRAMES=1000000,MAX_REPLAY_ZIP_ENTRIES=10000;
+const replayFrameLimitError=()=>Error('Selected recordings exceed '+MAX_REPLAY_FRAMES.toLocaleString('en-US')+' replay frames. Import fewer matches at a time.');
 const replaySize=n=>(n/REPLAY_MIB).toFixed(1)+' MiB';
 function validId(id){return ['string','number'].includes(typeof id)&&String(id).length>0&&String(id).length<=100&&!['__proto__','constructor','prototype'].includes(String(id))}
 function validCF(cf,n=3){return Array.isArray(cf)&&cf.length>=n&&cf.slice(0,n).every(x=>Number.isFinite(x)&&Math.abs(x)<=1e7)}
@@ -163,13 +164,13 @@ async function parseReplayFiles(selected){
  }
  async function addMatch(name,chunks,m,p,bytes){
   if(!chunks.length&&!Object.keys(p||{}).length)return;
-  count+=chunks.length;if(count>MAX_REPLAY_FRAMES)throw Error('Too many replay frames across selected matches.');
+  count+=chunks.length;if(count>MAX_REPLAY_FRAMES)throw replayFrameLimitError();
   chunks.sort((a,b)=>a.t-b.t);
   for(let i=1;i<chunks.length;i++)if(chunks[i].t<=chunks[i-1].t)throw Error('Overlapping frame times in '+(name||'selected JSON')+'. Put separate matches in separate folders or ZIPs.');
   const parts=replayRoundSegments(chunks,m,p);
   for(const [i,part] of parts.entries()){
    const label=parts.length>1?(name||'Recording')+' · Match '+(i+1):name;
-   matches.push({name:label,chunks:part.frames,m:part.meta,p,fp:part.frames.length?await replayFingerprint(part.frames,part.meta,bytes>100*REPLAY_MIB):null});
+   matches.push({name:label,chunks:part.frames,m:part.meta,p,fp:part.frames.length?await replayFingerprint(part.frames,part.meta,bytes>100*REPLAY_MIB||part.frames.length>250000):null});
   }
  }
  for(const group of groups){
@@ -180,13 +181,14 @@ async function parseReplayFiles(selected){
    const n=file.name.toLowerCase();
    if(n==='metadata.json'){if(!d||typeof d!=='object'||Array.isArray(d))throw Error('Invalid metadata.');m=d;bytes+=file.size}
    else if(n==='players.json'){p=d||{};bytes+=file.size}
-   else if(Array.isArray(d)){for(const v of d)chunks.push(validateFrame(v));bytes+=file.size}
-   else if(d?.format==='blr-packed-v1'){for(const v of ReplayPacked.decode(d)){if(chunks.length+count>=MAX_REPLAY_FRAMES)throw Error('Too many replay frames across selected matches.');chunks.push(v)}bytes+=file.size}
-   else if(d?.format==='blr-compact-v1'){for(const v of decodeCompactChunk(d)){if(chunks.length+count>=MAX_REPLAY_FRAMES)throw Error('Too many replay frames across selected matches.');chunks.push(v)}bytes+=file.size}
+   else if(Array.isArray(d)){if(chunks.length+count+d.length>MAX_REPLAY_FRAMES)throw replayFrameLimitError();for(const v of d)chunks.push(validateFrame(v));bytes+=file.size}
+   else if(d?.format==='blr-packed-v1'){for(const v of ReplayPacked.decode(d)){if(chunks.length+count>=MAX_REPLAY_FRAMES)throw replayFrameLimitError();chunks.push(v)}bytes+=file.size}
+   else if(d?.format==='blr-compact-v1'){for(const v of decodeCompactChunk(d)){if(chunks.length+count>=MAX_REPLAY_FRAMES)throw replayFrameLimitError();chunks.push(v)}bytes+=file.size}
    else if(Array.isArray(d?.frames)){
+    if(chunks.length+count+d.frames.length>MAX_REPLAY_FRAMES)throw replayFrameLimitError();
     await addMatch((group.name?group.name+' / ':'')+file.name.replace(/\.json$/i,''),d.frames.map(validateFrame),d.metadata||d.meta||{},d.players||{},file.size);
    }
-   if(chunks.length+count>MAX_REPLAY_FRAMES)throw Error('Too many replay frames across selected matches.');
+   if(chunks.length+count>MAX_REPLAY_FRAMES)throw replayFrameLimitError();
   }
   await addMatch(group.name,chunks,m,p,bytes);
  }
