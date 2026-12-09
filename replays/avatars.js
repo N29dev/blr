@@ -44,7 +44,7 @@ const ReplayAvatars=(()=>{
  const headFaces=[{indices:Array.from({length:headSides},(_,i)=>headSides-1-i)},{indices:Array.from({length:headSides},(_,i)=>(headProfile.length-1)*headSides+i)}];
  for(let ring=0;ring<headProfile.length-1;ring++)for(let k=0;k<headSides;k++){
   const j=(k+1)%headSides;
-  headFaces.push({indices:[ring*headSides+k,ring*headSides+j,(ring+1)*headSides+j,(ring+1)*headSides+k],face:ring===2&&k===0});
+  headFaces.push({indices:[ring*headSides+k,ring*headSides+j,(ring+1)*headSides+j,(ring+1)*headSides+k]});
  }
  const shadeCache=new Map();
  function shade(hex,f){
@@ -54,22 +54,15 @@ const ReplayAvatars=(()=>{
   const color='#'+[1,3,5].map(i=>Math.max(0,Math.min(255,Math.round(parseInt(hex.slice(i,i+2),16)*level/32))).toString(16).padStart(2,'0')).join('');
   shadeCache.set(key,color);return color
  }
- // BLR v483 Assets/UI/Rig has uniform RGB 127 gray. Team rings identify outfield players.
- const fallback=(part,team,npc)=>!npc?'#7f7f7f':part==='torso'&&/^#[0-9a-f]{6}$/i.test(team||'')?team:part.endsWith('Leg')?'#34465b':'#04afec';
- // Face is deliberately generic, not an approximation of the player's actual face.
- const faceInk='#3d3432';
- const faceMarks=[
-  [[-.21,.12],[-.135,.12],[-.135,.28],[-.21,.28]],
-  [[.135,.12],[.21,.12],[.21,.28],[.135,.28]],
-  [[-.23,-.12],[-.15,-.20],[0,-.25],[.15,-.20],[.23,-.12],[.19,-.10],[.11,-.15],[0,-.19],[-.11,-.15],[-.19,-.10]]
- ];
+ // Gray BLR dummy, team-colored jersey and distinct cyan AI keeper skin.
+ const fallback=(part,team,npc)=>part==='torso'&&/^#[0-9a-f]{6}$/i.test(team||'')?team:npc?(part.endsWith('Leg')?'#34465b':'#04afec'):'#7f7f7f';
  function drawRig({actor,colors,team,poly,view,pose=null,camera=null,top=false,pixelsPerStud=0,npc=actor.kind==='npc'}){
   const [x,y,z]=actor.cf,angle=Number.isFinite(actor.cf[4])?actor.cf[4]:0,c=Math.cos(angle),s=Math.sin(angle);
   const point=(a,b,d)=>[x+a*c+d*s,y+b,z-a*s+d*c],surfaces=[];
   const animated=pose&&globalThis.ReplayMotion?ReplayMotion.transforms(pose):null;
   const detailed=pixelsPerStud>=8,visibleOnly=top||Array.isArray(camera?.pos);
   for(const [part,px,py,pz,w,h,d] of parts){
-   const color=/^#[0-9a-f]{6}$/i.test(colors?.[part]||'')?colors[part]:fallback(part,team,npc);
+   const color=npc||part==='torso'?fallback(part,team,npc):/^#[0-9a-f]{6}$/i.test(colors?.[part]||'')?colors[part]:fallback(part,team,npc);
    const tr=animated?.[nameMap[part]],local=(a,b,e)=>tr?point(...ReplayMotion.point(tr,a*w/2,b*h/2,e*d/2)):point(px+a*w/2,py+b*h/2,pz+e*d/2);
    const rounded=part==='head'&&detailed,verts=rounded?headVertices:boxVertices,faces=rounded?headFaces:boxFaces;
    const vs=verts.map(v=>local(...v)),center=local(0,0,0),depths=vs.map(v=>view(v)[2]);
@@ -80,14 +73,13 @@ const ReplayAvatars=(()=>{
     if(visibleOnly&&toward&&dot(n,toward)<=0)continue;
     const factor=.75+.26*Math.max(0,dot(n,light))+.06*Math.max(0,n[1]);
     const fill=shade(color,factor),depth=f.indices.reduce((v,j)=>v+depths[j],0)/ps.length;
-    const marks=f.face&&!top&&pixelsPerStud>=12&&(!toward||dot(n,unit(toward))>.35)?faceMarks.map(shape=>shape.map(([a,b])=>local(a,b,-Math.cos(Math.PI/headSides)-.003))):null;
-    surfaces.push({ps,depth,color:fill,marks});
+    surfaces.push({ps,depth,color:fill});
    }
   }
   // No dark wireframe strokes; shaded faces and tiny same-color seams avoid the
   // old black grid at distant zoom levels. Only visible faces need to be painted.
   surfaces.sort((a,b)=>b.depth-a.depth);
-  for(const f of surfaces){poly(f.ps,f.color,f.color,.35);if(f.marks)for(const mark of f.marks)poly(mark,npc?'#7c252e':faceInk)}
+  for(const f of surfaces)poly(f.ps,f.color,f.color,.35);
  }
  return {get,imageFor,drawRig,recordedId};
 })();
