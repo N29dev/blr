@@ -1,4 +1,4 @@
--- Replay Recorder v0.31 experimental - single-file BLR1 binary container; authorized recordings only.
+-- Replay Recorder v0.31.1 experimental - single-file BLR1 binary container; authorized recordings only.
 -- VFX detectors disabled; authorized test sessions only.
 -- Optional sparse protectionEvents and soundEvents extensions; v2 replay format unchanged.
 -- Sound recording observes permitted in-game Sound instances; no microphone, voice chat or audio bytes.
@@ -438,7 +438,7 @@ local function actorId(s,tm)
     return id
 end
 local function metadata(s,complete)
-    return {version=2,recorderVersion="0.31-m1-dribble-binary-experimental",containerFormat="N29BLR1",particleSidecar=s.captureParticles==true,particleSidecarFailed=s.vfxFailed==true,unknownVfxSchema=1,unknownVfxStarts=s.unknownStarts,unknownVfxStops=s.unknownStops,unknownVfxDropped=s.unknownDropped,unknownVfxOpen=s.unknownActive,visualTrackSchema=VISUAL_TRACKS and 1 or nil,visualTrackRate=VISUAL_TRACKS and VISUAL_RATE or nil,gkVisualTrackRate=VISUAL_TRACKS and GK_VISUAL_RATE or nil,visualTrackDropped=s.visualDropped,vfxCaptureSchema=VFX_CAPTURE and 2 or nil,vfxMatchingPolicy="exact-name+structure+generic-parent; baseline and field filtered",vfxRate=VFX_RATE,vfxTemplateCount=s.vfxIds.count,vfxDiagnostics=s.vfxDiagnostics,vfxExamples=s.vfxExamples,vfxDropped=s.vfxDropped,vfxMatched=s.vfxMatched,vfxDiscarded=s.vfxDiscarded,chunkEncoding=COMPACT and "blr-compact-v1" or "legacy",cutsceneSchema=1,soundSchema=1,droppedSoundEvents=s.droppedSoundEvents,id=s.id,createdAt=s.createdAt,
+    return {version=2,recorderVersion="0.31.1-rendered-ball-binary-experimental",containerFormat="N29BLR1",particleSidecar=s.captureParticles==true,particleSidecarFailed=s.vfxFailed==true,unknownVfxSchema=1,unknownVfxStarts=s.unknownStarts,unknownVfxStops=s.unknownStops,unknownVfxDropped=s.unknownDropped,unknownVfxOpen=s.unknownActive,visualTrackSchema=VISUAL_TRACKS and 1 or nil,visualTrackRate=VISUAL_TRACKS and VISUAL_RATE or nil,gkVisualTrackRate=VISUAL_TRACKS and GK_VISUAL_RATE or nil,visualTrackDropped=s.visualDropped,vfxCaptureSchema=VFX_CAPTURE and 2 or nil,vfxMatchingPolicy="exact-name+structure+generic-parent; baseline and field filtered",vfxRate=VFX_RATE,vfxTemplateCount=s.vfxIds.count,vfxDiagnostics=s.vfxDiagnostics,vfxExamples=s.vfxExamples,vfxDropped=s.vfxDropped,vfxMatched=s.vfxMatched,vfxDiscarded=s.vfxDiscarded,chunkEncoding=COMPACT and "blr-compact-v1" or "legacy",cutsceneSchema=1,soundSchema=1,droppedSoundEvents=s.droppedSoundEvents,id=s.id,createdAt=s.createdAt,
         placeId=game.PlaceId, jobId=s.jobId, serverStartedAtMs=s.serverStartedAtMs, sampleRate=RATE,rotationUnit="radians",positionUnit="studs",
         frames=s.count,chunks=s.chunks,duration=s.lastT,complete=complete,includeNames=true,statsSampleRate=STATS_RATE,scoreboardSampleRate=BOARD_RATE,extensions={"npc","localStats","events","playerStyles","playerScoreboard","abilitySlots","awakeningStates","flowStates","slideState","protectionEvents","flightVisuals","cutsceneFlag","soundEvents","basicActionTracks","localM1"},basicActionSchema=1,flightSchema=1,gravity=workspace.Gravity,protectionSchema=1,droppedProtectionEvents=s.droppedProtectionEvents, eventMode="match-counters-stuns-ability-state-basic-action-tracks",abilityClock="server clock or tick (candidate; raw preserved)",awakeningReadySource="PlayerStats.Awakening (unverified)",counterScope="replicated-active-players",localPlayerId=s.localId,droppedAbilityUpdates=s.droppedAbilityUpdates}
 end
@@ -1407,19 +1407,45 @@ local function sample(s)
         frame.protectionEvents=s.pendingProtection;s.pendingProtection={}
     end
     frame.ball={state="unknown"}
-    local balls={}
-    local free=part(workspace:FindFirstChild("Football"))
-    if free then table.insert(balls,{ball=free}) end
-    for _,a in ipairs(actors) do
-        local b=part(a.model:FindFirstChild("Football"))
-        if b then table.insert(balls,{ball=b,owner=a.id}) end
+    local balls,seen={},{}
+    local function addBall(obj,owner)
+        local b=part(obj)
+        if not b or seen[b] then return end
+        seen[b]=true
+        local visible=b.Transparency<1 and b.LocalTransparencyModifier<1
+        table.insert(balls,{ball=b,owner=owner,visible=visible})
     end
-    -- Do not invent a ball position if replication temporarily exposes multiple copies.
-    if #balls==1 then
-        local b=balls[1]
-        frame.ball={state=b.owner and "held" or "free",owner=b.owner,cf=cf(b.ball.CFrame)}
-        -- Only airborne, free ball velocity is needed for the post-match trajectory line.
-        if not b.owner and b.ball.Position.Y>9.5 then
+    addBall(workspace:FindFirstChild("Football"))
+    for _,a in ipairs(actors) do
+        local direct=a.model:FindFirstChild("Football")
+        addBall(direct,a.id)
+        local root=a.model:FindFirstChild("HumanoidRootPart")
+        if root then
+            addBall(root:FindFirstChild("Football",true),a.id)
+        end
+        -- Limit recursive character searches to the observed carrier; no workspace scan.
+        if a.held and (not part(direct) or direct.Transparency>=1 or direct.LocalTransparencyModifier>=1) then
+            for _,obj in ipairs(a.model:GetDescendants()) do
+                if obj.Name=="Football" then addBall(obj,a.id) end
+            end
+        end
+    end
+    -- Prefer an unambiguous visible ball over invisible replicated duplicates.
+    -- Keep the original sole-candidate fallback; never guess between visible copies.
+    local chosen,visibleCount=nil,0
+    for _,b in ipairs(balls) do
+        if b.visible then chosen=b;visibleCount+=1 end
+    end
+    if visibleCount==0 and #balls==1 then chosen=balls[1]
+    elseif visibleCount~=1 then chosen=nil end
+    if chosen then
+        local b=chosen
+        -- Capture the world-space rendered transform after the animation/camera step.
+        -- Some runtimes do not expose GetRenderCFrame; normal CFrame is a safe fallback.
+        local ok,renderCF=pcall(function() return b.ball:GetRenderCFrame() end)
+        if not ok or typeof(renderCF)~="CFrame" then renderCF=b.ball.CFrame end
+        frame.ball={state=b.owner and "held" or "free",owner=b.owner,cf=cf(renderCF)}
+        if not b.owner and renderCF.Position.Y>9.5 then
             local v=b.ball.AssemblyLinearVelocity
             if v.Magnitude>5 then frame.ball.velocity={round(v.X),round(v.Y),round(v.Z)} end
         end
