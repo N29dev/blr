@@ -70,7 +70,7 @@ async function assertNoOverflow(page,label){
 }
 
 for(const width of [1440,820,390,360]){
-  test('Wiki homepage fits '+width+'px',async()=>{const {context,page}=await open('/',width,900);try{await assertNoOverflow(page,'Wiki '+width);assert.equal(await page.locator('.kb-preview .kb-tile').count(),12);assert.ok(await page.locator('#kb-search').isVisible());assert.equal(await page.locator('#rbx-avatar').count(),0);if(width>670)assert.ok(await page.locator('.kb-sidebar').isVisible());else assert.ok(!await page.locator('.kb-sidebar').isVisible());}finally{await context.close();}});
+  test('Wiki homepage fits '+width+'px',async()=>{const {context,page}=await open('/',width,900);try{await assertNoOverflow(page,'Wiki '+width);assert.equal(await page.locator('.kb-preview .kb-tile').count(),12);assert.ok(await page.locator('#kb-search').isVisible());assert.equal(await page.locator('#rbx-avatar').count(),0);assert.ok(!await page.locator('.kb-sidebar').isVisible());const directory=page.locator('.kb-mobile-nav');assert.ok(await directory.isVisible());await directory.locator('summary').click();assert.ok(await directory.getByRole('link',{name:'Cosmetics'}).isVisible());await directory.locator('summary').click();}finally{await context.close();}});
 }
 
 for(const width of [1440,820,390,360]){
@@ -531,3 +531,5 @@ test('mobile horizontal navigation has working overflow controls',async()=>{
   assert.equal(await page.locator('.n29-scroll-shell>.analysis-tabs').count(),1);
  }finally{await context.close();}
 });
+
+for(const route of ['/styles/','/flows/','/styles/nagi/','/flows/trap/','/updates/','/mechanics/']){test('Unified wiki directory on desktop '+route,async()=>{const {context,page}=await open(route,1440,900);try{await assertNoOverflow(page,route);assert.ok(!await page.locator('.kb-sidebar').isVisible());const directory=page.locator('.kb-mobile-nav');assert.ok(await directory.isVisible());await directory.locator('summary').click();assert.ok(await directory.getByRole('link',{name:'Cosmetics'}).isVisible());}finally{await context.close();}});}

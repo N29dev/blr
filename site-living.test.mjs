@@ -20,3 +20,5 @@ test('decorative animation respects reduced motion and visibility',()=>{
  assert.ok(js.includes('IntersectionObserver'));
  assert.ok(js.includes('document.hidden'));
 });
+
+test('wiki uses the shared hub tokens and collapsible navigation',()=>{const css=read('./wiki/wiki.css');assert.ok(css.includes('var(--n29-main,#070b12)'));assert.ok(css.includes('.kb-layout:has(.kb-mobile-nav)>.kb-sidebar{display:none}'));assert.ok(!read('./site-living.css').includes('.kb-tile'));});
