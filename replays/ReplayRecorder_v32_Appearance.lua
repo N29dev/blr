@@ -17,7 +17,8 @@
 -- No live ability overlay. Data is for authorized post-match replay only.
 -- Names are in-game usernames of match participants; obtain permission before recording or sharing.
 -- No user IDs are written to disk.
--- F6 starts, F7 shows/hides the recorder UI, F8 starts/stops. On-screen button is a fallback.
+-- F6 starts, F7 shows/hides the recorder UI, F8 starts/stops.
+-- Ctrl+Shift+H toggles UI; Ctrl+Shift+R starts/stops without function keys.
 local Players = game:GetService("Players")
 local RS = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -36,7 +37,7 @@ gui.Name = "ReplayRecorder06"
 gui.ResetOnSpawn = false
 gui.Parent = pg
 local panel = Instance.new("Frame")
-panel.Size = UDim2.fromOffset(260, 139)
+panel.Size = UDim2.fromOffset(260, 155)
 panel.Position = UDim2.new(1,-275,0,15)
 panel.BackgroundColor3 = Color3.fromRGB(22,29,39)
 panel.Parent = gui
@@ -54,7 +55,7 @@ status.Position = UDim2.fromOffset(6,47)
 status.BackgroundTransparency = 1
 status.TextColor3 = Color3.fromRGB(207,218,232)
 status.TextSize = 13
-status.Text = "v0.32.1 - binary ready"
+status.Text = "v0.32.2 - binary ready"
 status.Parent = panel
 local unloadButton = Instance.new("TextButton")
 unloadButton.Size=UDim2.new(1,-12,0,30)
@@ -65,12 +66,12 @@ unloadButton.TextColor3=Color3.new(1,1,1)
 unloadButton.TextSize=14
 unloadButton.Parent=panel
 local shortcuts = Instance.new("TextLabel")
-shortcuts.Size = UDim2.new(1,-12,0,19)
+shortcuts.Size = UDim2.new(1,-12,0,35)
 shortcuts.Position = UDim2.fromOffset(6,116)
 shortcuts.BackgroundTransparency = 1
 shortcuts.TextColor3 = Color3.fromRGB(170,186,203)
 shortcuts.TextSize = 11
-shortcuts.Text = "F6 Start | F7 UI | F8 Start/Stop"
+shortcuts.Text = "F6 Start | F7 UI | F8 Start/Stop\nCtrl+Shift+H UI | Ctrl+Shift+R Rec"
 shortcuts.Parent = panel
 -- Compact v2 chunks preserve every sampled value; false writes legacy JSON arrays.
 local COMPACT = true
@@ -1757,14 +1758,20 @@ end
 keep(button.Activated:Connect(toggle))
 keep(unloadButton.Activated:Connect(unload))
 keep(UserInputService.InputBegan:Connect(function(input,processed)
-    if input.KeyCode==Enum.KeyCode.F7 then
-        if not processed and not unloaded and not UserInputService:GetFocusedTextBox() then
+    local key=input.KeyCode
+    local controlShift =
+        (UserInputService:IsKeyDown(Enum.KeyCode.LeftControl) or UserInputService:IsKeyDown(Enum.KeyCode.RightControl))
+        and (UserInputService:IsKeyDown(Enum.KeyCode.LeftShift) or UserInputService:IsKeyDown(Enum.KeyCode.RightShift))
+    -- Explicit recorder shortcuts can be marked processed by Roblox.
+    -- Never act while typing in a focused text box.
+    if key==Enum.KeyCode.F7 or (key==Enum.KeyCode.H and controlShift) then
+        if not unloaded and not UserInputService:GetFocusedTextBox() then
             gui.Enabled = not gui.Enabled
         end
         return
     end
-    if input.KeyCode==Enum.KeyCode.F8 then
-        if not processed and not UserInputService:GetFocusedTextBox() then toggle() end
+    if key==Enum.KeyCode.F8 or (key==Enum.KeyCode.R and controlShift) then
+        if not UserInputService:GetFocusedTextBox() then toggle() end
         return
     end
     if not processed and input.KeyCode==Enum.KeyCode.F6 and not session then toggle();return end
@@ -1816,4 +1823,4 @@ RunService:BindToRenderStep("ReplayRecorder06",Enum.RenderPriority.Camera.Value+
     end
 end)
 
-print("[Replay] v0.32.1 Binary / No VFX ready. F6 start / F7 UI / F8 start-stop. Unload button available. Local files only.")
+print("[Replay] v0.32.2 ready. F7 or Ctrl+Shift+H UI; F8 or Ctrl+Shift+R start-stop. Local files only.")
