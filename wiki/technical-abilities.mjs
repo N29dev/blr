@@ -5,7 +5,7 @@ import {DEMON_NOTES} from '../engine/styles/demon-shidou.mjs?v=1';
 import {REAPER_NOTES} from '../engine/styles/reaper-sae.mjs?v=1';
 import {MASTER_NOTES} from '../engine/styles/master-trio.mjs?v=3';
 import {CKK_NOTES} from '../engine/styles/charles-kurona-kiyora.mjs?v=1';
-import {YNN_NOTES,YNN} from '../engine/styles/yukimiya-niko-ness.mjs?v=1';
+import {YNN_NOTES,YNN} from '../engine/styles/yukimiya-niko-ness.mjs?v=2';
 import {KSK_NOTES} from '../engine/styles/king-shidou-kunigami.mjs?v=1';
 import {HKO_NOTES,HK_TIMING} from '../engine/styles/hiori-karasu-otoya.mjs?v=1';
 import {STYLE_NOTES,FAST_REACTIONS} from '../engine/styles/gagamaru-reo.mjs?v=1';
@@ -19,11 +19,11 @@ import {aikuEmbedOptions} from './aiku-preview.mjs?v=1';
 import {renderHitboxShowcase} from './hitbox-showcase.mjs?v=2';
 import {abilitySequenceInfo} from './ability-sequences.mjs?v=3';
 import {sourcePass,sourceShot,renderGuidedPass,renderSourceShots} from './flight-3d.mjs?v=27';
-import {sourceMovement,sourceCurve,curveStats,sourceMechanics,renderSourceMovement,renderSourceCurve} from './source-motion-review.mjs?v=40';
+import {sourceMovement,sourceCurve,curveStats,sourceMechanics,renderSourceMovement,renderSourceCurve} from './source-motion-review.mjs?v=41';
 import {MOVEMENT_REVIEW,renderMovementReview} from './movement-review.mjs?v=3';
 import {RARE_LUA_REVIEW,renderRarePass} from './rare-lua-review.mjs?v=2';
 import {EPIC_REVIEW} from './epic-review.mjs?v=2';
-import {DERIVED_KITS} from './derived-kits.mjs?v=11';
+import {DERIVED_KITS} from './derived-kits.mjs?v=12';
 import {renderAbilityMath} from './ability-math.mjs?v=23';
 // Community gameplay reference. Only derived statistics; no original game source.
 // Separate from manually tested values. Do not promote client timers to server-confirmed mechanics.
@@ -346,7 +346,7 @@ function derivedCard(entry,units,expanded,slug){
  const hitbox=renderHitboxShowcase(slug,a.name);if(hitbox)card.append(hitbox);
  if(review||!fresh){if(!previews)card.append(el('p','Interactive range / movement model unavailable: no resolved formula or distance threshold for this branch.','ta-missing'));card.append(el('p','Review: '+(fresh?'Actual server acceptance, measured movement, protection and timing still need gameplay testing.':typeof review?.[a.name]==='string'?review[a.name]:'Verify branch-specific activation, timing and actual movement before publishing measurements.'),'ta-missing'));}
  const detail=el('details');detail.append(el('summary','Timing, mechanics & verification'));detail.open=expanded.has(id+'-stats');detail.addEventListener('toggle',()=>{if(detail.open)expanded.add(id+'-stats');else expanded.delete(id+'-stats');});
- for(const imp of a.implementations){detail.append(el('h4',imp.label,'ta-detail-group'));const dl=el('dl',null,'ta-detail-rows');for(const x of imp.stats){const row=el('div'),dd=el('dd',valueText(x,units));dd.append(el('span',x.kind,'ta-kind'));row.append(el('dt',x.label),dd);dl.append(row);}if(imp.stats.length)detail.append(dl);else detail.append(el('p','No resolved numeric parameters.','ta-missing'));detail.append(el('p','Review reference: ability export, lines '+imp.source.from+'–'+imp.source.to+'.','ta-missing'));}
+ for(const imp of a.implementations){detail.append(el('h4',imp.label,'ta-detail-group'));const dl=el('dl',null,'ta-detail-rows');for(const x of imp.stats){const row=el('div'),dd=el('dd',valueText(x,units));dd.append(el('span',x.kind,'ta-kind'));row.append(el('dt',x.label),dd);dl.append(row);}if(imp.stats.length)detail.append(dl);else detail.append(el('p','No resolved numeric parameters.','ta-missing'));detail.append(el('p',imp.source.module?'Review reference: v'+imp.source.version+' · '+imp.source.module+' · decompiled module lines '+imp.source.lines+'.':'Review reference: ability export, lines '+imp.source.from+'–'+imp.source.to+'.','ta-missing'));}
  detail.append(el('p','Configured values are not necessarily effective values. Callback delays are not a guaranteed execution timeline. Server overrides and animation timing require individual review and gameplay measurement.','ta-missing'));card.append(detail);return card;
 }
 function guidedPassPreview(spec,units){
