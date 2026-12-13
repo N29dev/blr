@@ -1,5 +1,53 @@
 [
   {
+    "id": "v484-yuki-kit",
+    "date": "2026-12-13",
+    "title": "Yukimiya revamp: follow-up kit",
+    "type": "Rework",
+    "text": "New C Drag Scissors (35 s base / 1.55 s awakened), V Lethal Touch (45 s; stamina >10), B Sword Screw (150 power, shares Gyro Shot cooldown). La Boba and Street Sweep each arm a 3 s follow-up after movement; Gyro Shot arms a 2.5 s follow-up on release.",
+    "evidence": "Client configuration / source comparison · v483 → v484",
+    "styles": [
+      "yukimiya"
+    ],
+    "flows": []
+  },
+  {
+    "id": "v484-yuki-gyro",
+    "date": "2026-12-13",
+    "title": "Gyro Shot and Sword Screw",
+    "type": "Rework",
+    "text": "Gyro Shot power 150 → 148; cooldown 50 s. New lateral/downward correction and follow-up controller. Sword Screw requires a tracked free ball that is not rising.",
+    "evidence": "Client configuration / source comparison · v483 → v484",
+    "styles": [
+      "yukimiya"
+    ],
+    "flows": []
+  },
+  {
+    "id": "v484-yuki-awakening",
+    "date": "2026-12-13",
+    "title": "Awakened Yukimiya",
+    "type": "Rework",
+    "text": "Peaceful Shot: 215 power, 35 s; Goal in Time: 164.5 power, 40 s, minimum 150-stud 3D distance from opposing penalty-area center. Both use a new guided trajectory. Street Dribbling moves to V, 40 s cooldown; 80 studs/s cap and 10 s cleanup.",
+    "evidence": "Client configuration / source comparison · v483 → v484",
+    "styles": [
+      "yukimiya"
+    ],
+    "flows": []
+  },
+  {
+    "id": "v484-sae-perfection",
+    "date": "2026-12-13",
+    "title": "Sae: Perfection Shot nerf",
+    "type": "Balance",
+    "text": "Grounded power multiplier 146 → 102.2 (−30%); airborne multiplier 109.5 → 76.65 (−30%). Launch uses the new dedicated parameter; the 0.75 airborne multiplier remains. This is a client-code difference, not a measured shot speed.",
+    "evidence": "Client configuration / source comparison · v483 → v484",
+    "styles": [
+      "sae"
+    ],
+    "flows": []
+  },
+  {
     "id": "v482-nagi-kit",
     "date": "2026-12-05",
     "title": "NEL Nagi moveset",

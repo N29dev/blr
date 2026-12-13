@@ -14,7 +14,7 @@ test('Sae selection and directional priority',()=>{
 });
 test('Sae shared numeric models',()=>{
  assert.equal(SAE_CATALOG.entries.length,15);
- assert.equal(SAE_CURVES[45783].p,146);
+ assert.equal(SAE_CURVES[45783].p,102.2);
  assert.equal(SAE_MOVEMENTS[43450].stages[0].z,30);
  assert.equal(SAE_MOVEMENTS[44015].stages[0].z,20);
  assert.equal(SAE_PASSES[45664].duration,1.25);

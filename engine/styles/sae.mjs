@@ -385,9 +385,9 @@ export const SAE_CATALOG={
             },
             {
               "label": "Shot power",
-              "value": 146,
+              "value": 102.2,
               "unit": "",
-              "kind": "Client-derived · v480"
+              "kind": "Configured · v484"
             },
             {
               "label": "Actual vertical component",
@@ -397,9 +397,9 @@ export const SAE_CATALOG={
             },
             {
               "label": "Airborne power",
-              "value": 109.5,
+              "value": 76.65,
               "unit": "",
-              "kind": "Client-derived · v480"
+              "kind": "Client-derived · v484"
             },
             {
               "label": "Airborne tilt",
@@ -970,7 +970,7 @@ export const SAE_CURVES={
   "45783": {
     "aim": "camera",
     "side": "response",
-    "p": 146,
+    "p": 102.2,
     "tilt": 0.3,
     "div": 1.5,
     "initial": -43,
@@ -978,7 +978,7 @@ export const SAE_CURVES={
     "stop": -20,
     "gain": 8,
     "air": true,
-    "note": "146 = Trivela.ShotPower 130 + 16. Grounded curve uses response vector / 1.5; airborne 109.5 power and +0.65 vertical, no curve."
+    "note": "v484 PerfectionShot.ShotPower = 102.2 (previously 146). Grounded curve uses response vector / 1.5; airborne 76.65 power and +0.65 vertical, no curve."
   }
 };
 export const SAE_SHOTS={

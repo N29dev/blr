@@ -24,22 +24,28 @@ export const YNN=Object.freeze({
     "distance": 60
   },
   "streetSweep": {"distance":40,"duration":1.6,"cleanup":1.7,"cooldown":30},
-  "streetDribbling": {"startup":7,"maxVelocity":80,"arrivalRadius":5.5,"timeout":10,"fallback":15,"cooldown":40},
-  "goalInTime": {"minDistance":150,"cooldown":80},
+  "streetDribbling": {"maxVelocity":80,"arrivalRadius":5.5,"timeout":10,"fallback":2,"cooldown":40},
+  "goalInTime": {"minDistance":150,"cooldown":40,"power":164.5,"duration":10.5666666667},
+  "dragScissors":{"cooldown":35,"awakeningCooldown":1.55,"distance":50,"startup":1.083,"tween":0.42},
+  "lethalTouch":{"cooldown":45,"minStaminaExclusive":10},
+  "peacefulShot":{"cooldown":35,"power":215,"duration":4.1666666667},
+  "swordScrew":{"power":150,"window":2.5,"recast":0.3},
   "gyro": {
-    "power": 150,
+    "power": 148,
     "cooldown": 50
   }
 });
-export function yukimiyaSelect({awk=false}={}){return {C:awk?'Street Dribbling':'LaBoba',V:awk?'Goal In Time':'Street Sweep',B:'Gyro Shot'};}
+export function yukimiyaSelect({awk=false,onBall=false,drag=false,lethal=false,sword=false,peaceful=false,goalUsed=false}={}){return {C:awk&&onBall?(peaceful?'Peaceful Shot':'Drag Scissors'):drag?'Drag Scissors':'LaBoba',V:awk&&onBall?'Street Dribbling':lethal?'Lethal Touch':'Street Sweep',B:awk&&onBall&&!goalUsed?'Goal In Time':sword?'Sword Screw':'Gyro Shot'};}
 export function nikoSelect({awk=false,air=false,watch=false}={}){return {C:awk||watch?'Extermination':'Watchtower',V:awk?'Cutting Edge':air?'Trap Tower':'Body Core',B:awk?'Intercepting Trap':'Tactical One-Two'};}
 export function nessSelect({awk=false,onBall=false,flex=false}={}){return {C:onBall?'Illusion Cross':'Mirror Shield',V:flex?'Flexible Spell':onBall?'Magician Mirage':'Weapon Disabler',B:awk?'A New Spell':'Spell Change'};}
 export function ynnGate(name,c={}){
  if(c.busy)return 'Finish current action';
- if(['LaBoba','Street Sweep','Gyro Shot','Street Dribbling','Goal In Time','Illusion Cross','Flexible Spell','Magician Mirage','Spell Change','Cutting Edge'].includes(name)&&!c.onBall)return 'Possession required';
+ if(['LaBoba','Street Sweep','Gyro Shot','Street Dribbling','Goal In Time','Drag Scissors','Lethal Touch','Peaceful Shot','Illusion Cross','Flexible Spell','Magician Mirage','Spell Change','Cutting Edge'].includes(name)&&!c.onBall)return 'Possession required';
  if(['Watchtower','Extermination','Body Core','Trap Tower','Intercepting Trap','Mirror Shield','Weapon Disabler'].includes(name)&&c.onBall)return 'Off-ball required';
- if(['LaBoba','Street Sweep','Gyro Shot','Street Dribbling','Goal In Time','Illusion Cross','Flexible Spell','Magician Mirage','Spell Change','Body Core','Weapon Disabler'].includes(name)&&c.air)return 'Grounded required';
+ if(['LaBoba','Street Sweep','Gyro Shot','Street Dribbling','Goal In Time','Drag Scissors','Lethal Touch','Peaceful Shot','Illusion Cross','Flexible Spell','Magician Mirage','Spell Change','Body Core','Weapon Disabler'].includes(name)&&c.air)return 'Grounded required';
  if(name==='Goal In Time'&&!(c.goalDistance>=YNN.goalInTime.minDistance))return 'At least 150 studs from enemy penalty-area center required (planar practice check)';
+ if(name==='Lethal Touch'&&!(c.stamina>10))return 'Stamina must exceed 10';
+ if(name==='Sword Screw'&&(!c.sword||c.ballHeld||!(c.ballVerticalVelocity<=0)))return 'Tracked free ball must be descending or level';
  if(name==='Trap Tower'&&!c.air)return 'Airborne required';
  if(name==='Watchtower'&&(c.flow||!c.adapted))return 'Full adaptation and no active flow required (accepted scenario)';
  if(['Illusion Cross','Flexible Spell'].includes(name)&&!(c.receiverDistance<YNN.spell.range))return 'Select teammate within 150 studs';
@@ -47,11 +53,15 @@ export function ynnGate(name,c={}){
 }
 export function ynnTimer(start,now,config){return start===null?{active:false,ready:false,expired:false}:{active:now-start<config.duration,ready:now-start>=config.lock&&now-start<config.duration,expired:now-start>=config.duration};}
 export const YNN_NOTES=Object.freeze({
-  "LaBoba": "Grounded on-ball C, 30 s cooldown. Captured body heading; 25-stud backward target at 0.1 s over 0.3 s, then 70-stud forward target at 0.55 s over 0.45 s. Targets are not measured displacement.",
-  "Street Sweep": "Grounded on-ball V, 30 s cooldown. Two quadratic Bézier target sequences, 10 × 0.08 s each; endpoints 40 and 80 studs forward from initial body frame. Control points use ±70 lateral and 20 forward relative to each segment start. Target interpolation is 1.6 s plus 0.1 s cleanup; first half Linear, second Sine. Actual constraint motion differs.",
-  "Gyro Shot": "Grounded possession, 50 s cooldown, 150 power; camera direction +0.2 up + response vector/4. Curve correction starts after 0.1 s, coefficient −43 rises at 50/s to −30; gain 8. Response vector is a preview scenario.",
-  "Street Dribbling": "Awakened C requires grounded possession. 7 s pre-request wait, then 40 s cooldown; response waypoints use AlignPosition capped at 80 studs/s and advance within 5.5 studs horizontally. A/D steering, 10 s active cleanup and 15 s fallback. Exact waypoint generation is server-supplied.",
-  "Goal In Time": "Awakened V requires grounded possession and at least 150 studs in 3D from the opposing penalty-area center, not the goal line. 80 s cooldown at response or 12 s fallback. Launch uses captured camera +0.2 up minus half the response vector, times 220. Immediate cleanup may cancel later curve correction; response timing and cutscene not simulated.",
+  "LaBoba": "Grounded on-ball C. Initial 1.1 s lock; 25-stud backward target, then 70-stud forward target. Drag Scissors opens for 3 s after movement; unused follow-up applies 30 s cooldown.",
+  "Drag Scissors": "Grounded on-ball C; follows La Boba or starts awakened C. At 1.083 s, 50-stud target in captured diagonal direction over 0.42 s. Cooldown 35 s base / 1.55 s awakened. Actual displacement is not measured.",
+  "Street Sweep": "Grounded on-ball V; two 40-stud curved target sequences. Initial 1.8 s lock and 3 s Lethal Touch window after movement; 30 s cooldown if unused.",
+  "Lethal Touch": "Grounded on-ball V after Street Sweep; requires stamina strictly above 10. Cooldown 45 s. Movement response is server-dependent.",
+  "Gyro Shot": "Grounded on-ball B, 148 power. Camera direction +0.2 vertical + response vector/3; new correction from 0.08 s through 0.55 s, downward acceleration after 0.25 s. Sword Screw window 2.5 s; 0.3 s recast lock. 50 s cooldown when follow-up clears.",
+  "Sword Screw": "B after Gyro Shot; tracked free ball must not be rising. Power 150; initial 75 horizontal / −160 vertical velocity, then 150 horizontal / +30 vertical and a lateral correction. Shares Gyro Shot cooldown.",
+  "Peaceful Shot": "Awakened C after Drag Scissors sets readiness; grounded possession. Power 215, cooldown 35 s. Custom guided flight, not the previous projectile model.",
+  "Street Dribbling": "Awakened V, grounded possession. Accepted response applies 40 s cooldown. Server waypoints, 80 studs/s cap, 5.5-stud horizontal arrival radius, 2 s acceptance timeout and 10 s cleanup. A/D or mobile/controller steering.",
+  "Goal In Time": "Awakened B, grounded possession; at least 150 studs in 3D from opposing penalty-area center. Power 164.5, cooldown 40 s. New guided flight, aim marker and disruption checks. Once used, B falls back to normal selection.",
   "Watchtower": "Off-ball, no active flow. Full adaptation is checked by response. Accepted local scenario: +7 studs/s for up to 8 s, Extermination armed with 1 s recast lock; unused follow-up clears and applies 40 s cooldown. Vision effects not reproduced.",
   "Extermination": "Base C follows Watchtower, off-ball grounded; 60-stud target and 40 s cooldown. Awakening C is a different cutscene implementation (80 s cooldown, 130 shot power).",
   "Body Core": "Grounded off-ball V; configured 15-stud player check, 20-stud movement target and 40 s client cooldown; server interception not reconstructed.",
