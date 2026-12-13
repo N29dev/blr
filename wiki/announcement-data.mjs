@@ -2,6 +2,15 @@
 export default {
  "rows": [
   [
+   "2026-12-12",
+   "1581373576748208179",
+   "Yukimiya revamp",
+   "Rework",
+   "yukimiya",
+   "",
+   "Yukimiya received a new base and awakening moveset. The previous awakening cutscene was retained for overtime. Limited shop: Yuki Idle Pose, Yukimiya Glasses, Yuki Munchen Playercard and Graffiti goal effect. Yukimiya Bundle and three codes announced."
+  ],
+  [
    "2026-11-14",
    "1571232004383449111",
    "Otoya rework",
@@ -1673,12 +1682,12 @@ export default {
    "Explosive Acceleration|C|On-ball or off-ball;Velocity Dash|V|On-ball, consumes Velocity;Velocity Shot|V|Follow-up to Velocity Dash;Swift Intercept|B|Off-ball, jumping trap"
   ],
   "yukimiya": [
-   "1411404916479492138",
-   "2025-08-30",
+   "1581373576748208179",
+   "2026-12-12",
    "Base",
-   "La Boba||;Street Sweep||;Gyro Shot||",
+   "La Boba|C|On-ball;Drag Scissors|C|After La Boba;Street Sweep|V|On-ball;Lethal Touch|V|After Street Sweep;Gyro Shot|B|On-ball;Sword Screw|B|After Gyro Shot releases the ball",
    "Awakening",
-   "Street Dribbling||;Goal In Time||"
+   "Peaceful Shot|C|On-ball after Drag Scissors;Street Dribbling|V|On-ball;Goal in Time|B|On-ball"
   ],
   "kaiser": [
    "1355577169862197388",
@@ -1856,6 +1865,11 @@ export default {
   ]
  },
  "codeRows": [
+  [
+   "1581373576748208179",
+   "2026-12-12",
+   "YUKIMIYAREVAMP|5 lucky style spins + 5 lucky flow spins;CHRISTMASCOMING|5 lucky style spins;NEWTRAILERSOON|5 lucky flow spins"
+  ],
   [
    "1571232004383449111",
    "2026-11-14",
@@ -2293,6 +2307,14 @@ export default {
   ]
  ],
  "facts": [
+  [
+   "1581373576748208179",
+   "2026-12-12",
+   "cosmetics",
+   "yukimiya",
+   "Yukimiya limited shop and bundle",
+   "Yuki Idle Pose emote, Yukimiya Glasses cosmetic, Yuki Munchen Playercard, Graffiti goal effect and Yukimiya Bundle were announced."
+  ],
   [
    "1568688976997523506",
    "2026-11-07",

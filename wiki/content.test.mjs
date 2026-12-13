@@ -55,7 +55,7 @@ import reviewed from './announcement-data.mjs';
 test('reviewed archive and route records remain source-linked and generated from one dataset',()=>{
  const records=projectAnnouncements(reviewed,STYLES_WIKI.map(x=>x.id),FLOWS.map(x=>x.id));
  assert.ok(records.updates.length>=120);
- assert.equal(records.updates[0].date,'2026-11-14');
+ assert.equal(records.updates[0].date,'2026-12-12');
  assert.ok(records.codes.every(x=>x.status==='Unverified'&&x.reward));
  assert.ok(!records['styles/karasu'].abilities.some(a=>a.name==='Extraordinary Striker Pass'));
  assert.ok(records['styles/otoya'].abilities.some(a=>a.name==='Ninjaristic Presence'));
@@ -102,3 +102,5 @@ test('OG patch data is kept separate from tested values and includes all announc
  assert.match(og.balanceNotice,/NOT verified/);
  assert.equal(og.source,'https://discord.com/channels/1304535758899777626/1304576435800899694');
 });
+
+test("Yukimiya revamp archive",()=>{const r=projectAnnouncements(reviewed,STYLES_WIKI.map(x=>x.id),FLOWS.map(x=>x.id));assert.equal(r["styles/yukimiya"].abilities.length,9);assert.equal(r["styles/yukimiya"].abilities.find(x=>x.name==="Goal in Time").input,"B");assert.ok(r.codes.some(x=>x.code==="YUKIMIYAREVAMP"));});
