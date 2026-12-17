@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#080d19">
+<title>BetterBLR · Developer proposals · N29</title>
+<link rel="icon" href="/wiki/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/site-theme.css?v=3">
+<link rel="stylesheet" href="/site-unify.css?v=3">
+<link rel="stylesheet" href="betterblr.css?v=1">
+</head>
+<body class="betterblr-page">
+<main class="bb">
+  <nav class="bb-top" aria-label="Page navigation"><a href="/scripts/">‹ Community QoL Lab</a><a href="/">N29 / BL:R</a></nav>
+  <header class="bb-hero">
+    <div class="bb-kicker"><span>BetterBLR</span><span>QA reference · BLR v484</span></div>
+    <h1>BetterBLR</h1>
+    <p>Quality-of-life and graphics improvements proposed for native integration into BL:R. Review each feature independently, copy the implementation, and test it in Roblox Studio.</p>
+    <div class="bb-actions"><a class="bb-button primary" href="BetterBLR_v0.2.21-native-preview.lua" download>Download QA preview v0.2.21</a><a class="bb-button" href="#native">Native implementation</a></div>
+    <p class="bb-small">Community proposal, not an official release. QA preview is for authorized Customs or Studio only. Native modules are integration samples; live compatibility and FPS improvements remain to be verified.</p>
+  </header>
+  <div class="bb-layout" id="native">
+    <aside class="bb-sidebar" aria-label="Sections">
+      <a href="#cutscene-vfx">Cutscene VFX</a><a href="#jerseys">Jersey selection</a><a href="#performance">Performance</a><a href="#ui">Native UI fixes</a><a href="#team">Team awareness</a><a href="#testing">QA checklist</a>
+    </aside>
+    <div class="bb-content">
+      <section id="cutscene-vfx" class="bb-panel">
+        <div class="bb-section-head"><div><p class="bb-eyebrow">Graphics settings</p><h2>Cutscene VFX reduction</h2></div><span class="bb-chip">Native module</span></div>
+        <p>Reduce awakening and other cutscene effects without disabling character animation, camera movement, dialogue, or gameplay. Applies across cutscenes using the shared clone and emitter pipeline, not one particular style.</p>
+        <div class="bb-demo" aria-label="Three-state setting preview">
+          <div class="bb-demo-heading"><strong>Cutscene FX Reduction</strong><span id="reduction-value" class="bb-mode-value">0%</span></div>
+          <button class="bb-mode" id="reduction-switch" type="button" data-mode="0" aria-label="Cutscene FX Reduction: 0 percent; click to change">
+            <span class="bb-mode-stop" data-level="0">0%</span><span class="bb-mode-stop" data-level="50">50%</span><span class="bb-mode-stop" data-level="100">100%</span><span class="bb-mode-knob" aria-hidden="true"></span>
+          </button>
+          <div class="bb-mode-labels"><span>Normal</span><span>Balanced</span><span>Maximum</span></div>
+          <p id="reduction-description" role="status">Original effects. No reduction.</p>
+        </div>
+        <div class="bb-mode-grid">
+          <div><span class="bb-dot red"></span><strong>0% · Red</strong><p>Original VFX. Return immediately without scanning effects.</p></div>
+          <div><span class="bb-dot yellow"></span><strong>50% · Yellow</strong><p>Half continuous particle rate and multi-particle / mesh burst counts, preserving single bursts.</p></div>
+          <div><span class="bb-dot green"></span><strong>100% · Green</strong><p>Zero particle and mesh emission counts; suppress native beam, trail, screen and spin effects.</p></div>
+        </div>
+        <h3>Native implementation</h3>
+        <ol class="bb-steps">
+          <li><strong>Settings:</strong> add <code>CutsceneFXReduction</code> to existing client preferences (0, 50, 100). Bind the game's own switch using <code>ReductionSwitch</code>.</li>
+          <li><strong>Cutscene playback:</strong> create one per-play context in <code>CutsceneUtils.PlayCutscene</code> (and direct Moon cutscene callers). Keep the existing sliced-clone path. Apply the context to the newly cloned VFX hierarchy before Moonlite starts resolving/playing animation. Take the new preference on the next cutscene.</li>
+          <li><strong>Late visual effects:</strong> call the context's preparation method from the cutscene-specific clone factory; never from gameplay VFX. No listener on the global Workspace.</li>
+          <li><strong>Optional further optimization:</strong> use the emitter's visual leaf dispatch to skip zero-count work and nonessential visual effects while preserving its completion/promise contract. Do not skip a parent timeline or gameplay callback.</li>
+        </ol>
+        <div class="bb-snippet"><div class="bb-snippet-head"><span>Integration example · adapt to the native controller</span><button class="bb-copy" data-copy="vfx-example">Copy</button></div><pre id="vfx-example"><code>local context = CutsceneVFXPolicy.New(settings.CutsceneFXReduction)
+-- keep the native cutscene clone operation (including sliced cloning)
+context:PrepareClone(visualClone)
+-- existing playback continues with visualClone
+-- newly cloned cutscene-only effects:
+context:PrepareClone(lateVisualClone)</code></pre></div>
+        <p class="bb-note"><strong>Safety:</strong> no arbitrary mesh or decal hiding. Rigs, scenery and balls can share a VFX hierarchy. The module touches recognized visual effects only. Direct scripted effects outside the shared cutscene pipeline need an explicit call site.</p>
+        <div class="bb-files">
+          <article class="bb-file"><div><strong>CutsceneVFXPolicy.lua</strong><small>Client ModuleScript · cutscene clone preparation</small></div><a href="native/CutsceneVFXPolicy.lua" download>Download</a><button class="bb-copy" data-file="native/CutsceneVFXPolicy.lua">Copy</button></article>
+          <article class="bb-file"><div><strong>ReductionSwitch.lua</strong><small>Client ModuleScript · native settings binding</small></div><a href="native/ReductionSwitch.lua" download>Download</a><button class="bb-copy" data-file="native/ReductionSwitch.lua">Copy</button></article>
+        </div>
+        <details class="bb-source" data-source="native/CutsceneVFXPolicy.lua"><summary>Review CutsceneVFXPolicy source</summary><pre tabindex="0"><code>Open to load source.</code></pre></details>
+        <details class="bb-source" data-source="native/ReductionSwitch.lua"><summary>Review ReductionSwitch source</summary><pre tabindex="0"><code>Open to load source.</code></pre></details>
+      </section>
+      <section id="jerseys" class="bb-panel">
+        <div class="bb-section-head"><div><p class="bb-eyebrow">Visual accessibility · cosmetics</p><h2>Jersey selection</h2></div><span class="bb-chip">Native module</span></div>
+        <p>Bring the existing Jersey Selector into native settings. Players can use consistent blue/red uniforms or choose Home and Away kits independently from the official registry, with matching scoreboard and possession-ring colors.</p>
+        <div class="bb-setting-list" aria-label="Suggested settings">
+          <div><span>Default Jerseys</span><span class="bb-control">Blue / Red</span></div><div><span>Home Jersey</span><span class="bb-control">Original or preset ›</span></div><div><span>Away Jersey</span><span class="bb-control">Original or preset ›</span></div><div><span>Restore Both</span><span class="bb-control">Original</span></div>
+        </div>
+        <h3>Native implementation</h3>
+        <ol class="bb-steps"><li>Use official <code>TeamJerseys</code> and <code>TeamColors</code> registries as the sole data source. Store choices as validated registry side/index pairs.</li><li>Resolve each team's local appearance in the existing character appearance renderer when kits or preferences change. Use the same resolver for human players and AI GK.</li><li>Pass the resolved color, gradient and logo to the existing scoreboard renderer, and the resolved color to the possession ring. Restore the server-selected presentation when a preference is cleared.</li><li>Keep team identity, match rules, scoring and replicated state unchanged. Avoid adding redundant clothing listeners; the native renderer already owns respawns, team swaps and appearance updates.</li></ol>
+        <div class="bb-snippet"><div class="bb-snippet-head"><span>Integration example · local team appearance renderer</span><button class="bb-copy" data-copy="jersey-example">Copy</button></div><pre id="jersey-example"><code>local style = TeamPresentation.Resolve(
+    actualSide, serverKitIndex, localPreferences,
+    TeamJerseys, TeamColors
+)
+if style then
+    TeamPresentation.ApplyClothing(character, style)
+    -- native scoreboard and possession ring use
+    -- style.ActualSide, style.Color, style.Gradient, style.Logo
+end</code></pre></div>
+        <div class="bb-files"><article class="bb-file"><div><strong>TeamPresentation.lua</strong><small>Client ModuleScript · resolve and apply official kit metadata</small></div><a href="native/TeamPresentation.lua" download>Download</a><button class="bb-copy" data-file="native/TeamPresentation.lua">Copy</button></article></div>
+        <details class="bb-source" data-source="native/TeamPresentation.lua"><summary>Review TeamPresentation source</summary><pre tabindex="0"><code>Open to load source.</code></pre></details>
+        <p class="bb-small">Native integration proposal, not yet merged into the BetterBLR QA preview. The separate <a href="/scripts/#jersey-selector">Jersey Selector</a> remains available.</p>
+      </section>
+      <section id="performance" class="bb-panel">
+        <div class="bb-section-head"><div><p class="bb-eyebrow">Additional proposals</p><h2>Performance</h2></div><span class="bb-chip">Integration notes</span></div>
+        <div class="bb-feature"><h3>Reduced Post FX</h3><p>Apply the existing lighting configuration with Bloom and SunRays disabled when the preference is on. Reuse the original config to restore values on toggle or map changes. Do not disable gameplay-relevant visual cues or poll effects each frame.</p><p class="bb-target">Integrate: lighting configuration application / graphics settings.</p></div>
+        <div class="bb-feature"><h3>Performance HUD</h3><p>Optional FPS, ping and server region display. Sample once per second only while the HUD is visible; do not attach a RenderStepped profiler. Refresh immediately when enabled and cancel its timer when disabled.</p><p class="bb-target">Integrate: existing in-game status interface.</p></div>
+      </section>
+      <section id="ui" class="bb-panel">
+        <div class="bb-section-head"><div><p class="bb-eyebrow">Additional proposals</p><h2>Native UI fixes</h2></div><span class="bb-chip">Integration notes</span></div>
+        <div class="bb-feature"><h3>Cursor layering</h3><p>Reserve an explicit cursor display layer above menu surfaces. Preserve its native animation, position and input handling; avoid cloning a second cursor or continuously increasing ZIndex.</p><p class="bb-target">Integrate: cursor ScreenGui priority and menu layer policy.</p></div>
+        <div class="bb-feature"><h3>Modal and camera handling</h3><p>Make native menu buttons modal only while the relevant menu is open, and let the game's central input controller restore camera behavior on close. Test Settings, Quests, Shop, League, NEL and Emote Wheel independently.</p><p class="bb-target">Integrate: menu lifecycle / central input controller.</p></div>
+        <div class="bb-feature"><h3>Settings side dock and gear</h3><p>Keep the existing Settings page, add an optional side-docked position with a short open/close tween, and fix the gear selected state when the page closes. Use native UI events, not a separate panel or layout polling.</p><p class="bb-target">Integrate: Settings and Topbar controllers.</p></div>
+      </section>
+      <section id="team" class="bb-panel">
+        <div class="bb-section-head"><div><p class="bb-eyebrow">Additional proposals</p><h2>Team awareness</h2></div><span class="bb-chip">Integration notes</span></div>
+        <div class="bb-feature"><h3>Team chat and position labels</h3><p>Expose the existing team channel tabs; decorate team-chat messages with their sender's current roster position. Preserve native tags, filtering and message delivery. Do not read hidden chat or replace moderation.</p><p class="bb-target">Integrate: native chat decoration, team roster, channel tabs.</p></div>
+        <div class="bb-feature"><h3>Pass awareness</h3><p>Optional brief, occluded teammate highlight after an accepted native pass request while the local player has possession. Include the friendly AI GK. End on possession loss, team change or expiration. Use the existing confirmed request/cooldown and make the feature available fairly to all eligible players.</p><p class="bb-target">Integrate: existing pass feedback / gameplay UI. No extra remotes, input automation or hidden target information.</p></div>
+      </section>
+      <section id="testing" class="bb-panel">
+        <h2>QA checklist</h2>
+        <ul class="bb-checklist"><li>Compare the same awakening at 0%, 50% and 100% reduction, including Snuffy, a simple style and a heavily animated style.</li><li>Verify actor visibility, audio, subtitles, animations, camera movement, cutscene completion and end-of-cutscene cleanup.</li><li>Check first-time streamed effects, late clones, respawns and menu reopening. Settings should persist through native lifecycle only.</li><li>Test Home/Away kit changes, original restore, human and AI GK, scoreboard and ball-possession ring.</li><li>Confirm that no extra frame callbacks or recurring jobs run for VFX or jersey choices. Review frame-time variance, not only average FPS.</li></ul>
+        <p class="bb-note">QA status: current preview logic and native module logic passed local mock tests; native modules are original integration examples, not production-tested game changes. No benchmark values are claimed.</p>
+      </section>
+    </div>
+  </div>
+  <footer class="bb-footer"><a href="/scripts/">Community QoL Lab</a> · N29 · Community proposal, unlisted page</footer>
+  <p class="bb-toast" id="copy-status" role="status" aria-live="polite" hidden></p>
+</main>
+<script src="betterblr.js?v=1" defer></script>
+</body>
+</html>
