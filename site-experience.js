@@ -7,6 +7,43 @@
     const anchor=nav.querySelector('a[href="/progression/"]');
     if(anchor&&!nav.querySelector('a[href="/nel/"]')){const link=document.createElement('a');link.href='/nel/';link.textContent='Neo Egoist League';anchor.after(link);}
   }
+  // Enhance the existing directory without changing its links or page layout.
+  for (const directory of document.querySelectorAll('.kb-mobile-nav')) {
+    const nav=directory.querySelector('nav');
+    if(!nav)continue;
+    const input=document.createElement('input');
+    input.type='search';input.className='n29-wiki-filter';
+    input.placeholder='Find a wiki section…';input.setAttribute('aria-label','Filter wiki sections');
+    input.style.cssText='grid-column:1/-1;width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid #303945;border-radius:7px;background:#171e28;color:#e0f2ff;font-size:16px';
+    const groups=[];let group;
+    for(const el of Array.from(nav.children)){
+      if(el.tagName==='H2'){group={heading:el,links:[]};groups.push(group);}
+      else if(el.tagName==='A'&&group)group.links.push(el);
+    }
+    const empty=document.createElement('p');empty.textContent='No matching sections.';
+    empty.style.cssText='grid-column:1/-1;margin:8px;color:#99a6b8;display:none';
+    empty.setAttribute('role','status');
+    nav.prepend(input);nav.append(empty);
+    const filter=()=>{
+      const q=input.value.toLowerCase().trim();let count=0;
+      for(const g of groups){
+        let matches=0;
+        for(const a of g.links){
+          const show=(g.heading.textContent+' '+a.textContent).toLowerCase().includes(q);
+          a.style.display=show?'':'none';if(show)matches++;
+        }
+        g.heading.style.display=matches?'':'none';count+=matches;
+      }
+      empty.style.display=count?'none':'block';
+    };
+    input.addEventListener('input',filter);
+    const key='n29.wiki.directory.open';
+    try{directory.open=sessionStorage.getItem(key)==='1';}catch{}
+    directory.addEventListener('toggle',()=>{
+      try{sessionStorage.setItem(key,directory.open?'1':'0');}catch{}
+      if(!directory.open){input.value='';filter();}
+    });
+  }
   // One directory of destinations shared by the quick-jump search and page footer.
   // Keep the private /tech/admin/ route out of public navigation.
   const links = [
