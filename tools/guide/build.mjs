@@ -30,5 +30,20 @@ const note='NEL v'+DATA.version+' · Config only. Server calculation unverified.
 for(const [stat,s,a,b,c] of DATA.rubrics)add('nel',stat,'/nel/', 'S ≥ '+s+'   A ≥ '+a+'   B ≥ '+b+'   C ≥ '+c+'   D < '+c+' per match.\n'+note);
 add('nel','Salary','/nel/',Object.entries(DATA.salary).map(([k,v])=>k+' · '+v.toLocaleString('en-US')).join('\n')+'\nBase values. '+note);
 add('nel','Grades','/nel/',DATA.rubrics.map(([k,...v])=>k+' · '+v.map((n,i)=>DATA.grades[i]+' ≥ '+n).join(', ')).join('\n')+'\n'+note);
+const grades=req=>req?Array.from(req).join(' + ')+' or better':'No grade requirement';
+const offer='Offers come every 5 games. Academy selection is separate.';
+const terms='Contracts last 5, 10 or 15 matches. Base amounts are not guaranteed payouts.';
+for(const [team,req,total,base] of DATA.teams){
+ add('club',team,'/nel/#teams',[
+  req?'Aim for '+grades(req)+' across three stats and an in-game total of at least '+total+'.':'No minimum grades or total required.',
+  offer,'Base contract: ¥'+base+'M. '+terms,
+  'NEL v'+DATA.version+' planner estimate. Meeting these thresholds does not guarantee an offer.'
+ ].join('\n'));
+}
+add('offers','NEL club offers','/nel/#teams',[offer,...DATA.teams.map(([team,req,total,base])=>team+' · '+grades(req)+' · total ≥ '+total+' · ¥'+base+'M'),terms,note].join('\n'));
+for(const [rank,req,yen,spins] of DATA.ranks)
+ add('rank',rank,'/nel/#planner',grades(req)+'\nSeason reward: ¥'+yen+'M and '+spins+' lucky spins.\n'+note);
+for(const [grade,names] of Object.entries(DATA.speed))
+ for(const name of names)add('speed',name,'/nel/#speed','NEL speed grade: '+grade+'. Configured grade, not measured running speed.\n'+note);
 writeFileSync('ai/guide.json',JSON.stringify(rows));
 console.log(rows.length,rows.find(r=>r.name==='Lightning'),rows.find(r=>r.name==='Blackhole Trap'));

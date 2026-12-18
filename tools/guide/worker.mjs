@@ -1,4 +1,4 @@
-import {index,explain,valid,label} from './search.mjs';
+import {index,needsAI,valid,label} from './search.mjs';
 import rows from './records.mjs';
 const find=index(rows);
 const site='https://blr.n29.kz';
@@ -13,11 +13,11 @@ export default {
   if(req.method!=='POST'||!req.headers.get('content-type')?.startsWith('application/json')||!(Number(req.headers.get('content-length'))<=1200&&req.headers.has('content-length')))return send('',400);
   try{
    const {q}=await req.json().catch(()=>({}));
-   if(!valid(q)||!explain(q))return send('',400);
+   if(!valid(q))return send('',400);
    const ip=req.headers.get('CF-Connecting-IP');
    if(!ip||!(await env.LIMIT.limit({key:ip})).success)return send('',429);
    const hits=find(q);
-   if(!hits.length)return send('',422);
+   if(!needsAI(q,hits))return send('',422);
    const refs=hits.map(r=>label(r)+' ('+r.type+'): '+r.body.slice(0,365)).join('\n').slice(0,1250);
    const day=new Date().toISOString().slice(0,10);
    const key=await hash(day+'|'+q.toLowerCase().replace(/\s+/g,' ').trim()+'|'+refs);
