@@ -143,7 +143,8 @@ function createRetriever(list){
   for(const [r,s] of scores){
    const words=phrases.get(r);
    const phrase=queryWords.some((w,i)=>i>0&&w!==queryWords[i-1]&&words.some((x,j)=>x===w&&words[j-1]===queryWords[i-1]));
-   scores.set(r,s*(1+(coverage.get(r)-1)*.45)+(phrase?8:0));
+   const named=tokens(r.name).map(root).filter(w=>gameplay.has(w)&&queryWords.includes(w)).length;
+   scores.set(r,s*(1+(coverage.get(r)-1)*.45)+(phrase?8:0)+named*14);
   }
   const results=[...scores].filter(([,s])=>s>=2.3).sort((a,b)=>b[1]-a[1]);
   const seen=new Set(),out=[],owners=new Map();
@@ -186,6 +187,8 @@ export function index(rows){
   const best=type=>all.filter(r=>r.type===type&&!all.some(b=>b.type===type&&b.key!==r.key&&has(b.key,r.key)));
   let styles=best('style'),moves=best('move'),flows=best('flow');
   const flow=/\bflows?\b|флоу/.test(q);
+  if(/\b(awakening|awakened|awk)\b/.test(q)&&moves.some(m=>m.move?.kit==='awakening'))moves=moves.filter(m=>m.move?.kit==='awakening');
+  else if(/\b(base|regular)\b/.test(q)&&moves.some(m=>m.move?.kit==='base'))moves=moves.filter(m=>m.move?.kit==='base');
   if(styles.length)moves=moves.filter(m=>styles.some(s=>s.name===m.owner));
   if(!flow)flows=flows.filter(f=>!moves.some(m=>has(m.key,f.key))&&!styles.some(s=>has(s.key,f.key)));
   if(flow&&!styles.length&&flows.length)moves=moves.filter(m=>!flows.some(f=>f.key===m.key));
@@ -217,7 +220,17 @@ export function index(rows){
     }
    }else if(wantsStyle||!found.length||!has(q,'nel')&&found.every(r=>r.type==='nel')){
     const related=rank(q,wantsStyle?['style','move']:['style','move','flow']);
-    if(related.length)return related;
+    if(related.length){
+     if(wantsStyle){
+      const first=related.find(r=>r.type==='move');
+      const owner=first&&list.find(r=>r.type==='style'&&r.name===first.owner);
+      const intents=[...new Set(tokens(q).map(root).filter(t=>gameplay.has(t)))];
+      const explicit=intents.flatMap(t=>rank(t,['move'],'',1));
+      const selected=[...(owner?[owner]:[]),...related.slice(0,1),...explicit,...related];
+      return selected.filter((r,i)=>selected.findIndex(x=>x.name===r.name&&x.owner===r.owner&&x.type===r.type)===i).slice(0,4);
+     }
+     return related;
+    }
    }
   }
   if(!found.length&&!domain&&!flow&&!wantsStyle&&!/\b(nel|blr|skill|ability|move)\b/.test(q))return [];
@@ -230,20 +243,77 @@ export const explain=q=>!blocked(q)&&(advice(q)||/\bhow (can|should|do) i\b/i.te
 export const label=r=>[r.owner&&r.type==='move'?r.owner:'',r.name].filter(Boolean).join(' · ');
 export const valid=q=>typeof q==='string'&&q.trim().length>=2&&q.length<=200&&!/[\x00-\x1f]/.test(q);
 
-export const needsAI=(q,hits)=>hits.length>0&&!['nel','catalog','club','offers','speed','rank'].includes(hits[0].type)&&!blocked(q)&&(explain(q)||!!hits[0].related&&/\b(how|why|when|can|could|would)\b/i.test(q));
+// Deterministic comparisons use only matching measured scope; no guessed winner.
+export function localAnswer(q,hits){
+ const n=norm(q);
+ if(blocked(q)||!hits.length)return '';
+ const flows=hits.filter(r=>r.type==='flow');
+ if(flows.length>=2&&flows.length===hits.length&&/\b(shot|shots|shoot|shooting|m1)\b/.test(n)&&/\b(compare|better|stronger|vs|versus|difference|which)\b/.test(n)
+  &&! /\b(volley|header|curve|ability|abilities|cooldown|charge speed)\b/.test(n)){
+  const measured=flows.filter(r=>r.measurement&&!r.measurement.conditional);
+  if(measured.length===flows.length&&measured.every(r=>r.measurement.context===measured[0].measurement.context&&r.measurement.base===measured[0].measurement.base)){
+   const max=Math.max(...measured.map(r=>r.measurement.value));
+   const winners=measured.filter(r=>r.measurement.value===max);
+   return measured.map(r=>r.name+': '+r.measurement.base+' → '+r.measurement.value+' (+'+Number(((r.measurement.value/r.measurement.base-1)*100).toFixed(2))+'%)').join('\n')+'\n'+(winners.length===measured.length?'Same measured M1 power.':winners.map(r=>r.name).join(' / ')+' had the highest measured M1 power.')+' Tested in v483 with Kaiser, awakening inactive, for fully charged grounded M1 only. Other shots and current patch may differ.';
+  }
+  if(measured.length!==flows.length)return 'There is no comparable unconditional M1 measurement for every selected flow. '+measured.map(r=>r.name+': '+r.measurement.value+' in the v483 fully charged grounded M1 test.').join(' ')+' The listed shooting buffs alone do not establish which is stronger.';
+ }
+ const moves=hits.filter(r=>r.type==='move'&&r.move);
+ if(moves.length&&moves.length===hits.length&&new Set(moves.map(r=>r.name+'|'+r.owner)).size===1&&!/\b(why|how|better|compare|vs|should|combo)\b/.test(n)){
+  const field=/\b(cooldown|cd)\b/.test(n)?/cooldown/i:/\b(range|distance|reach)\b/.test(n)?/range|distance/i:/\b(power|strength)\b/.test(n)?/shot power/i:null;
+  if(field){
+   return moves.flatMap(r=>r.move.branches.map(b=>{
+    const stats=b.stats.filter(x=>field.test(x.label));
+    return r.name+' · '+r.move.kit+' · '+r.move.variant+(r.move.branches.length>1?' · '+b.name:'')+': '+(stats.length?stats.map(x=>x.label+' '+x.value+(x.unit?' '+x.unit:'')).join('; '):'No verified matching value in this reference.');
+   })).join('\n')+'\nClient/configured values, not guaranteed live measurements. Selector and movement distances are not hitbox ranges.';
+  }
+ }
+ return '';
+}
+export const needsAI=(q,hits)=>hits.length>0&&!['nel','catalog','club','offers','speed','rank'].includes(hits[0].type)&&!blocked(q)&&!localAnswer(q,hits)&&(explain(q)||!!hits[0].related&&/\b(how|why|when|can|could|would)\b/i.test(q));
 
-// Preserve conditions. Only include numeric move parameters requested by the question.
+// Whole evidence lines, relevant facts first. Keep branch conditions next to each branch's stats.
 export function excerpts(q,hits){
- const requested=new Set(tokens(q).map(root));
- const budget=Math.min(410,Math.floor(1220/hits.length));
+ const request=new Set(tokens(q).map(root));
+ const numeric=/\b(cooldown|cd|range|distance|power|strength|stamina|speed|jump|height|duration|shot|shooting|volley|header|tackle|dribble|pass)\b/i.test(q);
+ const budget=Math.min(1250,Math.floor(3000/Math.max(1,hits.length)));
+ const match=s=>tokens(s).some(w=>request.has(root(w)));
  return hits.map(r=>{
+  const lines=r.body.split('\n');
   const title=label(r)+' ('+r.type+'): ';
-  const body=r.type==='move'?'Input key: '+r.body:r.body;
-  const lines=body.split('\n').filter(line=>{
-   if(line.startsWith('Input key:')||r.type!=='move'||!line.includes(':')||!/[0-9]/.test(line))return true;
-   const field=line.split(':')[0];
-   return tokens(field).some(w=>requested.has(root(w)));
-  });
-  return title+lines.join('\n').slice(0,budget-title.length);
- }).join('\n');
+  let chosen=[];
+  if(r.move){
+   const m=r.move;
+   chosen=['Input key: '+lines[0],...m.selection].filter(Boolean);
+   const branchBudget=Math.max(100,Math.floor((budget-title.length-chosen.join('\n').length)/Math.max(1,m.branches.length)));
+   for(const b of m.branches){
+    const part=[...(m.branches.length>1?['Branch: '+b.name]:[]),...(b.checks.length?['Requires: '+b.checks.join('; ')]:[])];
+    if(numeric)for(const x of b.stats){
+     if(!match(x.label)&&!(/\bcd\b/i.test(q)&&/cooldown/i.test(x.label)))continue;
+     const line=x.label+': '+x.value+(x.unit?' '+x.unit:'')+' ['+x.evidence+']';
+     if([...part,line].join('\n').length<=branchBudget)part.push(line);
+    }
+    chosen.push(...part);
+   }
+   if(m.description)chosen.push(m.description);
+  }else{
+   chosen=[...lines.slice(0,r.type==='flow'?2:1),...lines.slice(r.type==='flow'?2:1).sort((a,b)=>Number(match(b))-Number(match(a)))];
+  }
+  let out=title.trim();
+  for(const line of chosen){if(!line)continue;if(out.length+line.length+1<=budget)out+='\n'+line;}
+  return out;
+ }).join('\n\n');
+}
+
+// Resolve bounded conversational follow-ups without sending the conversation to the server.
+export function resolveFollowup(raw,previous,find){
+ const q=raw.trim();
+ if(!previous||q.length>100)return q;
+ const prior=find(previous);
+ const explicit=find(q);
+ const named=explicit.some(r=>!r.related&&['move','style','flow','club'].includes(r.type)&&has(norm(q),norm(r.name)));
+ const follow=/^(?:and |also |what about |how about |what if |why\b|how so\b|which (?:one|is better)\b|does (?:it|that)\b|can (?:it|i|you)\b|is (?:it|that)\b|cooldown\b|range\b|power\b|почему|а если|а что)/i.test(q);
+ if(named||!follow)return q;
+ const topics=[...new Set(prior.filter(r=>['move','style','flow'].includes(r.type)).slice(0,2).map(r=>r.type==='flow'?r.name+' flow':label(r)))].join(' and ');
+ return topics?(q+' · '+topics).slice(0,200):q;
 }

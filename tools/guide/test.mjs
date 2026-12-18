@@ -61,3 +61,22 @@ assert.match(excerpts('Zombie Steal cooldown',find('Zombie Steal cooldown')),/35
 assert(!needsAI('How do I get S in NEL passing',find('How do I get S in NEL passing')));
 assert(find('what can I use to get the ball back').some(r=>r.name==='Zombie Steal'));
 assert.match(evidence,/Input key: V/);
+
+import {localAnswer,resolveFollowup} from '../../ai/search.mjs';
+const comparison='Which is better for shooting, Lightning or Crow?';
+assert.match(localAnswer(comparison,find(comparison)),/Same measured M1 power/);
+assert(!needsAI(comparison,find(comparison)));
+assert.match(localAnswer('Blackhole Trap cooldown',find('Blackhole Trap cooldown')),/Cooldown 25 s/);
+const snuffy=find('Snuffy Rational Defense conditions')[0];
+assert.equal(snuffy.move.branches.length,2);
+assert(snuffy.move.branches[0].checks.includes('With the ball'));
+assert(snuffy.move.branches[1].checks.includes('Without the ball'));
+assert.match(excerpts('Can I use Snuffy Rational Defense with the ball?', [snuffy]),/Without the ball/);
+assert.equal(find('Serpent Interception')[0].move.input,'C');
+assert(rows.filter(r=>r.move).every(r=>r.anchor&&r.move.branches.length));
+assert(rows.filter(r=>r.move).every(r=>!r.body.includes('Scheduled callback delays')));
+const next=resolveFollowup('what about cooldown?', 'Blackhole Trap',find);
+assert.match(next,/Nagi · Blackhole Trap/);
+assert.equal(find(next)[0].name,'Blackhole Trap');
+assert(excerpts('Compare Kaiser and Sae passing',find('Compare Kaiser and Sae passing')).length<3100);
+console.log('Guide regression tests passed.');

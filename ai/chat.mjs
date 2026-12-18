@@ -1,4 +1,4 @@
-import {index,withRoster,label,valid,needsAI} from './search.mjs?v=4';
+import {index,withRoster,label,valid,needsAI,localAnswer,resolveFollowup} from './search.mjs?v=5';
 const $=s=>document.querySelector(s), log=$('#log'), form=$('form'), input=$('input'), hint=$('#hint'), clear=$('#clear');
 const storage='blr-guide-1';
 let history=[],find,busy=false;
@@ -14,10 +14,10 @@ function state(){
  hint.textContent=busy?'Checking the wiki and asking AI…':'Unlimited wiki lookups · 5 new AI requests per IP daily · AI can make mistakes';
 }
 function save(){try{localStorage.setItem(storage,JSON.stringify(history.slice(-12)))}catch{}}
-function render({q,answer,note},hits){
- el(log,'div',q,'question');
+function render({q,display,answer,note,local},hits){
+ el(log,'div',display||q,'question');
  const box=el(log,'article','','reply');
- if(answer){el(box,'small','AI explanation','ai');el(box,'p',answer)}
+ if(answer){el(box,'small',local?'Wiki answer':'AI explanation',local?'':'ai');el(box,'p',answer)}
  if(note)el(box,'p',note);
  if(!hits.length){
   el(box,'p','I couldn’t match that to a wiki entry. Try a move, flow or club name like “Trap Shot”, “Lightning flow” or “Bastard offer”.');
@@ -30,26 +30,22 @@ function render({q,answer,note},hits){
   }
  }
  const sources=el(box,'div','','sources');
- const links=hits.length?new Map(hits.map(r=>[r.url,r.owner||r.name])):new Map([['/styles/','Styles'],['/flows/','Flows'],['/nel/','NEL']]);
+ const links=hits.length?new Map(hits.map(r=>[r.url+(r.anchor?'#'+r.anchor:''),r.type==='move'?label(r):r.name])):new Map([['/styles/','Styles'],['/flows/','Flows'],['/nel/','NEL']]);
  for(const [url,title] of links)el(sources,'a',title+' ↗').href=url;
 }
 async function ask(raw){
  if(busy||!find||!valid(raw))return;
- let q=raw.trim();
- const prev=history.at(-1);
- if(prev&&/^(why|which is better|what about cooldown|cooldown|range|explain|почему|что лучше)\??$/i.test(q)){
-  const last=find(prev.q);
-  const topic=[...new Set(last.slice(0,2).map(r=>label(r)))].join(' and ');
-  if(topic)q=(q+' · '+topic).slice(0,200);
- }
- const hits=find(q),entry={q};
+ const display=raw.trim(),q=resolveFollowup(display,history.at(-1)?.q,find);
+ const hits=find(q),entry={q,display};
+ const direct=localAnswer(q,hits);
+ if(direct){entry.answer=direct;entry.local=true;}
  input.value='';
  if(needsAI(q,hits)){
   busy=true;
-  const pending=el(log,'div',q,'question');state();window.scrollTo(0,document.body.scrollHeight);
+  const pending=el(log,'div',display,'question');state();window.scrollTo(0,document.body.scrollHeight);
   try{
-   const resp=await fetch('https://blr-guide.scp343hey.workers.dev/ask',{method:'POST',credentials:'omit',headers:{'Content-Type':'application/json'},body:JSON.stringify({q}),signal:AbortSignal.timeout(16000)});
-   if(resp.ok)entry.answer=(await resp.json()).answer;
+   const resp=await fetch('https://blr-guide.scp343hey.workers.dev/ask',{method:'POST',credentials:'omit',headers:{'Content-Type':'application/json'},body:JSON.stringify({q}),signal:AbortSignal.timeout(22000)});
+   if(resp.ok){entry.answer=(await resp.json()).answer;if(!entry.answer)entry.note='No generated answer. Here are the matching wiki entries.';}
    else if(resp.status===429)entry.note='AI limit reached. You can still use the wiki below.';
    else throw Error();
   }catch{entry.note='AI is unavailable right now. Here are the matching wiki entries.'}
@@ -62,7 +58,7 @@ form.onsubmit=e=>{e.preventDefault();ask(input.value)};
 for(const b of document.querySelectorAll('.ideas button'))b.onclick=()=>ask(b.lastChild.textContent);
 clear.onclick=()=>{history=[];log.replaceChildren();save();state();input.focus()};
 try{
- const rows=await (await fetch('./guide.json?v=4')).json();
+ const rows=await (await fetch('./guide.json?v=5')).json();
  const wiki=await import('../wiki/content.mjs?v=5').catch(()=>null);
  find=index(wiki?withRoster(rows,wiki):rows);
  try{history=JSON.parse(localStorage.getItem(storage)||'[]').filter(t=>valid(t.q)).slice(-12)}catch{}

@@ -141,6 +141,8 @@ export async function hydrateAnnouncements(){
  const style=/^styles\/[a-z0-9-]+$/.test(route),flow=/^flows\/[a-z0-9-]+$/.test(route);
  if(style)target=$('#wiki-style-detail');if(flow)target=$('.kb-article article');if(!target)return;
  const known=['updates','codes','abilities','mechanics','progression','evolutions','cosmetics'];if(!style&&!flow&&!known.includes(route))return;
+ const player=style?import('./player-moves.mjs?v=1').then(async m=>await m.renderPlayerMoves(target,route.split('/')[1])?m:null).catch(()=>null):Promise.resolve(null);
+ let compact=false;
  try{
  const [response,og,qol]=await Promise.all([fetch('/wiki/records/'+route+'.json?v=3'),fetch('/wiki/og-update.json?v=1').then(r=>r.ok?r.json():null).catch(()=>null),fetch('/wiki/qol-2026-11-28.json?v=1').then(r=>r.ok?r.json():null).catch(()=>null)]);
  if(!response.ok)throw Error('Archive unavailable');
@@ -151,8 +153,9 @@ export async function hydrateAnnouncements(){
   const changes=qol?.audit?.balanceChanges?.filter(c=>c.style===slug)||[];
   if(changes.length)history.unshift({...qol.audit,styles:[slug],balanceChanges:changes,text:'November 28 client snapshot comparison. See the current moveset for updated configured values; runtime/server values remain separate.'});
   history.sort((a,b)=>b.date.localeCompare(a.date));updateStyle(target,{...data,history});
-  import('./technical-abilities.mjs?v=59').then(m=>m.renderTechnicalAbilities(target,slug)).catch(()=>{});
-  import('./tested-ui.mjs?v=6').then(m=>m.renderTestedAbilities(target,slug,history)).catch(()=>{});
+  const ui=await player;
+  if(ui){ui.groupResearch(target,slug,history);compact=true;}
+  else{import('./technical-abilities.mjs?v=59').then(m=>m.renderTechnicalAbilities(target,slug)).catch(()=>{});import('./tested-ui.mjs?v=6').then(m=>m.renderTestedAbilities(target,slug,history)).catch(()=>{});}
  }else if(flow)updateFlow(target,data);
  else if(route==='updates'){const observations=await fetch('/wiki/community-findings.json?v=5').then(r=>r.ok?r.json():[]).catch(()=>[]);renderUpdateViews(target,[...(qol?[qol.official]:[]),...(og?[ogPatch(og)]:[]),...data].sort((a,b)=>b.date.localeCompare(a.date)),qol?.audit,Array.isArray(observations)?observations:[]);}
  else if(route==='codes'){const fresh=og?og.codes.map(c=>({...c,id:og.id,date:og.date,source:og.source,sourceLabel:og.sourceLabel})):[];renderCodes(target,[...(qol?.codes||[]),...fresh,...data]);}
@@ -162,6 +165,8 @@ export async function hydrateAnnouncements(){
   target.replaceChildren(node('p',note,'wiki-muted'));block(target,'Documented announcements',[...(qol?[{...qol.official,title:'BIG QOL limited shop',text:qol.official.shop.join(' · ')}]:[]),...(extra?[extra]:[]),...data]);
  }else{target.replaceChildren(node('p',note,'wiki-muted'));block(target,'Documented announcements',data);}
  }catch{if(!style&&!flow)target.replaceChildren(node('p','The announcement archive could not be loaded. Reload to retry.','wiki-muted'));else target.prepend(node('p','Announcement records could not be loaded. Reload to retry.','wiki-muted'));}
- if(style||flow||['mechanics','progression','evolutions'].includes(route))import('./gameplay-reference.mjs?v=8').then(m=>{if(style)m.renderStyleReference(target,route.split('/')[1]);else if(flow)m.renderFlowReference(target,route.split('/')[1]);else m.renderMechanicsReference(target,route);}).catch(console.error);
- if(style||flow||['mechanics','progression','evolutions'].includes(route))import('./community-ui.mjs?v=1').then(m=>m.addCommunityReferences(target,route)).catch(()=>{});
+ if(style&&!compact){const ui=await player;if(ui){ui.groupResearch(target,route.split('/')[1],[]);compact=true;}}
+ if(!compact&&(style||flow||['mechanics','progression','evolutions'].includes(route)))import('./gameplay-reference.mjs?v=8').then(m=>{if(style)m.renderStyleReference(target,route.split('/')[1]);else if(flow)m.renderFlowReference(target,route.split('/')[1]);else m.renderMechanicsReference(target,route);}).catch(console.error);
+ if(!compact&&(style||flow||['mechanics','progression','evolutions'].includes(route)))import('./community-ui.mjs?v=1').then(m=>m.addCommunityReferences(target,route)).catch(()=>{});
 }
+
