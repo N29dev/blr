@@ -19,12 +19,12 @@
     <div class="bb-kicker"><span>BetterBLR</span><span>QA reference · BLR v484</span></div>
     <h1>BetterBLR</h1>
     <p>Quality-of-life and graphics improvements proposed for native integration into BL:R. Review each feature independently, copy the implementation, and test it in Roblox Studio.</p>
-    <div class="bb-actions"><a class="bb-button primary" href="BetterBLR_v0.2.21-native-preview.lua" download>Download QA preview v0.2.21</a><a class="bb-button" href="#native">Native implementation</a></div>
+    <div class="bb-actions"><a class="bb-button primary" href="BetterBLR_v0.2.27-native-preview.lua" download>Download QA preview v0.2.27</a><a class="bb-button" href="#native">Native implementation</a></div>
     <p class="bb-small">Community proposal, not an official release. QA preview is for authorized Customs or Studio only. Native modules are integration samples; live compatibility and FPS improvements remain to be verified.</p>
   </header>
   <div class="bb-layout" id="native">
     <aside class="bb-sidebar" aria-label="Sections">
-      <a href="#cutscene-vfx">Cutscene VFX</a><a href="#jerseys">Jersey selection</a><a href="#performance">Performance</a><a href="#ui">Native UI fixes</a><a href="#team">Team awareness</a><a href="#testing">QA checklist</a>
+      <a href="#cutscene-vfx">Cutscene VFX</a><a href="#jerseys">Jersey selection</a><a href="#performance">Performance</a><a href="#ui">Native UI fixes</a><a href="#team">Team awareness</a><a href="#cc">CC panel</a><a href="#training">Private+ training</a><a href="#testing">QA checklist</a>
     </aside>
     <div class="bb-content">
       <section id="cutscene-vfx" class="bb-panel">
@@ -83,7 +83,7 @@ if style then
 end</code></pre></div>
         <div class="bb-files"><article class="bb-file"><div><strong>TeamPresentation.lua</strong><small>Client ModuleScript · resolve and apply official kit metadata</small></div><a href="native/TeamPresentation.lua" download>Download</a><button class="bb-copy" data-file="native/TeamPresentation.lua">Copy</button></article></div>
         <details class="bb-source" data-source="native/TeamPresentation.lua"><summary>Review TeamPresentation source</summary><pre tabindex="0"><code>Open to load source.</code></pre></details>
-        <p class="bb-small">Native integration proposal, not yet merged into the BetterBLR QA preview. The separate <a href="/scripts/#jersey-selector">Jersey Selector</a> remains available.</p>
+        <p class="bb-small">The QA preview now includes the jersey selector in native Settings. The module above remains a separate native integration example. The separate <a href="/scripts/#jersey-selector">Jersey Selector</a> remains available.</p>
       </section>
       <section id="performance" class="bb-panel">
         <div class="bb-section-head"><div><p class="bb-eyebrow">Additional proposals</p><h2>Performance</h2></div><span class="bb-chip">Integration notes</span></div>
@@ -101,10 +101,23 @@ end</code></pre></div>
         <div class="bb-feature"><h3>Team chat and position labels</h3><p>Expose the existing team channel tabs; decorate team-chat messages with their sender's current roster position. Preserve native tags, filtering and message delivery. Do not read hidden chat or replace moderation.</p><p class="bb-target">Integrate: native chat decoration, team roster, channel tabs.</p></div>
         <div class="bb-feature"><h3>Pass awareness</h3><p>Optional brief, occluded teammate highlight after an accepted native pass request while the local player has possession. Include the friendly AI GK. End on possession loss, team change or expiration. Use the existing confirmed request/cooldown and make the feature available fairly to all eligible players.</p><p class="bb-target">Integrate: existing pass feedback / gameplay UI. No extra remotes, input automation or hidden target information.</p></div>
       </section>
+      <section id="cc" class="bb-panel">
+        <div class="bb-section-head"><div><p class="bb-eyebrow">Content creators</p><h2>CC panel improvements</h2></div><span class="bb-chip">QA preview</span></div>
+        <div class="bb-feature"><h3>MVP preview</h3><p>Actor usernames or outfit IDs, individual jersey choices, custom scoreboard values and appearance timing, plus experimental eye VFX calibration.</p></div>
+        <div class="bb-feature"><h3>Panel navigation</h3><p>Improved navigation and panel positioning for the existing CC panel. Existing CC access is required.</p></div>
+      </section>
+      <section id="training" class="bb-panel">
+        <div class="bb-section-head"><div><p class="bb-eyebrow">Customs owner / Studio</p><h2>Private+ training</h2></div><span class="bb-chip">QA preview</span></div>
+        <p>Optional visual training aids for authorized Private+ owners in Customs or Studio. They are off by default and do not execute abilities or alter ball physics.</p>
+        <div class="bb-feature"><h3>Yellow Landing Indicator</h3><p>Preview the native landing marker for training outside the goalkeeper role.</p></div>
+        <div class="bb-feature"><h3>Blue Metavision Line</h3><p>Preview a blue trajectory for the moving ball regardless of equipped style, without duplicating native Metavision.</p></div>
+        <div class="bb-feature"><h3>Ability Trajectory (L)</h3><p>Preview supported Nagi ability trajectories before using the move. Other styles are not yet supported; predicted paths are estimates.</p></div>
+        <p class="bb-note">v0.2.27 places these switches in Private+ Settings where the layout permits, or immediately beside the section when necessary. Test in authorized Customs or Studio only.</p>
+      </section>
       <section id="testing" class="bb-panel">
         <h2>QA checklist</h2>
-        <ul class="bb-checklist"><li>Compare the same awakening at 0%, 50% and 100% reduction, including Snuffy, a simple style and a heavily animated style.</li><li>Verify actor visibility, audio, subtitles, animations, camera movement, cutscene completion and end-of-cutscene cleanup.</li><li>Check first-time streamed effects, late clones, respawns and menu reopening. Settings should persist through native lifecycle only.</li><li>Test Home/Away kit changes, original restore, human and AI GK, scoreboard and ball-possession ring.</li><li>Confirm that no extra frame callbacks or recurring jobs run for VFX or jersey choices. Review frame-time variance, not only average FPS.</li></ul>
-        <p class="bb-note">QA status: current preview logic and native module logic passed local mock tests; native modules are original integration examples, not production-tested game changes. No benchmark values are claimed.</p>
+        <ul class="bb-checklist"><li>Compare the same awakening at 0%, 50% and 100% reduction, including Snuffy, a simple style and a heavily animated style.</li><li>Verify actor visibility, audio, subtitles, animations, camera movement, cutscene completion and end-of-cutscene cleanup.</li><li>Check first-time streamed effects, late clones, respawns and menu reopening. Settings should persist through native lifecycle only.</li><li>Test Home/Away kit changes, original restore, human and AI GK, scoreboard and ball-possession ring.</li><li>Confirm that no extra frame callbacks or recurring jobs run for VFX or jersey choices. Review frame-time variance, not only average FPS.</li><li>Check Private+ training switches, supported Nagi trajectories, native blue-line deduplication, and cleanup after disabling each option.</li></ul>
+        <p class="bb-note">QA status: preview and native modules are integration samples, not production-tested game changes. In-game behavior and FPS improvements still need verification. No benchmark values are claimed.</p>
       </section>
     </div>
   </div>
