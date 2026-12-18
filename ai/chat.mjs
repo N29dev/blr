@@ -11,7 +11,7 @@ function state(){
  clear.disabled=busy;
  input.disabled=$('form button').disabled=busy||!find;
  for(const b of document.querySelectorAll('.ideas button'))b.disabled=input.disabled;
- hint.textContent=busy?'Checking the wiki and asking AI…':'Unlimited wiki lookups · 5 new AI requests per IP daily · AI can make mistakes';
+ hint.textContent=busy?'Checking the wiki and asking AI…':'Unlimited wiki lookups · No personal daily AI limit · AI can make mistakes';
 }
 function save(){try{localStorage.setItem(storage,JSON.stringify(history.slice(-12)))}catch{}}
 function render({q,display,answer,note,local},hits){
@@ -46,7 +46,7 @@ async function ask(raw){
   try{
    const resp=await fetch('https://blr-guide.scp343hey.workers.dev/ask',{method:'POST',credentials:'omit',headers:{'Content-Type':'application/json'},body:JSON.stringify({q}),signal:AbortSignal.timeout(22000)});
    if(resp.ok){entry.answer=(await resp.json()).answer;if(!entry.answer)entry.note='No generated answer. Here are the matching wiki entries.';}
-   else if(resp.status===429)entry.note='AI limit reached. You can still use the wiki below.';
+   else if(resp.status===429)entry.note='AI is temporarily rate-limited or the shared daily budget is reached. Wiki lookups still work.';
    else throw Error();
   }catch{entry.note='AI is unavailable right now. Here are the matching wiki entries.'}
   pending.remove();busy=false;
