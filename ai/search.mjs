@@ -249,7 +249,7 @@ export function localAnswer(q,hits){
  if(blocked(q)||!hits.length)return '';
  const flows=hits.filter(r=>r.type==='flow');
  if(flows.length>=2&&flows.length===hits.length&&/\b(shot|shots|shoot|shooting|m1)\b/.test(n)&&/\b(compare|better|stronger|vs|versus|difference|which)\b/.test(n)
-  &&! /\b(volley|header|curve|ability|abilities|cooldown|charge speed)\b/.test(n)){
+  &&! /\b(volley|header|curve|ability|abilities|cooldown|charge speed|shot speed|ball speed|shot range|distance)\b/.test(n)){
   const measured=flows.filter(r=>r.measurement&&!r.measurement.conditional);
   if(measured.length===flows.length&&measured.every(r=>r.measurement.context===measured[0].measurement.context&&r.measurement.base===measured[0].measurement.base)){
    const max=Math.max(...measured.map(r=>r.measurement.value));
@@ -259,6 +259,16 @@ export function localAnswer(q,hits){
   if(measured.length!==flows.length)return 'There is no comparable unconditional M1 measurement for every selected flow. '+measured.map(r=>r.name+': '+r.measurement.value+' in the v483 fully charged grounded M1 test.').join(' ')+' The listed shooting buffs alone do not establish which is stronger.';
  }
  const moves=hits.filter(r=>r.type==='move'&&r.move);
+ // Report activation requirements directly for an exact, named possession question.
+ if(moves.length&&moves.length===hits.length&&new Set(moves.map(r=>r.name+'|'+r.owner)).size===1&&has(n,norm(moves[0].name))
+  &&/\b(can|cannot|cant|could|requires?|need|why|when)\b/.test(n)&&/\b(with(?:out)? (?:the )?ball|have (?:the )?ball|having (?:the )?ball|hold(?:ing)? (?:the )?ball|possession|on ball|off ball)\b/.test(n)
+  &&! /\b(compare|vs|better|range|cooldown|power|combo|ping)\b/.test(n)){
+  const lines=moves.flatMap(r=>{
+   const m=r.move;return [r.name+' · '+m.kit+' · '+m.variant+' · '+m.input,
+    ...m.selection,...m.branches.flatMap(b=>b.checks.length?[(m.branches.length>1?b.name+': ':'Requires: ')+b.checks.join('; ')]:[])];
+  });
+  if(lines.some(l=>/off.ball|on.ball|possession|with(?:out)? the ball/i.test(l)))return lines.join('\n')+'\nThese are the listed client activation conditions, not a guarantee of server acceptance.';
+ }
  if(moves.length&&moves.length===hits.length&&new Set(moves.map(r=>r.name+'|'+r.owner)).size===1&&!/\b(why|how|better|compare|vs|should|combo)\b/.test(n)){
   const field=/\b(cooldown|cd)\b/.test(n)?/cooldown/i:/\b(range|distance|reach)\b/.test(n)?/range|distance/i:/\b(power|strength)\b/.test(n)?/shot power/i:null;
   if(field){

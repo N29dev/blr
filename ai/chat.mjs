@@ -1,4 +1,4 @@
-import {index,withRoster,label,valid,needsAI,localAnswer,resolveFollowup} from './search.mjs?v=5';
+import {index,withRoster,label,valid,needsAI,localAnswer,resolveFollowup} from './search.mjs?v=6';
 const $=s=>document.querySelector(s), log=$('#log'), form=$('form'), input=$('input'), hint=$('#hint'), clear=$('#clear');
 const storage='blr-guide-1';
 let history=[],find,busy=false;

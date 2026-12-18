@@ -80,3 +80,8 @@ assert.match(next,/Nagi · Blackhole Trap/);
 assert.equal(find(next)[0].name,'Blackhole Trap');
 assert(excerpts('Compare Kaiser and Sae passing',find('Compare Kaiser and Sae passing')).length<3100);
 console.log('Guide regression tests passed.');
+
+const poss='Why cannot Nagi use Blackhole Trap with the ball?';
+assert.match(localAnswer(poss,find(poss)),/Off-ball, C ready/);
+assert(!needsAI(poss,find(poss)));
+assert(!localAnswer('Which is better for shot speed, Lightning or Crow?',find('Which is better for shot speed, Lightning or Crow?')));
