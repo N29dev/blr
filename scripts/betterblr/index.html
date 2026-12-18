@@ -10,23 +10,41 @@
 <link rel="icon" href="/wiki/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/site-theme.css?v=3">
 <link rel="stylesheet" href="/site-unify.css?v=3">
-<link rel="stylesheet" href="betterblr.css?v=1">
+<link rel="stylesheet" href="betterblr.css?v=2">
 </head>
 <body class="betterblr-page">
 <main class="bb">
   <nav class="bb-top" aria-label="Page navigation"><a href="/scripts/">‹ Community QoL Lab</a><a href="/">N29 / BL:R</a></nav>
   <header class="bb-hero">
-    <div class="bb-kicker"><span>BetterBLR</span><span>QA reference · BLR v484</span></div>
+    <div class="bb-kicker"><span>BetterBLR</span><span>Native implementation kit · BLR v484</span></div>
     <h1>BetterBLR</h1>
-    <p>Quality-of-life and graphics improvements proposed for native integration into BL:R. Review each feature independently, copy the implementation, and test it in Roblox Studio.</p>
-    <div class="bb-actions"><a class="bb-button primary" href="BetterBLR_v0.2.27-native-preview.lua" download>Download QA preview v0.2.27</a><a class="bb-button" href="#native">Native implementation</a></div>
-    <p class="bb-small">Community proposal, not an official release. QA preview is for authorized Customs or Studio only. Native modules are integration samples; live compatibility and FPS improvements remain to be verified.</p>
+    <p>Developer-ready quality-of-life proposals for BL:R. Install a small native module, connect it at the listed controller hook, then run its regression check. No need to port the monolithic QA script.</p>
+    <div class="bb-actions"><a class="bb-button primary" href="#start">Start integration</a><button class="bb-button" id="download-kit" type="button">Download native kit (.zip)</button><a class="bb-button" href="native/README.md" download>Integration README</a><a class="bb-button" href="BetterBLR_v0.2.27-native-preview.lua" download>QA preview v0.2.27</a></div>
+    <p class="bb-small">Community proposal, not an official release. The preview is a reference for authorized Customs or Studio only. The modules are original Luau integration samples; patch excerpts use named adapters wherever the game owns the missing call site.</p>
   </header>
   <div class="bb-layout" id="native">
     <aside class="bb-sidebar" aria-label="Sections">
-      <a href="#cutscene-vfx">Cutscene VFX</a><a href="#jerseys">Jersey selection</a><a href="#performance">Performance</a><a href="#ui">Native UI fixes</a><a href="#team">Team awareness</a><a href="#cc">CC panel</a><a href="#training">Private+ training</a><a href="#testing">QA checklist</a>
+      <a href="#start">Start here</a><a href="#cutscene-vfx">Cutscene VFX</a><a href="#jerseys">Jersey selection</a><a href="#performance">Performance</a><a href="#ui">Native UI fixes</a><a href="#team">Team awareness</a><a href="#cc">CC panel</a><a href="#training">Private+ training</a><a href="#testing">QA checklist</a>
     </aside>
     <div class="bb-content">
+      <section class="bb-panel bb-start" id="start">
+<div class="bb-section-head"><div><p class="bb-eyebrow">Developer handoff</p><h2>Implement independently</h2></div></div>
+<ol class="bb-steps bb-start-steps">
+<li><strong>Install only the modules you need.</strong> Create a small Folder <code>ReplicatedStorage.ClientModules.BetterBLR</code> in Studio and paste the downloaded ModuleScript sources into it, using the filenames without .lua.</li>
+<li><strong>Connect the lifecycle.</strong> Open the relevant feature below. Copy its insertion code into the named existing controller; replace only the labeled adapter variables/functions with your native references. Do not execute or copy the full QA preview.</li>
+<li><strong>Use the existing settings service.</strong> Add the listed preference to the server default/schema and validated setting handler, then use its regular update path in <code>UIController.Settings</code>. Training and CC authorization must stay in the existing server/controller policy.</li>
+<li><strong>Test or revert one change at a time.</strong> Each feature owns its cleanup and has a focused regression checklist. No new global polling or permissions are needed.</li></ol>
+<div class="bb-map" aria-label="Recommended implementation order">
+<a href="#performance"><strong>1. Graphics &amp; HUD</strong><span>Lighting / Settings · low risk</span></a>
+<a href="#ui"><strong>2. Native UI</strong><span>Menu / Topbar / Cursor · low risk</span></a>
+<a href="#cutscene-vfx"><strong>3. Cutscene VFX</strong><span>Per-play clone pipeline</span></a>
+<a href="#jerseys"><strong>4. Jerseys</strong><span>Character / scoreboard / ring</span></a>
+<a href="#team"><strong>5. Team awareness</strong><span>Chat / accepted pass callback</span></a>
+<a href="#cc"><strong>6. CC tools</strong><span>Existing private panel &amp; Packs</span></a>
+<a href="#training"><strong>7. Private+ training</strong><span>Native ball/ability view</span></a>
+</div>
+<p class="bb-note">Modules are complete reusable helpers. The integration snippets are deliberately small call-site examples, not replacements for internal BL:R controllers. They require the existing native objects/signals named in each section. No live game or server change has been made.</p>
+</section>
       <section id="cutscene-vfx" class="bb-panel">
         <div class="bb-section-head"><div><p class="bb-eyebrow">Graphics settings</p><h2>Cutscene VFX reduction</h2></div><span class="bb-chip">Native module</span></div>
         <p>Reduce awakening and other cutscene effects without disabling character animation, camera movement, dialogue, or gameplay. Applies across cutscenes using the shared clone and emitter pipeline, not one particular style.</p>
@@ -63,6 +81,58 @@ context:PrepareClone(lateVisualClone)</code></pre></div>
         </div>
         <details class="bb-source" data-source="native/CutsceneVFXPolicy.lua"><summary>Review CutsceneVFXPolicy source</summary><pre tabindex="0"><code>Open to load source.</code></pre></details>
         <details class="bb-source" data-source="native/ReductionSwitch.lua"><summary>Review ReductionSwitch source</summary><pre tabindex="0"><code>Open to load source.</code></pre></details>
+      <h3 class="bb-integration-heading">Copy-ready insertion points</h3><details class="bb-patch" id="vfx-settings">
+<summary><span>Settings: bind 0 / 50 / 100</span><span class="bb-open-hint">Integration code</span></summary>
+<div class="bb-patch-body">
+<p class="bb-location"><strong>Where:</strong> ReplicatedStorage.Controllers.UIController.Settings · KnitStart / SetValues</p>
+<p>Add CutsceneFXReduction (default 0; allowed values 0, 50, 100) to SettingsService validation before wiring persistence. In Studio create the three-state row with its TextLabel, track and GuiButton knob. Bind once after SettingsData arrives; retain the binding in the controller lifetime.</p>
+<div class="bb-snippet"><div class="bb-snippet-head"><span>Luau · native controller</span><button class="bb-copy" data-copy="vfx-settings-code" type="button">Copy code</button></div><pre id="vfx-settings-code" tabindex="0"><code>local RS = game:GetService(&quot;ReplicatedStorage&quot;)
+local Switch = require(RS.ClientModules.BetterBLR.ReductionSwitch)
+
+-- row.Label / Track / Knob: your native row references.
+local function valid(n)
+    return n == 0 or n == 50 or n == 100
+end
+local initial = self.SettingsData.CutsceneFXReduction
+local binding = Switch.Bind(row.Label, row.Track, row.Knob,
+    valid(initial) and initial or 0, function(value)
+        self.SettingsData.CutsceneFXReduction = value
+        self.SettingsService.Setting:Fire(&quot;CutsceneFXReduction&quot;, value)
+        return true
+    end)
+
+-- On SetValues / profile refresh:
+local current = self.SettingsData.CutsceneFXReduction
+binding.Set(valid(current) and current or 0)
+-- On controller/row cleanup: binding.Destroy()</code></pre></div>
+<p class="bb-accept"><strong>Verify:</strong> Cycle all three positions, reopen Settings, confirm persistence after rejoin and no second click binding.</p>
+</div></details><details class="bb-patch" id="vfx-play">
+<summary><span>Cutscene: one context per playback</span><span class="bb-open-hint">Integration code</span></summary>
+<div class="bb-patch-body">
+<p class="bb-location"><strong>Where:</strong> CutsceneUtils.PlayCutscene and direct Moon playback callers</p>
+<p>Preserve the native clone/streaming sequence. The snippet is inserted immediately after the visual clone is created, before the animation resolver begins. Pass the same context to late, cutscene-only clones. Use the known VFX hierarchy (not the whole map or gameplay assets).</p>
+<div class="bb-snippet"><div class="bb-snippet-head"><span>Luau · native controller</span><button class="bb-copy" data-copy="vfx-play-code" type="button">Copy code</button></div><pre id="vfx-play-code" tabindex="0"><code>local RS = game:GetService(&quot;ReplicatedStorage&quot;)
+local Policy = require(RS.ClientModules.BetterBLR.CutsceneVFXPolicy)
+
+-- settings: existing validated client preference snapshot.
+local reduction = settings.CutsceneFXReduction
+if reduction ~= 0 and reduction ~= 50 and reduction ~= 100 then
+    reduction = 0
+end
+local context = Policy.New(reduction)
+
+-- Right after native visual clone; BEFORE Moon playback:
+context:PrepareClone(visualClone)
+
+-- In the existing late VFX clone factory, pass context explicitly:
+context:PrepareClone(lateVisualClone)
+
+-- Optional visual leaf fast path in the existing emitter dispatcher:
+-- if context:SkipVisualLeaf(visualKind) then
+--     return existingCompletedResult() -- preserve native promise contract
+-- end</code></pre></div>
+<p class="bb-accept"><strong>Verify:</strong> Snuffy and two other awakenings at 0/50/100; verify animations, dialogue, camera, timing and cleanup. Never alter original assets.</p>
+</div></details>
       </section>
       <section id="jerseys" class="bb-panel">
         <div class="bb-section-head"><div><p class="bb-eyebrow">Visual accessibility · cosmetics</p><h2>Jersey selection</h2></div><span class="bb-chip">Native module</span></div>
@@ -84,27 +154,235 @@ end</code></pre></div>
         <div class="bb-files"><article class="bb-file"><div><strong>TeamPresentation.lua</strong><small>Client ModuleScript · resolve and apply official kit metadata</small></div><a href="native/TeamPresentation.lua" download>Download</a><button class="bb-copy" data-file="native/TeamPresentation.lua">Copy</button></article></div>
         <details class="bb-source" data-source="native/TeamPresentation.lua"><summary>Review TeamPresentation source</summary><pre tabindex="0"><code>Open to load source.</code></pre></details>
         <p class="bb-small">The QA preview now includes the jersey selector in native Settings. The module above remains a separate native integration example. The separate <a href="/scripts/#jersey-selector">Jersey Selector</a> remains available.</p>
+      <h3 class="bb-integration-heading">Copy-ready insertion points</h3><details class="bb-patch" id="jersey-hook">
+<summary><span>Resolve appearance once per team update</span><span class="bb-open-hint">Integration code</span></summary>
+<div class="bb-patch-body">
+<p class="bb-location"><strong>Where:</strong> Native human / AI character appearance renderer, scoreboard and possession ring</p>
+<p>Add DefaultJerseys (false), Home and Away choices (nil = original). Validate the Side/Index pair against TeamJerseys in the settings service. Reuse the same resolver on preference change, native kit change, character re-render and AI GK spawn. Keep native uniform/awakening rules in control.</p>
+<div class="bb-snippet"><div class="bb-snippet-head"><span>Luau · native controller</span><button class="bb-copy" data-copy="jersey-hook-code" type="button">Copy code</button></div><pre id="jersey-hook-code" tabindex="0"><code>local RS = game:GetService(&quot;ReplicatedStorage&quot;)
+local Presentation = require(RS.ClientModules.BetterBLR.TeamPresentation)
+local TeamJerseys = require(RS.Shared.TeamJerseys)
+local TeamColors = require(RS.Shared.TeamColors)
+
+-- actualSide and matchKitIndex come from the original renderer.
+local style = Presentation.Resolve(actualSide, matchKitIndex, {
+    DefaultJerseys = settings.DefaultJerseys,
+    Home = settings.HomeJersey,
+    Away = settings.AwayJersey,
+}, TeamJerseys, TeamColors)
+
+if style then
+    Presentation.ApplyClothing(character, style)
+    -- These are adapter calls to the existing renderers, not new APIs:
+    renderScoreboardStyle(style.ActualSide, style.Color, style.Gradient, style.Logo)
+    renderPossessionRing(style.ActualSide, style.Color)
+end
+-- Original/restore: clear choices, re-run the original renderer.</code></pre></div>
+<p class="bb-accept"><strong>Verify:</strong> Choose a kit from the opposite registry, switch teams, respawn and restore Original. Score/team identity must never change; preserve awakening clothing precedence.</p>
+</div></details>
       </section>
       <section id="performance" class="bb-panel">
         <div class="bb-section-head"><div><p class="bb-eyebrow">Additional proposals</p><h2>Performance</h2></div><span class="bb-chip">Integration notes</span></div>
         <div class="bb-feature"><h3>Reduced Post FX</h3><p>Apply the existing lighting configuration with Bloom and SunRays disabled when the preference is on. Reuse the original config to restore values on toggle or map changes. Do not disable gameplay-relevant visual cues or poll effects each frame.</p><p class="bb-target">Integrate: lighting configuration application / graphics settings.</p></div>
         <div class="bb-feature"><h3>Performance HUD</h3><p>Optional FPS, ping and server region display. Sample once per second only while the HUD is visible; do not attach a RenderStepped profiler. Refresh immediately when enabled and cancel its timer when disabled.</p><p class="bb-target">Integrate: existing in-game status interface.</p></div>
+      <h3 class="bb-integration-heading">Install the modules</h3><div class="bb-native-files"><article class="bb-file"><div><strong>PerformanceStats.lua</strong><small>HUD · cancellable one-second refresh</small></div><a href="native/PerformanceStats.lua" download>Download</a><button class="bb-copy" data-file="native/PerformanceStats.lua" type="button">Copy module</button></article>
+<details class="bb-source" data-source="native/PerformanceStats.lua"><summary>Review PerformanceStats.lua source</summary><pre tabindex="0"><code>Open to load source.</code></pre></details><article class="bb-file"><div><strong>PresentationQoL.lua</strong><small>Post FX and native UI helpers</small></div><a href="native/PresentationQoL.lua" download>Download</a><button class="bb-copy" data-file="native/PresentationQoL.lua" type="button">Copy module</button></article>
+<details class="bb-source" data-source="native/PresentationQoL.lua"><summary>Review PresentationQoL.lua source</summary><pre tabindex="0"><code>Open to load source.</code></pre></details></div><h3 class="bb-integration-heading">Copy-ready insertion points</h3><details class="bb-patch" id="perf-hud">
+<summary><span>FPS, network latency and server region</span><span class="bb-open-hint">Integration code</span></summary>
+<div class="bb-patch-body">
+<p class="bb-location"><strong>Where:</strong> Settings.KnitStart and the existing HUD lifecycle</p>
+<p>Add PerformanceStats (false) to SettingsService. Create the small TextLabel in the native HUD. Bind it once after the HUD exists and call SetEnabled whenever that setting changes. The displayed network latency is one-way; use the native RTT measurement if you prefer the same number as Roblox&#x27;s performance overlay.</p>
+<div class="bb-snippet"><div class="bb-snippet-head"><span>Luau · native controller</span><button class="bb-copy" data-copy="perf-hud-code" type="button">Copy code</button></div><pre id="perf-hud-code" tabindex="0"><code>local RS = game:GetService(&quot;ReplicatedStorage&quot;)
+local StatsHUD = require(RS.ClientModules.BetterBLR.PerformanceStats)
+
+-- statsLabel: native HUD TextLabel; keep this handle on the controller.
+local hud = StatsHUD.Bind(statsLabel)
+hud.SetEnabled(settings.PerformanceStats == true)
+
+-- When the existing Settings value changes:
+hud.SetEnabled(settings.PerformanceStats == true)
+-- On HUD/controller destruction: hud.Destroy()</code></pre></div>
+<p class="bb-accept"><strong>Verify:</strong> Confirm 1-second updates only while visible, immediate update on enable, no pending timer after disable/destroy.</p>
+</div></details><details class="bb-patch" id="post-fx">
+<summary><span>Reduce only Bloom and SunRays</span><span class="bb-open-hint">Integration code</span></summary>
+<div class="bb-patch-body">
+<p class="bb-location"><strong>Where:</strong> Existing lighting configuration application / Settings change handler</p>
+<p>Add ReducedPostFX (false). Reapply the current native lighting configuration whenever the preference or map changes. Pass the original config&#x27;s enabled values (not the already-modified property). No new watchers or per-frame checks.</p>
+<div class="bb-snippet"><div class="bb-snippet-head"><span>Luau · native controller</span><button class="bb-copy" data-copy="post-fx-code" type="button">Copy code</button></div><pre id="post-fx-code" tabindex="0"><code>local RS = game:GetService(&quot;ReplicatedStorage&quot;)
+local QoL = require(RS.ClientModules.BetterBLR.PresentationQoL)
+
+-- Inside native ApplyLighting after each effect&#x27;s config is selected:
+-- effect and config.Enabled are the original renderer&#x27;s values.
+if not QoL.ApplyPostFX(effect, config.Enabled, settings.ReducedPostFX) then
+    effect.Enabled = config.Enabled -- unchanged native branch
+end
+
+-- When ReducedPostFX changes, invoke the same ApplyLighting with
+-- the CURRENT map config. Do not cache an outdated map&#x27;s values.</code></pre></div>
+<p class="bb-accept"><strong>Verify:</strong> Turn it off/on across map changes. Effects originally disabled stay disabled, and gameplay indicators/camera effects remain unchanged.</p>
+</div></details>
       </section>
       <section id="ui" class="bb-panel">
         <div class="bb-section-head"><div><p class="bb-eyebrow">Additional proposals</p><h2>Native UI fixes</h2></div><span class="bb-chip">Integration notes</span></div>
         <div class="bb-feature"><h3>Cursor layering</h3><p>Reserve an explicit cursor display layer above menu surfaces. Preserve its native animation, position and input handling; avoid cloning a second cursor or continuously increasing ZIndex.</p><p class="bb-target">Integrate: cursor ScreenGui priority and menu layer policy.</p></div>
         <div class="bb-feature"><h3>Modal and camera handling</h3><p>Make native menu buttons modal only while the relevant menu is open, and let the game's central input controller restore camera behavior on close. Test Settings, Quests, Shop, League, NEL and Emote Wheel independently.</p><p class="bb-target">Integrate: menu lifecycle / central input controller.</p></div>
         <div class="bb-feature"><h3>Settings side dock and gear</h3><p>Keep the existing Settings page, add an optional side-docked position with a short open/close tween, and fix the gear selected state when the page closes. Use native UI events, not a separate panel or layout polling.</p><p class="bb-target">Integrate: Settings and Topbar controllers.</p></div>
+      <h3 class="bb-integration-heading">Copy-ready insertion points</h3><p class="bb-handoff">Use PresentationQoL.lua from Performance above. These are three independent native changes; no second UI or mouse controller is introduced.</p><details class="bb-patch" id="cursor-layer">
+<summary><span>Fix the cursor drawing behind menus</span><span class="bb-open-hint">Integration code</span></summary>
+<div class="bb-patch-body">
+<p class="bb-location"><strong>Where:</strong> Native cursor ScreenGui / UI layer constants</p>
+<p>In Studio put the existing cursor in a dedicated ScreenGui that is always enabled, update the original cursor renderer&#x27;s reference once, and keep cursor visuals non-interactive. Choose a DisplayOrder greater than the registered menu orders; do not raise Misc or every GUI.</p>
+<div class="bb-snippet"><div class="bb-snippet-head"><span>Luau · native controller</span><button class="bb-copy" data-copy="cursor-layer-code" type="button">Copy code</button></div><pre id="cursor-layer-code" tabindex="0"><code>local RS = game:GetService(&quot;ReplicatedStorage&quot;)
+local QoL = require(RS.ClientModules.BetterBLR.PresentationQoL)
+
+-- cursorGui: dedicated native UI. Define these in the layer registry:
+local MENU_TOP = 200
+local CURSOR_LAYER = MENU_TOP + 1
+QoL.SetCursorLayer(cursorGui, CURSOR_LAYER)
+
+-- Keep the game&#x27;s existing cursor movement, shape and animation.
+-- If another UI needs a higher layer, update the shared layer registry.</code></pre></div>
+<p class="bb-accept"><strong>Verify:</strong> Mouse is visible above Settings, League, NEL, Shop and quests. Hit targets and native cursor animations are unchanged.</p>
+</div></details><details class="bb-patch" id="modal-menu">
+<summary><span>Prevent modal/camera input getting stuck</span><span class="bb-open-hint">Integration code</span></summary>
+<div class="bb-patch-body">
+<p class="bb-location"><strong>Where:</strong> Native menu Open/Close lifecycle and central input controller</p>
+<p>Bind the existing visible close button to Modal while its fullscreen menu is active. The central input controller (not each window) should own CameraToggle/shift lock restoration. Call the native menu-stack update after the menu&#x27;s visibility changes; keep nested windows in the stack.</p>
+<div class="bb-snippet"><div class="bb-snippet-head"><span>Luau · native controller</span><button class="bb-copy" data-copy="modal-menu-code" type="button">Copy code</button></div><pre id="modal-menu-code" tabindex="0"><code>local QoL = require(game.ReplicatedStorage.ClientModules.BetterBLR.PresentationQoL)
+
+-- In the existing open handler, after the screen is enabled:
+QoL.SetMenuModal(closeButton, true)
+-- ADAPTER: updateNativeMenuStack(menuId, true)
+
+-- Every close route, including close button / gear / menu switch:
+QoL.SetMenuModal(closeButton, false)
+-- ADAPTER: updateNativeMenuStack(menuId, false)
+-- Central controller restores movement/camera only when stack is empty.</code></pre></div>
+<p class="bb-accept"><strong>Verify:</strong> Open/close each menu by every route, including nested menus and emote wheel. Camera and rotation return to normal, even while another modal is open.</p>
+</div></details><details class="bb-patch" id="settings-dock">
+<summary><span>Settings dock and gear selected state</span><span class="bb-open-hint">Integration code</span></summary>
+<div class="bb-patch-body">
+<p class="bb-location"><strong>Where:</strong> Settings / Topbar open-close callbacks</p>
+<p>Add DockSettings (false); use existing Settings frame and native icon state. Choose center/dock UDim2 positions in the native responsive layout. Bind one handle for the Settings controller lifetime.</p>
+<div class="bb-snippet"><div class="bb-snippet-head"><span>Luau · native controller</span><button class="bb-copy" data-copy="settings-dock-code" type="button">Copy code</button></div><pre id="settings-dock-code" tabindex="0"><code>local QoL = require(game.ReplicatedStorage.ClientModules.BetterBLR.PresentationQoL)
+local dock = QoL.BindDock(settingsFrame)
+
+-- In the native open handler or when the preference changes:
+local target = settings.DockSettings and dockPosition or centerPosition
+dock.Place(target, settings.DockSettings == true)
+
+-- In ALL native close routes:
+dock.Cancel()
+-- ADAPTER: deselectSettingsIcon() -- existing Topbar callback, guard re-entry
+-- On frame/controller destruction:
+-- dock.Destroy()</code></pre></div>
+<p class="bb-accept"><strong>Verify:</strong> Settings opens centered or docked, gear deselects when closing externally, rapid reopening cancels the previous tween. Test narrow/mobile layouts.</p>
+</div></details>
       </section>
       <section id="team" class="bb-panel">
         <div class="bb-section-head"><div><p class="bb-eyebrow">Additional proposals</p><h2>Team awareness</h2></div><span class="bb-chip">Integration notes</span></div>
         <div class="bb-feature"><h3>Team chat and position labels</h3><p>Expose the existing team channel tabs; decorate team-chat messages with their sender's current roster position. Preserve native tags, filtering and message delivery. Do not read hidden chat or replace moderation.</p><p class="bb-target">Integrate: native chat decoration, team roster, channel tabs.</p></div>
         <div class="bb-feature"><h3>Pass awareness</h3><p>Optional brief, occluded teammate highlight after an accepted native pass request while the local player has possession. Include the friendly AI GK. End on possession loss, team change or expiration. Use the existing confirmed request/cooldown and make the feature available fairly to all eligible players.</p><p class="bb-target">Integrate: existing pass feedback / gameplay UI. No extra remotes, input automation or hidden target information.</p></div>
+      <h3 class="bb-integration-heading">Install the modules</h3><div class="bb-native-files"><article class="bb-file"><div><strong>TeamChat.lua</strong><small>Native team tabs and position-prefix composition</small></div><a href="native/TeamChat.lua" download>Download</a><button class="bb-copy" data-file="native/TeamChat.lua" type="button">Copy module</button></article>
+<details class="bb-source" data-source="native/TeamChat.lua"><summary>Review TeamChat.lua source</summary><pre tabindex="0"><code>Open to load source.</code></pre></details><article class="bb-file"><div><strong>PassAwareness.lua</strong><small>Occluded local pulse with one expiration and cleanup</small></div><a href="native/PassAwareness.lua" download>Download</a><button class="bb-copy" data-file="native/PassAwareness.lua" type="button">Copy module</button></article>
+<details class="bb-source" data-source="native/PassAwareness.lua"><summary>Review PassAwareness.lua source</summary><pre tabindex="0"><code>Open to load source.</code></pre></details></div><h3 class="bb-integration-heading">Copy-ready insertion points</h3><details class="bb-patch" id="team-chat">
+<summary><span>Team tabs and position labels</span><span class="bb-open-hint">Integration code</span></summary>
+<div class="bb-patch-body">
+<p class="bb-location"><strong>Where:</strong> TextChatService channel configuration / existing ChatWindow callback</p>
+<p>Add TeamChatTabs and TeamChatPositions booleans if these are optional preferences. v484 uses OnIncomingMessage for existing tags; keep that callback unchanged. If OnChatWindowAdded already exists, call AddPosition inside it after the original prefix decoration. Do not replace an existing handler.</p>
+<div class="bb-snippet"><div class="bb-snippet-head"><span>Luau · native controller</span><button class="bb-copy" data-copy="team-chat-code" type="button">Copy code</button></div><pre id="team-chat-code" tabindex="0"><code>local RS = game:GetService(&quot;ReplicatedStorage&quot;)
+local TextChatService = game:GetService(&quot;TextChatService&quot;)
+local TeamChat = require(RS.ClientModules.BetterBLR.TeamChat)
+
+TeamChat.EnableTabs(settings.TeamChatTabs == true)
+
+-- Add to your *existing* OnChatWindowAdded callback:
+-- message = incoming TextChatMessage
+-- properties = existing derived properties, or nil
+if settings.TeamChatPositions then
+    properties = TeamChat.AddPosition(message, properties)
+end
+return properties</code></pre></div>
+<p class="bb-accept"><strong>Verify:</strong> Only actual home/away team-channel message prefixes get a roster role. General chat, filtering, other titles/tags and message delivery remain unchanged.</p>
+</div></details><details class="bb-patch" id="pass-confirm">
+<summary><span>Highlight friendly targets after accepted pass input</span><span class="bb-open-hint">Integration code</span></summary>
+<div class="bb-patch-body">
+<p class="bb-location"><strong>Where:</strong> Native accepted Pass request handler / Effects.Pass confirmation</p>
+<p>Add PassAwareness (false). Keep the native cooldown/permission check; let the existing roster controller supply eligible friendly character models and friendly AI GK. Supply invalidation signals only from the active character/roster lifecycle.</p>
+<div class="bb-snippet"><div class="bb-snippet-head"><span>Luau · native controller</span><button class="bb-copy" data-copy="pass-confirm-code" type="button">Copy code</button></div><pre id="pass-confirm-code" tabindex="0"><code>local Pulse = require(game.ReplicatedStorage.ClientModules.BetterBLR.PassAwareness)
+
+-- Bind once in native client controller:
+local pulse = Pulse.New(workspace, function()
+    return settings.PassAwareness == true
+        and hasPossession() and isPlayingTeam()
+end)
+
+-- In the existing accepted LOCAL pass-request confirmation only:
+pulse.Show(getEligibleFriendlyModels(), {
+    possessionChanged, teamChanged, characterRemoving, rosterChanged,
+})
+-- All four functions/signals above are native roster/character adapters.
+
+-- Disable, match end, close: pulse.Clear()
+-- Controller teardown: pulse.Destroy()</code></pre></div>
+<p class="bb-accept"><strong>Verify:</strong> No pulse for a rejected request or another player&#x27;s input. Only friendly targets; no through-wall highlight. Ends on possession loss, roster/team change or after 1.5 s.</p>
+</div></details>
       </section>
       <section id="cc" class="bb-panel">
         <div class="bb-section-head"><div><p class="bb-eyebrow">Content creators</p><h2>CC panel improvements</h2></div><span class="bb-chip">QA preview</span></div>
         <div class="bb-feature"><h3>MVP preview</h3><p>Actor usernames or outfit IDs, individual jersey choices, custom scoreboard values and appearance timing, plus experimental eye VFX calibration.</p></div>
         <div class="bb-feature"><h3>Panel navigation</h3><p>Improved navigation and panel positioning for the existing CC panel. Existing CC access is required.</p></div>
+      <h3 class="bb-integration-heading">Install the module</h3><div class="bb-native-files"><article class="bb-file"><div><strong>CreatorPreviewOptions.lua</strong><small>Typed per-MVP session store, validation and scoreboard timing</small></div><a href="native/CreatorPreviewOptions.lua" download>Download</a><button class="bb-copy" data-file="native/CreatorPreviewOptions.lua" type="button">Copy module</button></article>
+<details class="bb-source" data-source="native/CreatorPreviewOptions.lua"><summary>Review CreatorPreviewOptions.lua source</summary><pre tabindex="0"><code>Open to load source.</code></pre></details></div><h3 class="bb-integration-heading">Copy-ready insertion points</h3><details class="bb-patch" id="cc-options">
+<summary><span>MVP setup: username/outfit, jersey, custom score</span><span class="bb-open-hint">Integration code</span></summary>
+<div class="bb-patch-body">
+<p class="bb-location"><strong>Where:</strong> UIController.CCPanel.RenderMVPPreviewSetup → Packs.PreviewMVP</p>
+<p>Keep the current CC/private mode permission gate and native AddTextInput/AddButton rows. Initialize a store once in the panel. Each UI callback updates the selected MVP configuration. Extend the existing Packs.PreviewMVP call signature to accept the options table (it is not an existing third parameter).</p>
+<div class="bb-snippet"><div class="bb-snippet-head"><span>Luau · native controller</span><button class="bb-copy" data-copy="cc-options-code" type="button">Copy code</button></div><pre id="cc-options-code" tabindex="0"><code>local Options = require(game.ReplicatedStorage.ClientModules.BetterBLR.CreatorPreviewOptions)
+-- In CCPanel init:
+self.PreviewOptions = Options.NewStore()
+
+-- In RenderMVPPreviewSetup(mvpId), after native CC permission check:
+local opts = self.PreviewOptions.Get(mvpId)
+self:AddTextInput(&quot;MVPMainOutfit&quot;, &quot;Main outfit ID&quot;, &quot;&quot;, function(text)
+    opts.Actors.Main = Options.Actor(&quot;outfit&quot;, text)
+end)
+-- For username mode: Options.Actor(&quot;username&quot;, text)
+-- Jersey picker supplies lookupKit(side, index) from TeamJerseys.
+opts.Jerseys.Main = Options.Jersey(selectedSide, selectedIndex, lookupKit)
+-- Score inputs/toggle callbacks update the same options:
+opts.Scoreboard = Options.Scoreboard(timingMode, seconds, scoreMode, home, away)
+-- Pass opts when Run Preview is clicked, after extending preview signature.</code></pre></div>
+<p class="bb-accept"><strong>Verify:</strong> Save settings per MVP, reopen the panel, change each actor independently, reject invalid IDs or kits, and ensure public CC mode cannot invoke private preview tools.</p>
+</div></details><details class="bb-patch" id="cc-playback">
+<summary><span>MVP playback: apply preview-only options</span><span class="bb-open-hint">Integration code</span></summary>
+<div class="bb-patch-body">
+<p class="bb-location"><strong>Where:</strong> Packs.PreviewMVP / native MVP preview actor and scoreboard renderer</p>
+<p>Use the selected actor descriptor to choose the existing username or outfit-description loader. Apply jerseys to preview clones only. A failed avatar lookup must fall back to a dummy. Keep the native playback cue, and cancel any custom timer when the preview ends.</p>
+<div class="bb-snippet"><div class="bb-snippet-head"><span>Luau · native controller</span><button class="bb-copy" data-copy="cc-playback-code" type="button">Copy code</button></div><pre id="cc-playback-code" tabindex="0"><code>local Options = require(game.ReplicatedStorage.ClientModules.BetterBLR.CreatorPreviewOptions)
+local Players = game:GetService(&quot;Players&quot;)
+
+-- In preview avatar loader (never gameplay character):
+local actor = opts.Actors.Main
+local ok, descriptor = pcall(function()
+    if actor and actor.Kind == &quot;OutfitId&quot; then
+        return Players:GetHumanoidDescriptionFromOutfitId(tonumber(actor.Value))
+    elseif actor and actor.Kind == &quot;Username&quot; then
+        local id = Players:GetUserIdFromNameAsync(actor.Value)
+        return Players:GetHumanoidDescriptionFromUserId(id)
+    end
+end)
+-- Use descriptor only if ok and non-nil; else native default dummy.
+-- Apply selected registry clothing to that preview clone afterward.
+
+-- At preview START: showOverlay is the native PREVIEW overlay only.
+local cancelCustom = Options.ScheduleCustomScoreboard(opts.Scoreboard, showOverlay)
+-- At the NATIVE scoreboard cue (replace only preview cue rendering):
+Options.OnNativeScoreboardCue(opts.Scoreboard, showOverlay)
+-- showOverlay uses Home/Away iff ScoreMode == &quot;custom&quot;; otherwise native match display.
+-- At preview end/cancel: cancelCustom(); hideOverlay()</code></pre></div>
+<p class="bb-accept"><strong>Verify:</strong> Native/hidden/custom timing, score, outfits and per-actor jerseys affect only the preview; cancel before a scheduled cue. Eye Lab calibration is still experimental: use the actual actor&#x27;s attachment transforms and verify on different R6 heads.</p>
+</div></details>
       </section>
       <section id="training" class="bb-panel">
         <div class="bb-section-head"><div><p class="bb-eyebrow">Customs owner / Studio</p><h2>Private+ training</h2></div><span class="bb-chip">QA preview</span></div>
@@ -113,17 +391,64 @@ end</code></pre></div>
         <div class="bb-feature"><h3>Blue Metavision Line</h3><p>Preview a blue trajectory for the moving ball regardless of equipped style, without duplicating native Metavision.</p></div>
         <div class="bb-feature"><h3>Ability Trajectory (L)</h3><p>Preview supported Nagi ability trajectories before using the move. Other styles are not yet supported; predicted paths are estimates.</p></div>
         <p class="bb-note">v0.2.27 places these switches in Private+ Settings where the layout permits, or immediately beside the section when necessary. Test in authorized Customs or Studio only.</p>
+      <h3 class="bb-integration-heading">Install the module</h3><div class="bb-native-files"><article class="bb-file"><div><strong>TrainingViews.lua</strong><small>Eligibility policy, pure-solver registry and bounded path renderer</small></div><a href="native/TrainingViews.lua" download>Download</a><button class="bb-copy" data-file="native/TrainingViews.lua" type="button">Copy module</button></article>
+<details class="bb-source" data-source="native/TrainingViews.lua"><summary>Review TrainingViews.lua source</summary><pre tabindex="0"><code>Open to load source.</code></pre></details></div><h3 class="bb-integration-heading">Copy-ready insertion points</h3><details class="bb-patch" id="training-markers">
+<summary><span>Enable the native yellow and blue displays</span><span class="bb-open-hint">Integration code</span></summary>
+<div class="bb-patch-body">
+<p class="bb-location"><strong>Where:</strong> BallController prediction renderer / StylePassiveController.Passive_LandingMetavision</p>
+<p>Add three toggles to Private+ Settings (all false, session-local). Use existing authorized Customs-owner/PSPlus server policy or Studio. Broaden rendering eligibility only; do not set Goalie or style flags. If prediction delivery is GK-only, extend the server event recipient policy ONLY for authorized training sessions.</p>
+<div class="bb-snippet"><div class="bb-snippet-head"><span>Luau · native controller</span><button class="bb-copy" data-copy="training-markers-code" type="button">Copy code</button></div><pre id="training-markers-code" tabindex="0"><code>local Views = require(game.ReplicatedStorage.ClientModules.BetterBLR.TrainingViews)
+
+-- canTrain: existing server-authorized Private+ training eligibility.
+-- nativeYellowEligible / nativeBlueEligible: original native conditions.
+local showYellow = Views.ShouldRender(nativeYellowEligible,
+    canTrain, privateSettings.YellowLanding)
+local showBlue = Views.ShouldRender(nativeBlueEligible,
+    canTrain, privateSettings.BlueMetavision)
+
+-- Use showYellow/showBlue in the EXISTING render branches, once each.
+-- On preference change, team change, permission loss or possession:
+-- call the native marker/path cleanup. Do not create another passive.</code></pre></div>
+<p class="bb-accept"><strong>Verify:</strong> Public match behavior stays unchanged; Private+ non-GK can see yellow. Blue line appears for ordinary styles and never duplicates a style&#x27;s own passive. Both clean up on disable/leave.</p>
+</div></details><details class="bb-patch" id="training-ability">
+<summary><span>Ability trajectory preview: reusable pure solver registry</span><span class="bb-open-hint">Integration code</span></summary>
+<div class="bb-patch-body">
+<p class="bb-location"><strong>Where:</strong> AbilityController / supported Nagi shot modules and native aiming UI</p>
+<p>Extract the existing shot calculation into a shared read-only function that returns a shot descriptor. Use the same descriptor for actual execution and preview integration. Register only supported variants (style and slot/variant ID); use native ball trajectory sampling, not copied formulas or invented values. Connect to the existing aim update at a limited rate.</p>
+<div class="bb-snippet"><div class="bb-snippet-head"><span>Luau · native controller</span><button class="bb-copy" data-copy="training-ability-code" type="button">Copy code</button></div><pre id="training-ability-code" tabindex="0"><code>local Views = require(game.ReplicatedStorage.ClientModules.BetterBLR.TrainingViews)
+local registry = Views.NewRegistry()
+local path = Views.NewPath(workspace.Terrain, workspace.Terrain,
+    Color3.fromRGB(110,255,140))
+
+-- ADAPTER: extract the native pure shot resolver + trajectory sampler
+-- for the first supported Nagi trap shot; no animation or remote call.
+registry.Register(&quot;Nagi&quot;, trapShotVariantId, function(ctx)
+    local shot = resolveNagiTrapShot(ctx)
+    if not shot then return nil end
+    return sampleNativeBallFlight(shot)
+end)
+
+-- Existing aiming callback (only selected and authorized, max 15 Hz):
+local allowed = canTrain and privateSettings.AbilityTrajectory
+local points = allowed and registry.Resolve(styleId, variantId, aimContext)
+path.Render(points, allowed == true)
+
+-- On slot off, invalid state, respawn, team/permission change: path.Clear()
+-- On controller removal: path.Destroy()</code></pre></div>
+<p class="bb-accept"><strong>Verify:</strong> Recorded actual shot vs preview for supported Nagi variants at several aims. Unsupported styles show unavailable, do not fake a path. All visual updates stop when training is disabled.</p>
+</div></details>
       </section>
       <section id="testing" class="bb-panel">
         <h2>QA checklist</h2>
         <ul class="bb-checklist"><li>Compare the same awakening at 0%, 50% and 100% reduction, including Snuffy, a simple style and a heavily animated style.</li><li>Verify actor visibility, audio, subtitles, animations, camera movement, cutscene completion and end-of-cutscene cleanup.</li><li>Check first-time streamed effects, late clones, respawns and menu reopening. Settings should persist through native lifecycle only.</li><li>Test Home/Away kit changes, original restore, human and AI GK, scoreboard and ball-possession ring.</li><li>Confirm that no extra frame callbacks or recurring jobs run for VFX or jersey choices. Review frame-time variance, not only average FPS.</li><li>Check Private+ training switches, supported Nagi trajectories, native blue-line deduplication, and cleanup after disabling each option.</li></ul>
-        <p class="bb-note">QA status: preview and native modules are integration samples, not production-tested game changes. In-game behavior and FPS improvements still need verification. No benchmark values are claimed.</p>
+        <p class="bb-note">QA status: native modules and snippets are proposed integration helpers, not production-tested game changes. Run the checks above in Studio and authorized Customs; no benchmark values are claimed.</p>
       </section>
     </div>
   </div>
   <footer class="bb-footer"><a href="/scripts/">Community QoL Lab</a> · N29 · Community proposal, unlisted page</footer>
   <p class="bb-toast" id="copy-status" role="status" aria-live="polite" hidden></p>
 </main>
-<script src="betterblr.js?v=1" defer></script>
+<script src="betterblr.js?v=2" defer></script>
 </body>
 </html>
+
