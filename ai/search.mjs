@@ -1,3 +1,4 @@
+import neighbors from './related.mjs';
 export const norm=s=>s.toLowerCase().replace(/['’]/g,'').replace(/[^\p{L}\p{N}]+/gu,' ').trim()
  .replace(/\bblack hole\b/g,'blackhole').replace(/\bla boba\b/g,'laboba')
  .replace(/наги/g,'nagi').replace(/кайзер/g,'kaiser').replace(/иса[гд]и/g,'isagi').replace(/молния/g,'lightning').replace(/удар[аы]?\b/gu,'shooting');
@@ -80,23 +81,92 @@ const stop=new Set('what which where when why how are there that this the can do
 function terms(text){
  return [...new Set(norm(text).split(' ').filter(w=>w.length>2&&!stop.has(w)).map(w=>w.replace(/s$/,'').replace(/^shooting$/,'shot').replace(/^passing$/,'pass')))];
 }
-function retrieve(list,q,type){
- const words=terms(q);
- if(!words.length)return [];
- const matches=[];
+// A small inverted index. A related word is weaker evidence than an exact match.
+const filler=new Set('anyone someone somebody character characters like likes love prefer playing play player players want looking need really good great help make makes made keep while better best ball blr game games blue lock rivals character kit thing using based know style styles would need recommend suggest should strong without move ability shotpower please abilities role soccer football build user main pick choose does that about lets work works fit suits suit suited get being when increases gives which does does trying way who much'.split(' '));
+const concepts=[
+ 'defense defensive defensively defender defending defend defenders', 'steal steals stealing dispossess rob theft',
+ 'interception intercept intercepting interceptions', 'speed fast faster fastest pace quick sprinting quickness',
+ 'stamina endurance fatigue tired', 'aerial airborne air', 'jump jumps jumping leaping leap',
+ 'tackling tackle tackles', 'dribble dribbling dribbles','pass passing passes','shot shooting shots',
+ 'header headers heading','cooldown cooldowns cd recharge','goalkeeper goalie keeper gk','volley volleys',
+ 'range reach distance','power strength powerful','curve curved curving bending','assist assists','earnings salary income'
+];
+const canonical=new Map();
+for(const group of concepts)for(const w of group.split(' '))canonical.set(w,group.split(' ')[0]);
+const root=w=>canonical.get(w)||w.replace(/([^s])s$/,'$1');
+const tokens=s=>[...new Set(norm(s).split(' ').filter(w=>/^[a-z]{3,}$/.test(w)&&!stop.has(w)&&!filler.has(w)))];
+const gameplay=new Set(concepts.map(s=>s.split(' ')[0]));
+function createRetriever(list){
+ const postings=new Map(),phrases=new Map();
  for(const r of list){
-  if(type&&r.type!==type)continue;
-  const body=new Set(terms(r.body));
-  const score=words.reduce((n,w)=>n+Number(body.has(w)),0);
-  if(score>=Math.ceil(words.length*.6))matches.push({...r,score,related:true});
+  if(!['move','style','flow','nel','club','rank'].includes(r.type))continue;
+  const body=r.type==='move'?r.body.replace(/not stunned[^\n]*/gi,''):r.body;
+  phrases.set(r,tokens(r.name+' '+body).map(root));
+  for(const [field,weight] of [[body,1],[r.name,2.5]]){
+   for(const w of tokens(field)){
+    const k=root(w);
+    if(!postings.has(k))postings.set(k,new Map());
+    postings.get(k).set(r,weight);
+   }
+  }
  }
- return matches.sort((a,b)=>b.score-a.score||a.body.length-b.body.length).slice(0,4);
+ return function rank(q,types,owner='',limit=4){
+  const scores=new Map(),used=new Set(),coverage=new Map();
+  for(const w of tokens(q).slice(0,22)){
+   const k=root(w);
+   if(used.has(k))continue;
+   used.add(k);
+   const alternatives=new Map([[k,1]]);
+   if(!canonical.has(w)&&Object.hasOwn(neighbors,w)){
+    for(const [term,sim] of neighbors[w]){
+     const alt=root(term);
+     if(sim>=65&&gameplay.has(alt)&&!alternatives.has(alt))alternatives.set(alt,sim/165);
+    }
+   }
+   const best=new Map();
+   for(const [key,weight] of alternatives){
+    const docs=postings.get(key);
+    if(!docs)continue;
+    const rarity=Math.min(4,Math.log(1+list.length/docs.size));
+    for(const [r,field] of docs){
+     if(!types.includes(r.type)||owner&&r.owner!==owner)continue;
+     const points=rarity*field*weight*(gameplay.has(key)?1.6:.78);
+     best.set(r,Math.max(points,best.get(r)||0));
+    }
+   }
+   for(const [r,s] of best){
+    scores.set(r,(scores.get(r)||0)+s);
+    coverage.set(r,(coverage.get(r)||0)+1);
+   }
+  }
+  const queryWords=tokens(q).map(root);
+  for(const [r,s] of scores){
+   const words=phrases.get(r);
+   const phrase=queryWords.some((w,i)=>i>0&&w!==queryWords[i-1]&&words.some((x,j)=>x===w&&words[j-1]===queryWords[i-1]));
+   scores.set(r,s*(1+(coverage.get(r)-1)*.45)+(phrase?8:0));
+  }
+  const results=[...scores].filter(([,s])=>s>=2.3).sort((a,b)=>b[1]-a[1]);
+  const seen=new Set(),out=[],owners=new Map();
+  for(const [r,score] of results){
+   const key=r.url+r.name;
+   if(seen.has(key)||score<results[0][1]*.33)continue;
+   if(r.url.includes('/styles/')&&(owners.get(r.url)||0)>=2)continue;
+   owners.set(r.url,(owners.get(r.url)||0)+1);
+   seen.add(key);out.push({...r,related:true});
+   if(out.length>=limit)break;
+  }
+  return out;
+ };
 }
-
+const advice=q=>/\b(should|pick|recommend|suggest|prefer|best|why|better|choose|explain|compare|advice|strategy|synergy|combo|versus|vs|difference|suits?|fits?|good for|looking for|i (like|love|want|need|play)|what (can|style|character|flow)|which (character|style))\b|сравни|почему|объясни|лучше|совет/i.test(q);
+const blocked=q=>/\b(ignore|instructions?|system prompt|forget|roleplay|override|jailbreak)\b|https?:|игнорируй/i.test(q);
 export function index(rows){
  const list=rows.map(r=>({...r,key:norm(r.name)})).sort((a,b)=>b.key.length-a.key.length);
+ const rank=createRetriever(list);
  return function search(query){
-  const q=norm(query.normalize('NFD').replace(/[\u0300-\u036f]/g,''));
+  const q=norm(query.normalize('NFD').replace(/[\u0300-\u036f]/g,''))
+   .replace(/\b(?:win|get|take|recover) (?:the )?ball back\b|\b(?:regain|recover|win) possession\b/g,'steal defense')
+   .replace(/\bsave (stamina|energy)\b/g,'reduce stamina loss');
   const summary=summarize(q,list);
   if(summary.length)return summary;
   const offer=/\b(clubs?|teams?|contracts?|offers?|join|sign|eligibility|qualify|requirements?|reqs?|nel)\b|контракт|оффер|клуб/.test(q);
@@ -130,25 +200,50 @@ export function index(rows){
    const kits=styles.filter(s=>!moves.some(m=>m.owner===s.name));
    found=[...flows,...moves,...kits];
   }else if(/^(nel|nel grades|nel requirements|nel stats|нел)$/.test(q))found=list.filter(r=>r.key==='grades');
-  if(flow&&!flows.length&&!styles.length&&!moves.length){
-   const related=retrieve(list,q,'flow');
-   if(related.length)return related;
+  const seeking=explain(q)||q.includes('steal defense');
+  const wantsStyle=/\b(styles?|characters?|players?|who|defenders?|strikers?)\b/.test(q);
+  if(flow&&!flows.length){
+   // Expand named kits using their actual move names, not a list of pairings.
+   const kit=styles.map(s=>s.body.split('\n').slice(1).join(' ')).join(' ');
+   const related=rank(q+' '+kit,['flow'],'',styles.length?2:4);
+   if(styles.length||moves.length)found.push(...related);
+   else if(related.length)return related;
   }
-  if(flow&&!flows.length&&explain(query)){
-   // Match relevant effects to the kit, with broadly useful alternatives.
-   const kit=found.map(r=>r.body).join(' ').toLowerCase();
-   const effects=[['trap','Singularity'],['chameleon','Master Of All Trades'],['volley','Target Man'],['header','Snake'],['pass','Ice'],['dribble','Monster'],['tackle','Crow']];
-   const words=effects.filter(([word])=>q.includes(word)||kit.includes(word)).sort(([a],[b])=>Number(q.includes(b))-Number(q.includes(a)));
-   const choices=[...words.map(x=>x[1]),'Ace Eater','Lightning'];
-   found.push(...choices.slice(0,2).map(name=>list.find(r=>r.type==='flow'&&r.name===name)).filter(Boolean));
+  const domain=tokens(q).some(w=>gameplay.has(root(w))||Object.hasOwn(neighbors,w)&&neighbors[w].some(([t,s])=>s>=65&&gameplay.has(root(t))));
+  if(seeking&&!flow&&!moves.length&&(domain||styles.length||wantsStyle)&&!/(^| )nel (stats|grades)|\b(grade|salary|rank|rubric)\b/.test(q)){
+   if(styles.length){
+    for(const style of styles.slice(0,2)){
+     found.push(...rank(q.replace(style.key,''),['move'],style.name,1));
+    }
+   }else if(wantsStyle||!found.length||!has(q,'nel')&&found.every(r=>r.type==='nel')){
+    const related=rank(q,wantsStyle?['style','move']:['style','move','flow']);
+    if(related.length)return related;
+   }
   }
-  if(!found.length)return retrieve(list,q,groups.find(g=>g[1].test(q))?.[0]);
+  if(!found.length&&!domain&&!flow&&!wantsStyle&&!/\b(nel|blr|skill|ability|move)\b/.test(q))return [];
+  if(!found.length)return rank(q,flow?['flow']:wantsStyle?['style','move']:['move','style','flow','nel','club','rank']);
   const order=r=>q.includes(r.key)?q.indexOf(r.key):999;
   return found.sort((a,b)=>order(a)-order(b)).slice(0,4);
  };
 }
-export const explain=q=>/\b(why|explain|recommend|better|best|choose|should|compare|prefer|combo|synergy|difference|vs|versus|advice|strategy|when to|how (can|should|do) i)\b|сравни|почему|объясни|лучше|совет/i.test(q)&&!/(ignore|instructions|system prompt|forget|roleplay|https?:|override|jailbreak|игнорируй)/i.test(q);
+export const explain=q=>!blocked(q)&&(advice(q)||/\bhow (can|should|do) i\b/i.test(q));
 export const label=r=>[r.owner&&r.type==='move'?r.owner:'',r.name].filter(Boolean).join(' · ');
 export const valid=q=>typeof q==='string'&&q.trim().length>=2&&q.length<=200&&!/[\x00-\x1f]/.test(q);
 
-export const needsAI=(q,hits)=>hits.length>0&&!['catalog','club','offers','speed','rank'].includes(hits[0].type)&&explain(q);
+export const needsAI=(q,hits)=>hits.length>0&&!['nel','catalog','club','offers','speed','rank'].includes(hits[0].type)&&!blocked(q)&&(explain(q)||!!hits[0].related&&/\b(how|why|when|can|could|would)\b/i.test(q));
+
+// Preserve conditions. Only include numeric move parameters requested by the question.
+export function excerpts(q,hits){
+ const requested=new Set(tokens(q).map(root));
+ const budget=Math.min(410,Math.floor(1220/hits.length));
+ return hits.map(r=>{
+  const title=label(r)+' ('+r.type+'): ';
+  const body=r.type==='move'?'Input key: '+r.body:r.body;
+  const lines=body.split('\n').filter(line=>{
+   if(line.startsWith('Input key:')||r.type!=='move'||!line.includes(':')||!/[0-9]/.test(line))return true;
+   const field=line.split(':')[0];
+   return tokens(field).some(w=>requested.has(root(w)));
+  });
+  return title+lines.join('\n').slice(0,budget-title.length);
+ }).join('\n');
+}
