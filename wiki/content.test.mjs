@@ -104,3 +104,5 @@ test('OG patch data is kept separate from tested values and includes all announc
 });
 
 test("Yukimiya revamp archive",()=>{const r=projectAnnouncements(reviewed,STYLES_WIKI.map(x=>x.id),FLOWS.map(x=>x.id));assert.equal(r["styles/yukimiya"].abilities.length,9);assert.equal(r["styles/yukimiya"].abilities.find(x=>x.name==="Goal in Time").input,"B");assert.ok(r.codes.some(x=>x.code==="YUKIMIYAREVAMP"));});
+
+import '../nel/model.test.mjs';

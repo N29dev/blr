@@ -3,6 +3,10 @@
 (() => {
   'use strict';
   const page = document.body.dataset.page || '';
+  for (const nav of document.querySelectorAll('.kb-sidebar nav,.kb-mobile-nav nav')) {
+    const anchor=nav.querySelector('a[href="/progression/"]');
+    if(anchor&&!nav.querySelector('a[href="/nel/"]')){const link=document.createElement('a');link.href='/nel/';link.textContent='Neo Egoist League';anchor.after(link);}
+  }
   // One directory of destinations shared by the quick-jump search and page footer.
   // Keep the private /tech/admin/ route out of public navigation.
   const links = [
@@ -11,6 +15,7 @@
     { group:'Wiki', icon:'👥', title:'Style directory', detail:'Search styles, kits and mastery', url:'/styles/' },
     { group:'Wiki', icon:'✦', title:'Flows', detail:'Browse flow profiles', url:'/flows/' },
     { group:'Wiki', icon:'📅', title:'Patch history', detail:'Documented game changes', url:'/updates/' },
+    { group:'Wiki', icon:'🏆', title:'Neo Egoist League (NEL)', detail:'Stat grades, salary, rank planner, teams and quests', url:'/nel/' },
     { group:'Wiki', icon:'🎯', title:'Mastery and counterplay', detail:'Practice, advanced usage and defensive guides', url:'/mastery/' },
     { group:'Play', icon:'⚽', title:'8v8 matches', detail:'Browse public 8v8 servers', url:'/servers/?mode=8v8' },
     { group:'Play', icon:'🏆', title:'Pro servers', detail:'Browse competitive public servers', url:'/servers/?mode=pro' },
@@ -191,7 +196,8 @@
         {label:'Style directory',href:'/styles/'},
         {label:'Mastery & counterplay',href:'/mastery/'},
         {label:'Patch history',href:'/updates/'},
-        {label:'Core mechanics',href:'/mechanics/'}
+        {label:'Core mechanics',href:'/mechanics/'},
+        {label:'Neo Egoist League',href:'/nel/'}
       ]},
       {category:'SUPPORT',title:'Get help',icon:'🛡️',links:[
         {label:'Ban appeals / Support',href:'/tech/#support'},

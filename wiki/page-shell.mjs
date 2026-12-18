@@ -14,7 +14,7 @@ export function updatePage(p,old,iconSpec){
  };
  h=h.replace(/<details class="kb-mobile-nav">[\s\S]*?<\/details>/,'');
  h=h.replace(/<aside class="kb-sidebar"><nav aria-label="Wiki navigation">([\s\S]*?)<\/nav><\/aside>/,(_,inside)=>{
-  const links=inside.replace(/ aria-current="(?:page|location)"/g,'').replace(/<a href="([^"]+)">/g,(m,u)=>u===active?'<a href="'+u+'" aria-current="'+(u===route?'page':'location')+'">':m);
+  const links=(inside.includes('href="/nel/"')?inside:inside.replace(/(<a href="\/progression\/"(?: aria-current="page")?>Progression<\/a>)/,'$1<a href="/nel/">Neo Egoist League</a>')).replace(/ aria-current="(?:page|location)"/g,'').replace(/<a href="([^"]+)">/g,(m,u)=>u===active?'<a href="'+u+'" aria-current="'+(u===route?'page':'location')+'">':m);
   return '<aside class="kb-sidebar"><nav aria-label="Wiki navigation">'+links+'</nav></aside>';
  });
  const side=h.match(/<aside class="kb-sidebar"><nav aria-label="Wiki navigation">([\s\S]*?)<\/nav><\/aside>/);
