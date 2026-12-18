@@ -11,6 +11,7 @@ const kits={...DERIVED_KITS,...NAGI_CATALOG};
 for(const {id,name,groupLabel} of STYLES_WIKI){
  const url='/styles/'+id+'/', kit=kits[id], entries=kit?.entries||[];
  add('style',name,url,(id==='nagi'?'Nagi and NEL Nagi share a kit. Mastery moves are NEL quest upgrades. ':'' )+groupLabel+' · Wiki snapshot\n'+[...new Set(entries.map(e=>e.kit))].map(k=>k+': '+entries.filter(e=>e.kit===k).map(e=>e.name+' ('+e.input+(id==='nagi'&&e.variant?.startsWith('Mastery')?' NEL':'')+')').join(', ')).join('\n'));
+ rows.at(-1).rarity=groupLabel;
  for(const e of entries){
   const impl=e.implementations?.[0];
   const stats=(e.stats||impl?.stats||[]).filter(x=>!/^Scheduled callback/.test(x.label)).slice(0,6);
@@ -21,10 +22,11 @@ for(const {id,name,groupLabel} of STYLES_WIKI){
  if(tech.length)add('tech',name+' tech','/tech/',POLICY.asOf+' snapshot. Check current rules.\n'+tech.map(t=>t.name+' · '+t.status).join('\n'),name);
 }
 const clean=s=>s.replace(/<[^>]+>/g,' ').replace(/&amp;/g,'&').replace(/&#(?:39|x27);/g,"'").replace(/\s+/g,' ').trim();
-for(const {id,name} of FLOWS){
+for(const {id,name,rarity,unobtainable} of FLOWS){
  const html=readFileSync('flows/'+id+'/index.html','utf8');
  const parts=['flow-kicker','flow-summary','flow-meta','flow-kpis'].map(c=>clean(html.split('class="'+c+'"')[1]?.split(/<\/p>|<\/header>|<\/section>/)[0].replace(/^[^>]*>/,'')||''));
  add('flow',name,'/flows/'+id+'/',parts.filter(Boolean).join('\n'));
+ Object.assign(rows.at(-1),{rarity,unobtainable});
 }
 const note='NEL v'+DATA.version+' · Config only. Server calculation unverified.';
 for(const [stat,s,a,b,c] of DATA.rubrics)add('nel',stat,'/nel/', 'S ≥ '+s+'   A ≥ '+a+'   B ≥ '+b+'   C ≥ '+c+'   D < '+c+' per match.\n'+note);

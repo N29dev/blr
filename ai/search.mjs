@@ -8,10 +8,97 @@ const clubAliases={
  real:['real madrid','real fc','реал'],manshine:['manshine city','manshin','маншайн'],
  barcha:['barca','барча'],ubers:['uber','уберс']
 };
+// Group the public wiki records at query time. Counts never come from a prompt.
+export function withRoster(rows,{STYLES_WIKI,FLOWS}){
+ const byUrl=new Map(rows.map(r=>[r.type+r.url,r]));
+ const merge=(type,r)=>{
+  const url='/'+type+'s/'+r.id+'/';
+  return {...byUrl.get(type+url),type,name:r.name,url,owner:'',
+   body:byUrl.get(type+url)?.body||r.groupLabel||r.rarity,
+   rarity:r.groupLabel||r.rarity,unobtainable:r.unobtainable};
+ };
+ return [...rows.filter(r=>!['style','flow'].includes(r.type)),
+  ...STYLES_WIKI.map(r=>merge('style',r)),...FLOWS.map(r=>merge('flow',r))];
+}
+const groups=[
+ ['flow',/\bflows?\b|флоу/,'Flows','/flows/'],
+ ['style',/\bstyles?\b|стил[ьяеи]/,'Styles','/styles/'],
+ ['move',/\b(moves?|ability|abilities|skills?)\b/,'Ability entries','/abilities/'],
+ ['club',/\b(clubs?|teams?)\b/,'Clubs','/nel/#teams']
+];
+function summarize(q,list){
+ const count=/\b(how many|number of|amount of|count|total|quantity|list|show all|all|what are the)\b|сколько|список/.test(q);
+ if(!count||/\b(best|worst|recommend|compare|should|better)\b/.test(q))return [];
+ const out=[];
+ for(const [type,pattern,title,url] of groups){
+  if(!pattern.test(q))continue;
+  let subset=list.filter(r=>r.type===type),scope=[];
+  const tiers=[...new Set(subset.map(r=>r.rarity).filter(Boolean))];
+  const selected=tiers.filter(t=>has(q,norm(t))||(t==='Dev'&&/\bdevelopers?\b/.test(q)));
+  const exclude=/\b(except|without|exclude|excluding|non)\b/.test(q);
+  if(selected.length&&!/\bincluding\b/.test(q)){
+   subset=subset.filter(r=>selected.includes(r.rarity)!==exclude);
+   scope.push((exclude?'excluding ':'')+selected.join(' / '));
+  }
+  if(type==='flow'&&/\b(unobtainable|obtainable|available)\b/.test(q)){
+   const unavailable=has(q,'unobtainable')!==exclude;
+   subset=subset.filter(r=>r.unobtainable===unavailable);
+   scope.push(unavailable?'flagged unobtainable':'not flagged unobtainable');
+  }
+  if(type==='style'&&/\b(available|obtainable|unobtainable|vaulted)\b/.test(q))continue;
+  if(type==='move'){
+   const owner=list.find(r=>r.type==='style'&&has(q,r.key));
+   if(owner){subset=subset.filter(r=>r.owner===owner.name);scope.push(owner.name)}
+  }
+  // Avoid returning a full category total for a question with extra conditions.
+  const ignored=new Set('a an the in is of on this to there are how many what currently now game ingame total number amount count quantity list show me give we have can you all do does blr blue lock rivals including include and or plus without except exclude excluding non obtainable unobtainable developers developer right available today please'.split(' '));
+  const remainder=q.split(' ').filter(w=>!ignored.has(w)&&!groups.some(g=>g[1].test(w))&&!selected.some(t=>norm(t).split(' ').includes(w))&&!scope.some(t=>norm(t).split(' ').includes(w)));
+  if(/^[a-z0-9 ]+$/.test(q)&&remainder.length){
+   const keywords=terms(remainder.join(' '));
+   if(!keywords.length)continue;
+   subset=subset.filter(r=>{
+    const words=new Set(terms(r.body+' '+r.name));
+    return keywords.every(w=>words.has(w));
+   });
+   if(!subset.length)continue;
+   scope.push('mentions '+keywords.join(' + '));
+  }
+  const buckets=new Map();
+  for(const r of subset){
+   const name=r.rarity||r.owner||title;
+   if(!buckets.has(name))buckets.set(name,[]);
+   buckets.get(name).push(r.name);
+  }
+  const details=[...buckets].sort((a,b)=>b[1].length-a[1].length).map(([key,names])=>key+' · '+names.length+(/\blist\b|список/.test(q)||subset.length<=12?' — '+names.sort().join(', '):''));
+  const note={style:'The wiki groups base and NEL variants together.',flow:'Developer and unavailable flows are included unless filtered.',move:'Variants can have separate entries.'}[type];
+  out.push({name:title+(scope.length?' · '+scope.join(', '):''),type:'catalog',url,
+   body:[subset.length+' '+title.toLowerCase()+' in the wiki catalog.',note,...details].filter(Boolean).join('\n')});
+ }
+ return out;
+}
+const stop=new Set('what which where when why how are there that this the can does have has for from and with give gives get you your any best should use increase boost more flow flows style styles ability abilities moves game blr rivals who all about could please tell show find'.split(' '));
+function terms(text){
+ return [...new Set(norm(text).split(' ').filter(w=>w.length>2&&!stop.has(w)).map(w=>w.replace(/s$/,'').replace(/^shooting$/,'shot').replace(/^passing$/,'pass')))];
+}
+function retrieve(list,q,type){
+ const words=terms(q);
+ if(!words.length)return [];
+ const matches=[];
+ for(const r of list){
+  if(type&&r.type!==type)continue;
+  const body=new Set(terms(r.body));
+  const score=words.reduce((n,w)=>n+Number(body.has(w)),0);
+  if(score>=Math.ceil(words.length*.6))matches.push({...r,score,related:true});
+ }
+ return matches.sort((a,b)=>b.score-a.score||a.body.length-b.body.length).slice(0,4);
+}
+
 export function index(rows){
  const list=rows.map(r=>({...r,key:norm(r.name)})).sort((a,b)=>b.key.length-a.key.length);
  return function search(query){
   const q=norm(query.normalize('NFD').replace(/[\u0300-\u036f]/g,''));
+  const summary=summarize(q,list);
+  if(summary.length)return summary;
   const offer=/\b(clubs?|teams?|contracts?|offers?|join|sign|eligibility|qualify|requirements?|reqs?|nel)\b|контракт|оффер|клуб/.test(q);
   const clubs=list.filter(r=>r.type==='club'&&[r.key,...(clubAliases[r.key]||[])].some(alias=>
    (alias!=='real'||offer||q==='real')&&has(q,alias)));
@@ -43,6 +130,10 @@ export function index(rows){
    const kits=styles.filter(s=>!moves.some(m=>m.owner===s.name));
    found=[...flows,...moves,...kits];
   }else if(/^(nel|nel grades|nel requirements|nel stats|нел)$/.test(q))found=list.filter(r=>r.key==='grades');
+  if(flow&&!flows.length&&!styles.length&&!moves.length){
+   const related=retrieve(list,q,'flow');
+   if(related.length)return related;
+  }
   if(flow&&!flows.length&&explain(query)){
    // Match relevant effects to the kit, with broadly useful alternatives.
    const kit=found.map(r=>r.body).join(' ').toLowerCase();
@@ -51,7 +142,7 @@ export function index(rows){
    const choices=[...words.map(x=>x[1]),'Ace Eater','Lightning'];
    found.push(...choices.slice(0,2).map(name=>list.find(r=>r.type==='flow'&&r.name===name)).filter(Boolean));
   }
-  if(!found.length)return [];
+  if(!found.length)return retrieve(list,q,groups.find(g=>g[1].test(q))?.[0]);
   const order=r=>q.includes(r.key)?q.indexOf(r.key):999;
   return found.sort((a,b)=>order(a)-order(b)).slice(0,4);
  };
@@ -60,4 +151,4 @@ export const explain=q=>/\b(why|explain|recommend|better|best|choose|should|comp
 export const label=r=>[r.owner&&r.type==='move'?r.owner:'',r.name].filter(Boolean).join(' · ');
 export const valid=q=>typeof q==='string'&&q.trim().length>=2&&q.length<=200&&!/[\x00-\x1f]/.test(q);
 
-export const needsAI=(q,hits)=>hits.length>0&&!['club','offers','speed','rank'].includes(hits[0].type)&&explain(q);
+export const needsAI=(q,hits)=>hits.length>0&&!['catalog','club','offers','speed','rank'].includes(hits[0].type)&&explain(q);

@@ -1,4 +1,4 @@
-import {index,label,valid,needsAI} from './search.mjs?v=2';
+import {index,withRoster,label,valid,needsAI} from './search.mjs?v=3';
 const $=s=>document.querySelector(s), log=$('#log'), form=$('form'), input=$('input'), hint=$('#hint'), clear=$('#clear');
 const storage='blr-guide-1';
 let history=[],find,busy=false;
@@ -22,10 +22,10 @@ function render({q,answer,note},hits){
  if(!hits.length){
   el(box,'p','I couldn’t match that to a wiki entry. Try a move, flow or club name like “Trap Shot”, “Lightning flow” or “Bastard offer”.');
  }else{
-  el(box,'small',hits.some(r=>r.type==='move'||r.type==='flow')?'Wiki · Client data, live values may differ':'Wiki reference');
+  el(box,'small',hits[0].related?'Related wiki entries':hits[0].type==='catalog'?'Wiki count':hits.some(r=>r.type==='move'||r.type==='flow')?'Wiki · Client data, live values may differ':'Wiki reference');
   for(const r of hits){
    const details=el(box,'details');details.open=!answer;
-   el(details,'summary',label(r)+' · '+r.type);
+   el(details,'summary',r.type==='catalog'?label(r):label(r)+' · '+r.type);
    el(details,'p',r.body);
   }
  }
@@ -61,8 +61,9 @@ form.onsubmit=e=>{e.preventDefault();ask(input.value)};
 for(const b of document.querySelectorAll('.ideas button'))b.onclick=()=>ask(b.lastChild.textContent);
 clear.onclick=()=>{history=[];log.replaceChildren();save();state();input.focus()};
 try{
- const rows=await (await fetch('./guide.json?v=2')).json();
- find=index(rows);
+ const rows=await (await fetch('./guide.json?v=3')).json();
+ const wiki=await import('../wiki/content.mjs?v=5').catch(()=>null);
+ find=index(wiki?withRoster(rows,wiki):rows);
  try{history=JSON.parse(localStorage.getItem(storage)||'[]').filter(t=>valid(t.q)).slice(-12)}catch{}
  for(const entry of history)render(entry,find(entry.q));
  state();
