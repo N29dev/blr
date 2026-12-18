@@ -1,0 +1,7 @@
+# Ask BL:R
+
+From repository root run `node tools/guide/build.mjs && node tools/guide/test.mjs` (Node 24) after guide data changes. Publish ai/guide.json together with the updated Worker. Site files are static. The chat reads local records before deciding whether to ask for a short explanation. Only the current question (with resolved topic names for short follow-ups) leaves the browser. The last 12 turns persist in local storage.
+
+Deploy worker.mjs as the entry module of blr-guide with ai/search.mjs as search.mjs and a records.mjs module containing "export default " followed by ai/guide.json. Bind Workers AI as AI, D1 blr-guide-limits as DB (schema.sql for new databases only), and a rate limiter named LIMIT (8 per 60 seconds, namespace 712091). Enable workers.dev. No R2 or external provider. POST /ask accepts JSON with a q field from https://blr.n29.kz.
+
+D1 holds a daily IP hash and count, plus a daily hash of each answered question and its source excerpts with generated answer. Old rows are purged on successful new generations. Cache hits skip daily generation limits. Failed AI calls count as attempts. The 450 daily attempts cap is independent of the account-wide Neuron quota. Keep Workers Free for hard provider cutoff. The wiki remains available on errors.

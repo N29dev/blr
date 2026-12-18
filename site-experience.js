@@ -10,6 +10,7 @@
   // One directory of destinations shared by the quick-jump search and page footer.
   // Keep the private /tech/admin/ route out of public navigation.
   const links = [
+    { group:'Wiki', icon:'✦', title:'Ask BL:R', detail:'AI guide, move stats and flow comparisons', url:'/ai/' },
     { group:'Play', icon:'🌐', title:'Public server finder', detail:'Compare sampled Roblox server regions and open slots', url:'/servers/' },
     { group:'Wiki', icon:'📚', title:'BL:R Hub', detail:'Game knowledge, abilities, progression and mechanics', url:'/' },
     { group:'Wiki', icon:'👥', title:'Style directory', detail:'Search styles, kits and mastery', url:'/styles/' },
@@ -435,10 +436,12 @@
     const links=document.querySelector('.n29-nav .n29-nav-links');
     if(links){
       const before=links.querySelector('a[href="/tech/"]')||links.querySelector('.n29-nav-support');
+      add(links,'/ai/','Ask BL:R',links.querySelector('a[href="/styles/"]'));
       add(links,'/replays/','Replays',before);
     }
     for(const menu of document.querySelectorAll('.kb-sidebar nav,.kb-mobile-nav nav')){
       const mechanics=menu.querySelector('a[href="/mechanics/"]');
+      add(menu,'/ai/','Ask BL:R',menu.querySelector('a[href="/styles/"]'));
       add(menu,'/replays/','Replay Studio',menu.querySelector('a[href="/tech/#support"]'));
     }
   }
