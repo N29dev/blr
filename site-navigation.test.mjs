@@ -19,7 +19,7 @@ test('all major BLR pages use the portfolio-inspired shared navbar and styleshee
     assert.ok(source.includes('class="n29-nav"'),page+' lacks shared nav');
     assert.ok(source.includes('/site-unify.css?v=3'),page+' lacks theme');
     assert.ok(/\/site-responsive\.css\?v=[23]/.test(source),page+' missing shared mobile/search stylesheet');
-    assert.ok(/\/site-experience\.js\?v=[56]/.test(source),page+' lacks searchable quick nav');
+    assert.ok(/\/site-experience\.js\?v=[567]/.test(source),page+' lacks searchable quick nav');
     assert.ok(source.includes('family=Space+Grotesk'),page+' lacks portfolio headline font');
     assert.ok(source.includes('family=DM+Sans'),page+' lacks portfolio body font');
     assert.ok(source.includes(['tools/index.html','clipper.html','tiktok-downloader.html'].includes(page)?'href="/tools/"':'href="/styles/"'),page+' knowledge or creator route');
@@ -70,7 +70,7 @@ test('skip link is shared and search UI is the same on each page',()=>{
                      'tech/index.html','clipper.html','tiktok-downloader.html','leaderboard/index.html']){
     const html=read(page);
     assert.ok(/\/site-responsive\.css\?v=[23]/.test(html),page);
-    assert.ok(/\/site-experience\.js\?v=[56]/.test(html),page);
+    assert.ok(/\/site-experience\.js\?v=[567]/.test(html),page);
   }
   const css=read('site-responsive.css');
   assert.ok(css.includes('a.skip-link:focus'));

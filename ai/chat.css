@@ -11,7 +11,8 @@ button:disabled{opacity:.5;cursor:wait}
 #clear{font-size:14px;color:#bbcee7}
 #welcome{margin:auto;text-align:center;padding:36px 0}
 #welcome svg{filter:drop-shadow(0 0 24px #429cff77)}
-h1{font-size:clamp(32px,6vw,54px);letter-spacing:-.055em;line-height:1.16;margin:12px 0}
+h1{font:var(--hub-display);font-size:clamp(38px,6vw,64px);text-transform:uppercase;letter-spacing:-.01em;margin:12px 0}
+h1 em{background:none;color:var(--hub-blue);font-style:inherit}
 em{background:linear-gradient(110deg,#89e7ff,#ac9cff);background-clip:text;color:transparent;font-style:normal}
 main p{margin:0;color:#aec1db}
 .ideas{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:34px auto 0;width:min(700px,100%)}

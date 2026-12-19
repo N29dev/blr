@@ -22,3 +22,17 @@ test('decorative animation respects reduced motion and visibility',()=>{
 });
 
 test('wiki uses the shared hub tokens and collapsible navigation',()=>{const css=read('./wiki/wiki.css');assert.ok(css.includes('var(--n29-main,#070b12)'));assert.ok(css.includes('.kb-layout:has(.kb-mobile-nav)>.kb-sidebar{display:none}'));assert.ok(!read('./site-living.css').includes('.kb-tile'));});
+
+test('homepage search and directory shortcuts precede the dated patch feature',()=>{
+ const home=read('./index.html');
+ const heading=home.match(/<header class="kb-heading">([\s\S]*?)<\/header>/)?.[1] || '';
+ assert.match(heading,/<form [^>]*action="\/search\/"/);
+ assert.match(heading,/<label for="kb-search">/);
+ assert.match(heading,/<input id="kb-search" name="q"/);
+ const shortcuts=home.match(/<div class="kb-hero-actions">([\s\S]*?)<\/div>/)?.[1] || '';
+ for(const path of ['styles','flows','servers','replays','ai','experiments']){
+  assert.ok(shortcuts.includes('href="/'+path+'/"'),path);
+ }
+ assert.ok(home.indexOf('kb-preview')>home.indexOf('kb-hero-actions'));
+ assert.ok(home.indexOf('kb-featured-update')>home.lastIndexOf('kb-preview'));
+});

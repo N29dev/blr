@@ -298,3 +298,22 @@ dialog.site-command-dialog .site-command-help{
   .n29-nav-inner:has(>.n29-scroll-primary):not(:has(>.n29-account-nav)){grid-template-columns:minmax(0,1fr) auto!important;grid-template-areas:"brand search" "links links"!important}
   .n29-nav-inner.n29-has-presence:has(>.n29-scroll-primary):not(:has(>.n29-account-nav)){grid-template-areas:"brand search" "presence presence" "links links"!important}
 }
+
+/* Barlow Condensed, SIL OFL 1.1, see fonts/Barlow-OFL.txt */
+@font-face{font-family:BarlowCondensed;font-style:italic;font-weight:800;font-display:swap;src:url(/fonts/barlow-condensed-800-italic.woff2) format("woff2")}
+/* Shared matchday header */
+:root{--hub-blue:#79bcff;--hub-edge:#253345;--hub-display:italic 800 1em/1 BarlowCondensed,"Arial Narrow",sans-serif}
+html body .n29-nav{background:#090f18!important;border-bottom:1px solid var(--hub-edge)!important;box-shadow:none!important}
+html body .n29-nav .n29-nav-mark{background:#2873ff!important;color:white!important;border-radius:4px!important;transform:skew(-8deg);box-shadow:none!important}
+html body .n29-nav .n29-nav-brand{letter-spacing:-.035em}
+html body .n29-nav .n29-nav-links a{border-radius:0!important;background:transparent!important;border-color:transparent!important;box-shadow:none!important}
+html body .n29-nav .n29-nav-links a:is([aria-current=page],:hover,:focus-visible){color:white!important;box-shadow:inset 0 -3px #478fff!important}
+html body .n29-nav :is(.n29-nav-search,.n29-account-nav){border-radius:6px!important;background:#111d2b!important}
+html body:is([data-page=servers],[data-page=customs]) .hero{
+ border-radius:10px!important;background:linear-gradient(110deg,#101e33,#0a1424 65%,#112f66)!important;
+ padding:clamp(20px,3vw,40px)!important;box-shadow:none!important}
+html body:is([data-page=servers],[data-page=customs],[data-page=tech]) .hero h1,
+html body[data-page=replays] main>header h1{
+ font:var(--hub-display)!important;font-size:clamp(40px,5vw,74px)!important;text-transform:uppercase;letter-spacing:-.01em!important;color:white!important}
+html body:is([data-page=servers],[data-page=customs],[data-page=tech]) .hero h1 span{background:none!important;color:var(--hub-blue)!important;-webkit-text-fill-color:currentColor!important}
+html body[data-page=replays] main>header h1{font-size:clamp(32px,3vw,44px)!important}
