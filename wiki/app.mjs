@@ -78,3 +78,19 @@ renderWikiIcons();
 
 if(/^\/(?:styles\/[a-z0-9-]+|flows\/[a-z0-9-]+|updates|codes|abilities|mechanics|progression|evolutions|cosmetics)\/$/.test(location.pathname))import('./announcement-ui.mjs?v=60').then(m=>m.hydrateAnnouncements()).catch(()=>{});
 
+
+// Only the home search offers completions. Reuse the local index and keep
+// normal form submission for aliases, partial queries and no-script clients.
+const hubSuggestions=$('hub-suggestions');
+if(hubSuggestions){
+  const search=$('kb-search');
+  search.addEventListener('input',()=>{
+    const options=searchWiki(search.value).slice(0,6).map(item=>{
+      const option=document.createElement('option');
+      option.value=item.name;
+      option.label=item.kind;
+      return option;
+    });
+    hubSuggestions.replaceChildren(...options);
+  });
+}

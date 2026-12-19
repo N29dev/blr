@@ -36,3 +36,16 @@ test('homepage search and directory shortcuts precede the dated patch feature',(
  assert.ok(home.indexOf('kb-preview')>home.indexOf('kb-hero-actions'));
  assert.ok(home.indexOf('kb-featured-update')>home.lastIndexOf('kb-preview'));
 });
+
+test('home keeps game icons and groups the directory into compact sections',()=>{
+ const home=read('./index.html');
+ for(const type of ['styles','flows']){
+  assert.equal(home.split('class="kb-icon kb-'+type+'"').length-1,6);
+ }
+ const directory=home.match(/<nav class="hub-index"[^>]*>([\s\S]*?)<\/nav>/)?.[1] || '';
+ assert.equal(directory.split('<section>').length-1,4);
+ const routes=[...directory.matchAll(/href="([^"]+)"/g)].map(m=>m[1]);
+ assert.equal(new Set(routes).size,16);
+ for(const path of ['/matches/','/players/','/tech/#support','/nel/','/codes/'])assert.ok(routes.includes(path));
+ assert.ok(home.includes('list="hub-suggestions"')&&home.includes('id="hub-suggestions"'));
+});
