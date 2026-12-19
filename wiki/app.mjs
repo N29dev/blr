@@ -64,7 +64,7 @@ function renderWikiIcons(){
     if(spec.master)icon.dataset.master='true';
     if(!isFlow||spec.master){
       // Offset adjacent styles without timers or random changes on reload.
-      if(!spec.master)icon.style.setProperty('--kb-idle-delay',-(animatedIcons.length*1370%9000)+'ms');
+      if(!spec.master)icon.style.setProperty('--kb-idle-delay',-(animatedIcons.length*1370%7000)+'ms');
       animatedIcons.push(icon);
     }
     const already=Array.from(icon.querySelectorAll('.kb-icon-line'),n=>n.textContent);
