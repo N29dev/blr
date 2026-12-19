@@ -14,11 +14,11 @@
 <div id="rank" class="row" style="margin:14px 0"></div>
 <section id="results" aria-live="polite"></section>
 <details><summary>How values work</summary>
-<p>Each move has four editable ratings for scoring, building play, defending and saving. A blocked move contributes zero. An unresolved condition halves the estimate. A partly exhausted two-use sequence retains 75% of its rating after the recast lock. These weights are design choices.</p>
+<p>Each move has four fixed ratings for scoring, building play, defending and saving. A blocked move contributes zero. An unresolved condition halves the estimate. A partly exhausted two-use sequence retains 75% of its rating after the recast lock. These weights are design choices.</p>
 <p>The best option sets the score. A different key adds up to 20% of the gap to 10, scaled by its rating. This keeps overlapping options from counting twice. The cost shown is the score lost if that key becomes unavailable immediately in the same situation. A recast can restore value later.</p>
-<p>Only modeled actions count. All goalkeepers get Dive and Slide. Other shared actions and unsupported styles are excluded. Compare Rare styles in the same role. Cooldowns, targeting, protection, server checks and move outcomes can differ in game. Ratings last until you reload. A positive rating never guarantees a save or hit.</p>
+<p>Only modeled actions count. All goalkeepers get Dive and Slide. Other shared actions and unsupported styles are excluded. Compare Rare styles in the same role. Cooldowns, targeting, protection, server checks and move outcomes can differ in game. A positive rating never guarantees a save or hit.</p>
 <a href="https://github.com/N29dev/blr/blob/main/wiki/rare-lua-review.mjs" target="_blank" rel="noopener">Reviewed Rare mechanics ↗</a></details>
-<button id="reset">Reset scenarios and ratings</button>
+<button id="reset">Reset scenario</button>
 </main><script>
 if(location.search==='?embed')document.body.className='embed';
 const $=id=>document.getElementById(id),styles=['Isagi','Kurona','Gagamaru','Chigiri','Raichi','GK basics'],tasks=['Finish','Build play','Defend','Save'],fields={};
@@ -35,7 +35,6 @@ for(let k of ['C','V','B','Dive','Slide'])field('timers',k,k+' remaining · s','
 for(let [k,v] of Object.entries({vision:'Vision Stoppage enabled',parkour:'Parkour Shot enabled',spentV:'Panther first use spent',spentB:'Blast first use spent'}))field('follow',k,v);
 field('follow','chem','Isagi mastery reaction',['None','Hiori','Bachira']);
 const presets=[['Build from midfield',{}],['Stop a dribbler',{style:1,task:2,ball:2,dribbling:true}],['Aerial save',{style:2,role:1,task:3,box:true,ball:3,awake:true}],['Dive in progress',{style:2,role:1,task:3,box:true,ball:3,diving:true,Dive:4}],['Finish in the box',{style:0,task:0,awake:true}]];
-let edits=new Map();
 function loadPreset(data){
  let state={...defaults,...data};for(let [k,e] of Object.entries(fields)){if(e.type==='checkbox')e.checked=!!state[k];else e.value=state[k]??0}render()
 }
@@ -45,7 +44,7 @@ function evaluate(s,index){
  const on=!own&&'Needs possession',off=own&&'Needs no possession',ground=!s.ground&&'Must be grounded',target=!s.target&&'Needs an eligible teammate',free=!loose&&'Needs a loose ball',box=!s.box&&'Outside own penalty area',anchor=s.anchored&&'Ball anchored';
  function add(key,name,ratings,checks=[],note='',uncertain='',charge=false){
  const id=(key.length>1?'GK':index)+'/'+name+'/'+s.task;
- const base=edits.get(id)??ratings[s.task];
+ const base=ratings[s.task];
  const block=[s.spectator&&'Spectating',s.locked&&'Actions locked',s.rag&&'Ragdolled',s[key]>0&&key+' ready in '+s[key]+'s',...checks].find(Boolean);
  const doubt=[uncertain,s.protected&&'Protection interaction unverified'].filter(Boolean).join(' · ');
  const value=block?0:base*(doubt ? 0.5 : 1)*(charge ? 0.75 : 1);
@@ -126,12 +125,11 @@ function render(){
  node(row,'b',move.block?'Blocked':move.value.toFixed(1)+' / 10');
  if(!move.block){let bar=node(card,'progress','');bar.max=10;bar.value=move.value;bar.setAttribute('aria-label',move.name+' fit');node(card,'small',(move.doubt?'Conditional · '+move.doubt:'Modeled checks passed')+(move.charge?' · second use':'')+' · Cost if spent '+move.cost.toFixed(1))}
  node(card,'p',[move.block,move.note].filter(Boolean).join('. '));
- let details=node(card,'details','');node(details,'summary','Adjust rating');let label=node(details,'label',tasks[s.task]+' value before conditions · '+move.base);let input=node(label,'input','');input.type='range';input.min=0;input.max=10;input.step=1;input.value=move.base;input.onchange=()=>{edits.set(move.id,+input.value);render()}
  }
 }
 function clearSlots(){for(let id of ['C','V','B','chem'])fields[id].value=0;for(let id of ['spentV','spentB','vision','parkour'])fields[id].checked=false}
 $('setup').onsubmit=e=>e.preventDefault();
 $('setup').onchange=e=>{if([fields.style,fields.awake,fields.mastery].includes(e.target))clearSlots();if(e.target===fields.diving&&fields.diving.checked)fields.role.value=1;if(+fields.role.value===0)fields.diving.checked=false;render()};
 for(let [label,data] of presets)node($('presets'),'button',label).onclick=()=>loadPreset(data);
-$('reset').onclick=()=>{edits.clear();loadPreset({})};loadPreset({});
+$('reset').onclick=()=>{loadPreset({})};loadPreset({});
 </script></body></html>
