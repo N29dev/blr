@@ -1,0 +1,137 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>8v8 style values · BL:R Hub</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#edf5ff;background:#0b1321;font:16px/1.5 system-ui,sans-serif;color-scheme:dark}main{width:min(950px,94%);margin:22px auto}a,small,summary{color:#94dafe}h1{font-size:clamp(26px,4vw,40px);letter-spacing:-.04em;margin:14px 0 4px}p{color:#bbcee4;margin:5px 0 14px}fieldset,details,article{border:1px solid #30435b;border-radius:13px;padding:14px;background:#101e31;margin:12px 0;min-width:0}summary{cursor:pointer;font-weight:650}button,select,input{font:inherit;color:inherit;background:#162c45;border:1px solid #425c76;padding:9px;border-radius:8px;max-width:100%;min-width:0}select,input[type=number]{width:100%}button{cursor:pointer}button:hover,button[aria-pressed=true]{background:#95dcff;color:#071426}label{display:block;color:#cad9ed;font-size:14px}input[type=checkbox]{width:17px;height:17px;vertical-align:middle;accent-color:#82d3ff}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(165px,100%),1fr));gap:12px;margin:12px 0}.row{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.spread{justify-content:space-between}h2{font-size:20px;margin:0}b{color:#a7ebcd}article p,details p{font-size:14px}article details{padding:8px 0;background:transparent;border:0;margin:0}progress{width:100%;accent-color:#80dfc6;height:10px}#rank button{font-size:14px}body.embed main{margin:8px auto}body.embed h1,body.embed nav{display:none}body.embed{background:#101d30}output{font-size:15px}small{display:block;font-size:13px}button:focus-visible,summary:focus-visible{outline:3px solid #a8dfff}
+</style></head><body><main>
+<nav><a href="/replays/">← Replay Studio</a></nav><h1>8v8 style values</h1>
+<p>Compare the options a player has right now. Scores are coaching estimates out of 10. They measure fit for the chosen task, not win probability.</p>
+<div class="row" id="presets"></div>
+<form id="setup">
+<div class="grid" id="mainFields"></div>
+<details><summary>Position, ball and move conditions</summary><div class="grid" id="numbers"></div><div class="grid" id="flags"></div></details>
+<details><summary>Cooldowns and follow-ups</summary><p>Enter seconds remaining. Changing style, awakening or mastery clears style timers and follow-ups. Zero means you assume the action is ready. Slot timers apply to the selected style only.</p><div class="grid" id="timers"></div><div class="grid" id="follow"></div></details>
+</form>
+<small id="state"></small>
+<div id="rank" class="row" style="margin:14px 0"></div>
+<section id="results" aria-live="polite"></section>
+<details><summary>How values work</summary>
+<p>Each move has four editable ratings for scoring, building play, defending and saving. A blocked move contributes zero. An unresolved condition halves the estimate. A partly exhausted two-use sequence retains 75% of its rating after the recast lock. These weights are design choices.</p>
+<p>The best option sets the score. A different key adds up to 20% of the gap to 10, scaled by its rating. This keeps overlapping options from counting twice. The cost shown is the score lost if that key becomes unavailable immediately in the same situation. A recast can restore value later.</p>
+<p>Only modeled actions count. All goalkeepers get Dive and Slide. Other shared actions and unsupported styles are excluded. Compare Rare styles in the same role. Cooldowns, targeting, protection, server checks and move outcomes can differ in game. Ratings last until you reload. A positive rating never guarantees a save or hit.</p>
+<a href="https://github.com/N29dev/blr/blob/main/wiki/rare-lua-review.mjs" target="_blank" rel="noopener">Reviewed Rare mechanics ↗</a></details>
+<button id="reset">Reset scenarios and ratings</button>
+</main><script>
+if(location.search==='?embed')document.body.className='embed';
+const $=id=>document.getElementById(id),styles=['Isagi','Kurona','Gagamaru','Chigiri','Raichi','GK basics'],tasks=['Finish','Build play','Defend','Save'],fields={};
+const defaults={style:1,task:1,role:0,ball:0,mastery:0,range:105,enemy:16,distance:45,height:23,vertical:13,stamina:80,ground:true,target:true,forward:true,near:true,box:false,diving:false,awake:false,air:true};
+function field(group,id,title,opts){
+ let label=document.createElement('label');label.textContent=title+' ';let el=document.createElement(Array.isArray(opts)?'select':'input');
+ if(Array.isArray(opts))opts.forEach((v,n)=>el.add(new Option(v,n)));else{el.type=opts||'checkbox';if(opts){el.min=0;el.step='any'}}
+ label.append(el);$(group).append(label);fields[id]=el;el.id=id
+}
+field('mainFields','style','Style',styles);field('mainFields','role','Role',['Outfield','Goalkeeper']);field('mainFields','task','Task',tasks);field('mainFields','ball','Possession',['You','Teammate','Opponent','Loose ball']);field('mainFields','mastery','Enabled mastery · Isagi / Chigiri',['None','I','II','III','IV']);
+for(let [k,v] of Object.entries({enemy:'Opponent distance',range:'Teammate distance',distance:'Ball distance',height:'Ball world Y',vertical:'Vertical separation',stamina:'Stamina'}))field('numbers',k,v+(k==='stamina'?'':' · studs'),'number');
+for(let [k,v] of Object.entries({awake:'Awakened',ground:'Grounded',box:'In own penalty area',diving:'Currently diving',air:'Aerial ball',target:'Eligible teammate',forward:'Target ahead',near:'Eligible nearby opponent',dribbling:'Opponent dribbling',anchored:'Ball anchored',trap:'Trapping',protected:'Relevant target protected',locked:'Actions locked',rag:'Ragdolled',spectator:'Spectating',inBox:'In Demon King selection box'}))field('flags',k,v);
+for(let k of ['C','V','B','Dive','Slide'])field('timers',k,k+' remaining · s','number');
+for(let [k,v] of Object.entries({vision:'Vision Stoppage enabled',parkour:'Parkour Shot enabled',spentV:'Panther first use spent',spentB:'Blast first use spent'}))field('follow',k,v);
+field('follow','chem','Isagi mastery reaction',['None','Hiori','Bachira']);
+const presets=[['Build from midfield',{}],['Stop a dribbler',{style:1,task:2,ball:2,dribbling:true}],['Aerial save',{style:2,role:1,task:3,box:true,ball:3,awake:true}],['Dive in progress',{style:2,role:1,task:3,box:true,ball:3,diving:true,Dive:4}],['Finish in the box',{style:0,task:0,awake:true}]];
+let edits=new Map();
+function loadPreset(data){
+ let state={...defaults,...data};for(let [k,e] of Object.entries(fields)){if(e.type==='checkbox')e.checked=!!state[k];else e.value=state[k]??0}render()
+}
+function state(){return Object.fromEntries(Object.entries(fields).map(([k,e])=>[k,e.type==='checkbox'?e.checked:Math.max(0,+e.value||0)]))}
+function evaluate(s,index){
+ const moves=[],own=s.ball===0,gk=s.role===1,loose=s.ball===3,m=s.mastery,a=s.awake,iv=a&&m===4;
+ const on=!own&&'Needs possession',off=own&&'Needs no possession',ground=!s.ground&&'Must be grounded',target=!s.target&&'Needs an eligible teammate',free=!loose&&'Needs a loose ball',box=!s.box&&'Outside own penalty area',anchor=s.anchored&&'Ball anchored';
+ function add(key,name,ratings,checks=[],note='',uncertain='',charge=false){
+ const id=(key.length>1?'GK':index)+'/'+name+'/'+s.task;
+ const base=edits.get(id)??ratings[s.task];
+ const block=[s.spectator&&'Spectating',s.locked&&'Actions locked',s.rag&&'Ragdolled',s[key]>0&&key+' ready in '+s[key]+'s',...checks].find(Boolean);
+ const doubt=[uncertain,s.protected&&'Protection interaction unverified'].filter(Boolean).join(' · ');
+ const value=block?0:base*(doubt ? 0.5 : 1)*(charge ? 0.75 : 1);
+ moves.push({key,name,id,base,value,block,doubt,note,charge})
+ }
+ if(gk){
+ add('Dive','Dive',[0,0,5,9],[off,s.diving&&'Already diving'],'Keep a dive for the shot if a teammate can cover the runner.',s.ball===1?'No immediate opposing shot':!s.box?'Outside own area, check eligibility':'');
+ add('Slide','Slide',[0,1,7,5],[off,s.diving&&'Already diving'],'Commit only if the angle and recovery are safe.',s.ball===1?'Teammate has possession':'Reach and timing need checking')
+ }
+ if(index===0){
+ if(iv){
+ add('C','Demon King',[10,2,0,0],[off,!s.air&&'Needs an aerial ball',!s.inBox&&'Outside the 12 × 24 × 12 selection box'],'Check the box relative to your character, not just distance.');
+ add('V','Two Gun Volley',[9,2,0,0],[],'Mastery IV awakening.','Release conditions need checking');
+ add('B','Adaptive Win',[9,3,0,0],[],'Mastery IV awakening.','Release conditions need checking')
+ }else{
+ if(s.chem&&m>=1&&!a)add('C',s.chem===1?'Hiori reaction':'I AM... A STRIKER!',[9,2,0,0],[], 'Dedicated reaction branch.','Partner and trigger must be confirmed');
+ else if(!a&&m>=1&&!own)add('C','Omnivision',[4,7,6,1],[off],'33s client cooldown. Possession can change behavior.');
+ else add('C',!a&&m?'Direct Shot I':'Direct Shot',[9,2,0,0],[on],a?'15s awakened client cooldown.':m?'43s observed client setting.':'Check the shooting lane before committing.');
+ if(!a&&m>=2)add('V',s.vision?'Vision Stoppage':'Meta-Burst Point',[4,4,7,1],[off,ground],s.vision?'Follow-up with staged jumps.':'Initial 3s lock is not a full cooldown.',!s.vision&&s.enemy>12?'Outside the 12-stud proximity check':'');
+ else add('V','Fadeaway',[5,6,0,0],[on,anchor,!s.near&&'Needs an eligible nearby opponent']);
+ if(a)add('B','Final Shot',[10,1,0,0],[on,ground]);else if(m>=3)add('B','Side Step Dribble',[5,7,0,0],[on,ground,s.trap&&'Cannot use during trap'],'Three movement targets.')
+ }}
+ if(index===1){
+ if(a)add('C','Planet Hotline',[8,8,0,0],[off,ground,target],'Requires a nearby teammate.','Selection range unconfirmed');
+ else add('C','OneTwo',[3,10,0,0],[on,ground,target,s.range>150&&'Beyond 150 studs'],'40s normal client cooldown. Plan for the return. Guidance can end before 3s.');
+ if(own)add('V','Bait Dribble',[5,7,0,0],[],'Two diagonal stages.','Target eligibility needs checking');
+ else add('V','Shark Steal',[0,2,9,4],[ground,s.ball!==2&&'Opponent must hold the ball',s.dribbling&&'Opponent is dribbling',s.enemy>20&&'Beyond 20 studs'],'20-stud selection check. Movement may end before contact.')
+ }
+ if(index===2){
+ if(gk&&s.diving)add('C','Instincts Reaction',[0,0,3,9],[off],'25-stud movement target based on horizontal motion. This is not a save radius.');
+ else add('C','Scorpion Kick',[8,4,4,3],[off],'Keeper and outfield branches differ.','Ball reach needs checking');
+ if(gk&&s.box)add('V',a?'Fast Reactions · handstand':'Fast Reactions',a?[5,5,3,4]:[0,3,6,8],[],a?'Handstand requests a shot. Cleanup time does not measure protection.':'Normal boost ends on leaving the area or after 7s. Client cooldown 45s.',a?'Response marker required':'');
+ else add('V','Diving Header',[7,3,5,4],[off,...(!gk&&!s.box?[free,(s.height<18||s.height>45)&&'Ball Y must be 18–45',s.vertical>37&&'Vertical gap exceeds 37 studs']:[])],'Check the ball height and approach.','Branch or activation range requires verification');
+ if(a)add('B','Super Reflexes',[0,8,7,10],[!gk&&'GK only',box,off,ground,free,!s.air&&'Needs aerial ball',s.distance>70&&'Ball beyond 70 studs',target,!s.forward&&'Needs teammate ahead'],'Looks for the farthest eligible forward teammate. The 70-stud check is for the ball.','Teammate pass range unverified')
+ }
+ if(index===3){
+ if(iv)add('C','44° Red Panther Sniper',[10,1,0,0],[on,ground],'The name does not imply a fixed launch angle.');
+ else if(!a&&m>=1){
+ if(s.parkour)add('C','Parkour Shot',[8,2,0,0],[],'Requires follow-up state.','Response needed');
+ else add('C','High-Speed Speedster',[5,8,7,3],[ground],'Can enable Parkour Shot.')
+ }else add('C','Speedster',[4,7,7,3],[s.stamina<=20&&'Needs more than 20 stamina'],'The duration and cooldown are separate.');
+ if(iv||(!a&&m>=2))add('V','Panther Illusion',[6,8,7,3],[],'Two uses. Enter any remaining 1.5s recast lock above.','',s.spentV);
+ else add('V','Accelerate',[4,7,7,3],[],'Movement depends on the response.');
+ if(iv)add('B','Match Cut-In',[8,6,0,0],[on,ground],'Three movement stages.');
+ else if(a)add('B','Blast',[7,8,6,3],[],'Two uses. Enter any remaining 1.5s recast lock above.','',s.spentB);
+ else if(m>=3)add('B','No-Break Dribble',[6,8,0,0],[on],'Steerable movement. The 0.8s helper duration does not establish iFrames.')
+ }
+ if(index===4){
+ if(a||own)add('C',a?'Matchup Victory':'Victory Pass',[3,9,0,0],[on,ground,target],'Guided pass.','Teammate range unverified');
+ else add('C','Stoppage',[0,1,8,3],[ground],'The 3s fallback is cleanup, not a stun duration.','Target check unresolved');
+ add('V','Disruption',[0,1,9,5],[off,ground,anchor],'The 0.6s callback precedes another distance check.','Ball geometry needs checking')
+ }
+ moves.sort((x,y)=>y.value-x.value);
+ function score(exclude){const best=moves.find(x=>x.key!==exclude);if(!best)return 0;const second=moves.find(x=>x.key!==exclude&&x.key!==best.key);return best.value+(10-best.value)*.2*(second?.value||0)/10}
+ const value=score();for(const move of moves)move.cost=value-score(move.key);
+ return {index,moves,value}
+}
+function node(parent,tag,text){let el=document.createElement(tag);el.textContent=text;parent.append(el);return el}
+function render(){
+ if(+fields.style.value===5)fields.role.value=1;
+ fields.role.disabled=+fields.style.value===5;
+ const s=state(),r=evaluate(s,s.style);$('rank').replaceChildren();$('results').replaceChildren();
+ $('state').textContent=(s.awake?'Awakened':'Base')+' · '+(s.ground?'Grounded':'Airborne')+' · '+(s.box?'Inside own area':'Outside own area')+' · '+(s.diving?'Diving':'No dive')+' · '+(s.role?'GK':'Outfield');
+ node($('rank'),'small','Compare with fresh C / V / B · select to switch');
+ for(let j=0;j<(s.role?6:5);j++){
+ const comparison=evaluate({...s,C:0,V:0,B:0,spentV:false,spentB:false,vision:false,parkour:false,chem:0},j);
+ let b=node($('rank'),'button',styles[j]+' '+comparison.value.toFixed(1));b.setAttribute('aria-pressed',String(j===s.style));b.onclick=()=>{fields.style.value=j;clearSlots();render()}
+ }
+ node($('results'),'h2',styles[s.style]+' · '+tasks[s.task]+' · '+r.value.toFixed(1)+' / 10');
+ if(s.role){
+ const ready=k=>s[k]>0?k+' in '+s[k]+'s':k+' assumed ready';
+ node($('results'),'p',ready('Dive')+' · '+ready('Slide')+'. '+(s.ball===0?'Check both wings before distributing.':s.diving?'Your dive is committed. Check the follow-up and who covers a rebound.':s.Dive>0&&s.Slide>0?'Both recovery tools are down. Narrow the angle and ask a teammate to cover the far post.':s.Dive>0?'Protect the shooting angle. A slide can leave the far side open.':s.ball===1?'Stay available for a return pass and watch the highest opposing runner.':'Line up between the ball and goal. Check for a square pass before committing.'));
+ }
+ if(!r.value)node($('results'),'p','No rated option for this task under these assumptions. Basic movement and ordinary passes can still matter.');
+ for(const move of r.moves){
+ let card=node($('results'),'article',''),row=node(card,'div','');row.className='row spread';
+ node(row,'strong',move.key+(move.key.length===1?' · '+move.name:''));
+ node(row,'b',move.block?'Blocked':move.value.toFixed(1)+' / 10');
+ if(!move.block){let bar=node(card,'progress','');bar.max=10;bar.value=move.value;bar.setAttribute('aria-label',move.name+' fit');node(card,'small',(move.doubt?'Conditional · '+move.doubt:'Modeled checks passed')+(move.charge?' · second use':'')+' · Cost if spent '+move.cost.toFixed(1))}
+ node(card,'p',[move.block,move.note].filter(Boolean).join('. '));
+ let details=node(card,'details','');node(details,'summary','Adjust rating');let label=node(details,'label',tasks[s.task]+' value before conditions · '+move.base);let input=node(label,'input','');input.type='range';input.min=0;input.max=10;input.step=1;input.value=move.base;input.onchange=()=>{edits.set(move.id,+input.value);render()}
+ }
+}
+function clearSlots(){for(let id of ['C','V','B','chem'])fields[id].value=0;for(let id of ['spentV','spentB','vision','parkour'])fields[id].checked=false}
+$('setup').onsubmit=e=>e.preventDefault();
+$('setup').onchange=e=>{if([fields.style,fields.awake,fields.mastery].includes(e.target))clearSlots();if(e.target===fields.diving&&fields.diving.checked)fields.role.value=1;if(+fields.role.value===0)fields.diving.checked=false;render()};
+for(let [label,data] of presets)node($('presets'),'button',label).onclick=()=>loadPreset(data);
+$('reset').onclick=()=>{edits.clear();loadPreset({})};loadPreset({});
+</script></body></html>
