@@ -2,6 +2,58 @@
 export default {
  "rows": [
   [
+   "2026-12-19",
+   "1583912617196658689",
+   "Quality of Life & BL:R Experiments",
+   "QOL",
+   "sae rin karasu hiori nagi chigiri yukimiya reo bachira skeleton-nagi firework-bachira krampus-barou isagi",
+   "",
+   "Karasu and Hiori get a new chemical reaction, NEL Nagi gains two shot combinations, and teammate indicators make players easier to spot through heavy auras.",
+   [
+    [
+     "Style combinations",
+     [
+      "Sae × Rin — Use “You’ll Never Surpass Me” as Sae against a Rin player to trigger the new interaction.",
+      "Karasu × Hiori — Karasu passes with Extraordinary Striker (B). If Hiori receives it, Hiori can use Aim for the Head (B) with two opponents within 35 m.",
+      "NEL Nagi — Try B + V or C + B for alternate shots."
+     ]
+    ],
+    [
+     "Gameplay and animation fixes",
+     [
+      "Chigiri’s awakening has a new animation. Yukimiya’s Peaceful Shot gets a new animation and voice acting.",
+      "The update fixes gameplay bugs affecting Reo, Yukimiya and OG Bachira. Auras that unintentionally boosted a move have also been fixed.",
+      "Awakening cutscenes now show the missing shirts for Skeleton Nagi, Firework Bachira, Krampus Barou, NEL Isagi and Yukimiya.",
+      "The team also announced follow-up work on NEL EVO icons and sound effects."
+     ]
+    ],
+    [
+     "BL:R Experiments only",
+     [
+      "BL:R Experiments connects more moves into combos and removes the separate B move from most styles. Player feedback will help decide which changes reach the main game.",
+      "Rare and Epic — 2 moves and 1 cutscene move each.",
+      "Legendary — 3 moves and 1 cutscene move.",
+      "Mythic — 3 moves and 2 cutscene moves.",
+      "World Class — 4 moves, including 2 variants, and 2 cutscene moves. No separate B move.",
+      "Master Class — 3 moves plus 1 variant and 2 cutscene moves."
+     ]
+    ],
+    [
+     "Limited shop and Ego Bundle",
+     [
+      "The limited shop features the Kaiser emote, Pink + Black aura cosmetic, Double Joker playercard and Cherry Blossom goal effect.",
+      "The Ego Bundle includes the Ego Pose emote and Ego playercard."
+     ]
+    ],
+    [
+     "Codes",
+     [
+      "NEWTRAILER · WEXPERIMENT · CHRISTMASHYPE"
+     ]
+    ]
+   ]
+  ],
+  [
    "2026-12-12",
    "1581373576748208179",
    "Yukimiya revamp",
@@ -1866,6 +1918,11 @@ export default {
  },
  "codeRows": [
   [
+   "1583912617196658689",
+   "2026-12-19",
+   "NEWTRAILER|Reward not announced;WEXPERIMENT|Reward not announced;CHRISTMASHYPE|Reward not announced"
+  ],
+  [
    "1581373576748208179",
    "2026-12-12",
    "YUKIMIYAREVAMP|5 lucky style spins + 5 lucky flow spins;CHRISTMASCOMING|5 lucky style spins;NEWTRAILERSOON|5 lucky flow spins"
@@ -2307,6 +2364,38 @@ export default {
   ]
  ],
  "facts": [
+  [
+   "1583912617196658689",
+   "2026-12-19",
+   "cosmetics",
+   "",
+   "Limited shop and Ego Bundle",
+   "The limited shop features the Kaiser emote, Pink + Black aura cosmetic, Double Joker playercard and Cherry Blossom goal effect. The Ego Bundle includes the Ego Pose emote and Ego playercard."
+  ],
+  [
+   "1583912617196658689",
+   "2026-12-19",
+   "mechanics",
+   "karasu hiori",
+   "Aim for the Head",
+   "Karasu × Hiori — Karasu passes with Extraordinary Striker (B). If Hiori receives it, Hiori can use Aim for the Head (B) with two opponents within 35 m."
+  ],
+  [
+   "1583912617196658689",
+   "2026-12-19",
+   "mechanics",
+   "sae rin",
+   "Sae and Rin interaction",
+   "Sae × Rin — Use “You’ll Never Surpass Me” as Sae against a Rin player to trigger the new interaction."
+  ],
+  [
+   "1583912617196658689",
+   "2026-12-19",
+   "mechanics",
+   "nagi",
+   "NEL Nagi shot combinations",
+   "NEL Nagi — Try B + V or C + B for alternate shots."
+  ],
   [
    "1581373576748208179",
    "2026-12-12",

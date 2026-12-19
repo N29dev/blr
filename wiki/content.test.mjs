@@ -55,7 +55,7 @@ import reviewed from './announcement-data.mjs';
 test('reviewed archive and route records remain source-linked and generated from one dataset',()=>{
  const records=projectAnnouncements(reviewed,STYLES_WIKI.map(x=>x.id),FLOWS.map(x=>x.id));
  assert.ok(records.updates.length>=120);
- assert.equal(records.updates[0].date,'2026-12-12');
+ assert.equal(records.updates[0].date,'2026-12-19');
  assert.ok(records.codes.every(x=>x.status==='Unverified'&&x.reward));
  assert.ok(!records['styles/karasu'].abilities.some(a=>a.name==='Extraordinary Striker Pass'));
  assert.ok(records['styles/otoya'].abilities.some(a=>a.name==='Ninjaristic Presence'));
@@ -106,3 +106,10 @@ test('OG patch data is kept separate from tested values and includes all announc
 test("Yukimiya revamp archive",()=>{const r=projectAnnouncements(reviewed,STYLES_WIKI.map(x=>x.id),FLOWS.map(x=>x.id));assert.equal(r["styles/yukimiya"].abilities.length,9);assert.equal(r["styles/yukimiya"].abilities.find(x=>x.name==="Goal in Time").input,"B");assert.ok(r.codes.some(x=>x.code==="YUKIMIYAREVAMP"));});
 
 import '../nel/model.test.mjs';
+test('December QoL announcement and codes share the Discord source',()=>{
+ const r=projectAnnouncements(reviewed,STYLES_WIKI.map(x=>x.id),FLOWS.map(x=>x.id));
+ const patch=r.updates.find(x=>x.id==='1583912617196658689');
+ assert.ok(patch.sections.some(([heading])=>heading==='BL:R Experiments only'));
+ assert.deepEqual(r.codes.filter(c=>c.source===patch.source).map(c=>c.code),['NEWTRAILER','WEXPERIMENT','CHRISTMASHYPE']);
+ for(const slug of patch.styles)assert.ok(r['styles/'+slug].history.some(h=>h.id===patch.id));
+});

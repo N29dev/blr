@@ -5,7 +5,7 @@ const sorted=a=>a.sort((a,b)=>b.date.localeCompare(a.date)||b.id.localeCompare(a
 const rec=(id,date,title,text)=>({id,date,title,text,source:source(id)});
 export function projectAnnouncements(data,styleIds,flowIds){
   const styles=new Set(styleIds),flows=new Set(flowIds);
-  const patches=sorted(data.rows.map(([date,id,title,type,style,flow,text])=>({...rec(id,date,title,text),type,styles:ids(style),flows:ids(flow)})));
+  const patches=sorted(data.rows.map(([date,id,title,type,style,flow,text,sections])=>({...rec(id,date,title,text),type,...(sections?{sections}:{}),styles:ids(style),flows:ids(flow)})));
   if(new Set(patches.map(p=>p.id)).size!==patches.length)throw Error('Duplicate patch id');
   for(const p of patches){if(!p.styles.every(s=>styles.has(s))||!p.flows.every(s=>flows.has(s)))throw Error('Unknown article id in '+p.id+': '+[...p.styles.filter(s=>!styles.has(s)),...p.flows.filter(s=>!flows.has(s))]);}
   const codes=sorted(data.codeRows.flatMap(([id,date,items])=>items.split(';').map(item=>{const [code,reward]=item.split('|');if(!code||!reward)throw Error('Invalid code '+item);return {id,date,code,reward,source:source(id),status:'Unverified'};})));
@@ -25,7 +25,7 @@ export function projectAnnouncements(data,styleIds,flowIds){
   const files={'updates':patches,'codes':codes,'abilities':Object.entries(abilities).map(([slug,rows])=>({slug,count:rows.length,date:rows.map(x=>x.date).sort().at(-1)}))};
   for(const kind of ['mechanics','progression','cosmetics'])files[kind]=facts.filter(f=>f.kind===kind);
   files.evolutions=facts.filter(f=>f.kind==='progression'&&f.targets.length);
-  for(const slug of styleIds)files['styles/'+slug]={abilities:abilities[slug]||[],facts:facts.filter(f=>f.kind!=='flow'&&f.targets.includes(slug)),history:patches.filter(p=>p.styles.includes(slug)).map(({styles,flows,...p})=>p)};
+  for(const slug of styleIds)files['styles/'+slug]={abilities:abilities[slug]||[],facts:facts.filter(f=>f.kind!=='flow'&&f.targets.includes(slug)),history:patches.filter(p=>p.styles.includes(slug)).map(({styles,flows,sections,...p})=>p)};
   for(const slug of flowIds)files['flows/'+slug]={facts:facts.filter(f=>f.kind==='flow'&&f.targets.includes(slug)),history:patches.filter(p=>p.flows.includes(slug)).map(({styles,flows,...p})=>p)};
   return files;
 }

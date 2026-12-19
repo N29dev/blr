@@ -9,6 +9,13 @@ const titleFor=(slug,list)=>list.find(x=>x.id===slug)?.name||slug;
 function card(r,showTargets=false){
  const section=node('article',null,'announcement-card');
  section.append(node('h3',r.title),meta(r),node('p',r.text));
+ for(const [heading,items] of r.sections||[]){
+  const group=node('section',null,'og-balance-group'),list=node('ul',null,'og-balance-list');
+  for(const item of items)list.append(node('li',item));
+  group.append(node('h4',heading),list);
+  if(heading==='Codes')group.append(link('Copy codes','/codes/'));
+  section.append(group);
+ }
  if(r.type)section.append(node('span',r.type,'announcement-tag'));
  if(showTargets){const chips=node('div',null,'announcement-links');
   for(const id of r.styles||[])chips.append(link(titleFor(id,STYLES_WIKI),'/styles/'+id+'/'));
@@ -50,7 +57,7 @@ function filterList(root,rows,{searchText,types=null,renderItem,unit='entries',q
  function changed(){const url=new URL(location.href);q.value.trim()?url.searchParams.set('q',q.value.trim()):url.searchParams.delete('q');select?.value?url.searchParams.set('type',select.value):url.searchParams.delete('type');history.replaceState(history.state,'',url);render();}
  q.addEventListener('input',changed);select?.addEventListener('change',changed);more.addEventListener('click',()=>{shown+=pageSize;render(false);});render();
 }
-function renderArchive(root,rows){filterList(root,rows,{searchText:r=>[r.date,r.title,r.type,r.text,...r.styles.map(id=>titleFor(id,STYLES_WIKI)),...r.flows.map(id=>titleFor(id,FLOWS)),...(r.balanceChanges||[]).flatMap(c=>[c.move,c.description])].join(' '),types:rows.map(r=>r.type),renderItem:r=>card(r,true),unit:'updates'});}
+function renderArchive(root,rows){filterList(root,rows,{searchText:r=>[r.date,r.title,r.type,r.text,...(r.sections||[]).flat(2),...r.styles.map(id=>titleFor(id,STYLES_WIKI)),...r.flows.map(id=>titleFor(id,FLOWS)),...(r.balanceChanges||[]).flatMap(c=>[c.move,c.description])].join(' '),types:rows.map(r=>r.type),renderItem:r=>card(r,true),unit:'updates'});}
 function groupFindings(rows){
  const groups=new Map();
  for(const r of rows){
@@ -144,7 +151,7 @@ export async function hydrateAnnouncements(){
  const player=style?import('./player-moves.mjs?v=1').then(async m=>await m.renderPlayerMoves(target,route.split('/')[1])?m:null).catch(()=>null):Promise.resolve(null);
  let compact=false;
  try{
- const [response,og,qol]=await Promise.all([fetch('/wiki/records/'+route+'.json?v=3'),fetch('/wiki/og-update.json?v=1').then(r=>r.ok?r.json():null).catch(()=>null),fetch('/wiki/qol-2026-11-28.json?v=1').then(r=>r.ok?r.json():null).catch(()=>null)]);
+ const [response,og,qol]=await Promise.all([fetch('/wiki/records/'+route+'.json?v=4'),fetch('/wiki/og-update.json?v=1').then(r=>r.ok?r.json():null).catch(()=>null),fetch('/wiki/qol-2026-11-28.json?v=1').then(r=>r.ok?r.json():null).catch(()=>null)]);
  if(!response.ok)throw Error('Archive unavailable');
  const data=await response.json();
  if(style){
@@ -158,15 +165,14 @@ export async function hydrateAnnouncements(){
   else{import('./technical-abilities.mjs?v=59').then(m=>m.renderTechnicalAbilities(target,slug)).catch(()=>{});import('./tested-ui.mjs?v=6').then(m=>m.renderTestedAbilities(target,slug,history)).catch(()=>{});}
  }else if(flow)updateFlow(target,data);
  else if(route==='updates'){const observations=await fetch('/wiki/community-findings.json?v=5').then(r=>r.ok?r.json():[]).catch(()=>[]);renderUpdateViews(target,[...(qol?[qol.official]:[]),...(og?[ogPatch(og)]:[]),...data].sort((a,b)=>b.date.localeCompare(a.date)),qol?.audit,Array.isArray(observations)?observations:[]);}
- else if(route==='codes'){const fresh=og?og.codes.map(c=>({...c,id:og.id,date:og.date,source:og.source,sourceLabel:og.sourceLabel})):[];renderCodes(target,[...(qol?.codes||[]),...fresh,...data]);}
+ else if(route==='codes'){const fresh=og?og.codes.map(c=>({...c,id:og.id,date:og.date,source:og.source,sourceLabel:og.sourceLabel})):[];renderCodes(target,[...(qol?.codes||[]),...fresh,...data].sort((a,b)=>b.date.localeCompare(a.date)));}
  else if(route==='abilities')renderAbilityIndex(target,data);
  else if(route==='cosmetics'){
   const extra=og?{id:og.id,date:og.date,title:'BL:R OG limited shop and bundle',text:[...og.shop,...og.bundles].join(', ')+'.',source:og.source,sourceLabel:og.sourceLabel,kind:'cosmetics',targets:[]}:null;
-  target.replaceChildren(node('p',note,'wiki-muted'));block(target,'Documented announcements',[...(qol?[{...qol.official,title:'BIG QOL limited shop',text:qol.official.shop.join(' · ')}]:[]),...(extra?[extra]:[]),...data]);
+  target.replaceChildren(node('p',note,'wiki-muted'));block(target,'Documented announcements',[...(qol?[{...qol.official,title:'BIG QOL limited shop',text:qol.official.shop.join(' · ')}]:[]),...(extra?[extra]:[]),...data].sort((a,b)=>b.date.localeCompare(a.date)));
  }else{target.replaceChildren(node('p',note,'wiki-muted'));block(target,'Documented announcements',data);}
  }catch{if(!style&&!flow)target.replaceChildren(node('p','The announcement archive could not be loaded. Reload to retry.','wiki-muted'));else target.prepend(node('p','Announcement records could not be loaded. Reload to retry.','wiki-muted'));}
  if(style&&!compact){const ui=await player;if(ui){ui.groupResearch(target,route.split('/')[1],[]);compact=true;}}
  if(!compact&&(style||flow||['mechanics','progression','evolutions'].includes(route)))import('./gameplay-reference.mjs?v=8').then(m=>{if(style)m.renderStyleReference(target,route.split('/')[1]);else if(flow)m.renderFlowReference(target,route.split('/')[1]);else m.renderMechanicsReference(target,route);}).catch(console.error);
  if(!compact&&(style||flow||['mechanics','progression','evolutions'].includes(route)))import('./community-ui.mjs?v=1').then(m=>m.addCommunityReferences(target,route)).catch(()=>{});
 }
-
