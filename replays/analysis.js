@@ -745,17 +745,110 @@ if(typeof document!=='undefined'&&typeof window!=='undefined'){
  else mountReplayDecisions();
 }
 
-function mountStyleValuesLink(){
- const tabs=document.querySelector('nav.analysis-tabs');
- if(!tabs||document.getElementById('styleValuesLink'))return;
- const link=document.createElement('a');
- link.id='styleValuesLink';link.href='/replays/values/';link.target='_blank';link.rel='noopener';
- link.textContent='Rare styles & GK ↗';
- link.title='Compare 8v8 options without a recording (opens in a new tab)';
- link.style.cssText='display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:8px 12px;border:1px solid #415d7c;border-radius:10px;color:#94dafe;background:#122138;font:600 14px system-ui;text-decoration:none;white-space:nowrap';
- tabs.append(link);
+// Inline review shares the same release-frame calculations as Tactical analysis.
+function replayPassIndex(events,time){
+ let low=0,high=events.length;
+ while(low<high){const m=(low+high)>>1;if(events[m].release<=time+.00051)low=m+1;else high=m}
+ return low-1;
 }
-if(typeof document!=='undefined'&&typeof window!=='undefined'){
- if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mountStyleValuesLink,{once:true});
- else mountStyleValuesLink();
+function mountInlinePassReview(){
+ const byId=id=>document.getElementById(id);
+ const stage=byId('videoStage'),seek=byId('seek'),play=byId('play');
+ if(!stage||!seek||!play||byId('inlinePassReview'))return;
+ function make(tag,parent,txt=''){
+  const el=document.createElement(tag);el.textContent=txt;parent.append(el);return el;
+ }
+ const panel=document.createElement('details');panel.id='inlinePassReview';
+ stage.after(panel);
+ const title=make('summary',panel,'Pass review');
+ const wrap=make('div',panel),line=make('div',wrap),lead=make('strong',line),grade=make('span',line);
+ const explanation=make('div',wrap),controls=make('div',wrap);
+ line.className='pr-line';controls.className='pr-controls';
+ const marks=make('div',seek.parentElement);marks.id='passTimelineTicks';marks.setAttribute('aria-hidden','true');
+ make('style',document.head,`
+ #inlinePassReview{box-sizing:border-box;flex:none;min-width:0;width:100%;margin:6px 0 0;padding:0 12px;background:#101d30;color:#eaf4ff;border:1px solid #314660;border-radius:10px;font:14px/1.45 system-ui,sans-serif;overflow-wrap:anywhere}
+ #inlinePassReview summary{padding:10px 0;font-weight:650;cursor:pointer;color:#97ddff}
+ #inlinePassReview>div{padding-bottom:10px}
+ #inlinePassReview .pr-line,#inlinePassReview .pr-controls{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px}
+ #inlinePassReview .pr-line span{color:#87e6ce}
+ #inlinePassReview .pr-line+div{color:#c6d6ea;margin:4px 0 8px}
+ #inlinePassReview button,#inlinePassReview select{background:#1a304a;color:#eef7ff;border:1px solid #405c76;border-radius:8px;font:600 13px system-ui;padding:8px 10px;min-height:36px;max-width:100%;min-width:0;cursor:pointer}
+ #inlinePassReview select{flex:1 1 150px}
+ #inlinePassReview button:disabled{opacity:.45;cursor:default}
+ #inlinePassReview button:last-child{background:#95dfff;color:#0b1725}
+ #inlinePassReview [hidden]{display:none!important}
+ #passTimelineTicks{pointer-events:none;position:absolute;left:9px;right:9px;top:2px;height:6px;z-index:3}
+ #passTimelineTicks i{position:absolute;background:#8edcff;width:2px;height:5px;border-radius:2px;transform:translateX(-50%)}
+ #passTimelineTicks i.active{background:#fff;box-shadow:0 0 4px #77dbff;width:5px;height:7px}
+ #replayFullscreenShell.is-fullscreen #inlinePassReview{max-height:33%;overflow:auto;margin:0}
+ @media(max-width:560px){#inlinePassReview .pr-controls{gap:5px}#inlinePassReview button{padding:7px}#inlinePassReview select{flex-basis:100%}}
+ `);
+ let model,source,events=[],shown=-2,pinned=-1,jumping=false;
+ function button(label,action){const b=make('button',controls,label);b.type='button';b.onclick=action;return b}
+ const list=make('select',controls);list.setAttribute('aria-label','Jump to pass');
+ const prev=button('← Prev',()=>jump(shown-1)),next=button('Next →',()=>jump(shown+1));
+ const pause=button('At release',()=>jump(shown)),replay=button('↻ Buildup',()=>jump(shown,true));
+ list.onchange=()=>jump(list.selectedIndex-1);
+ function jump(n,run=false){
+  const e=events[n];if(!e)return;
+  pinned=run?n:-1;
+  playing=false;play.textContent='Play';
+  seek.value=String(Math.max(Number(seek.min),e.release-(run?2:0)));
+  jumping=true;try{seek.dispatchEvent(new Event('input'))}finally{jumping=false}
+  if(run)play.click();
+  showVideoControls();sync();
+ }
+ function rebuild(){
+  source=frames;model=matchAnalysis;pinned=-1;shown=-2;
+  events=(model?.tactical?.events||[]).filter(e=>e.type==='completed_transfer'&&e.release>=model.start&&e.t-e.release>=.08).sort((a,b)=>a.release-b.release);
+  title.textContent='Pass review · '+events.length+' inferred transfers';
+  const min=Number(seek.min),span=Math.max(.001,Number(seek.max)-min);
+  list.replaceChildren(new Option('Select a pass',''),...events.map((e,n)=>new Option(fmt(e.release)+' · '+nameFor(e.from)+' → '+nameFor(e.to),String(n))));
+  list.options[0].disabled=true;
+  marks.replaceChildren(...events.map(e=>{const mark=document.createElement('i');mark.style.left=Math.max(0,Math.min(100,(e.release-min)*100/span))+'%';return mark}));
+ }
+ function sync(){
+  if(!panel.open)return;
+  if(model!==matchAnalysis||source!==frames)rebuild();
+  const time=Number(seek.value);
+  if(pinned>=0&&(time>=events[pinned].release||time<events[pinned].release-2.01))pinned=-1;
+  const n=pinned>=0?pinned:replayPassIndex(events,time);
+
+  if(n===shown)return;
+  marks.children[shown]?.classList.remove('active');marks.children[n]?.classList.add('active');
+  shown=n;list.selectedIndex=n+1;controls.hidden=!events.length;
+  prev.disabled=n<1;next.disabled=n>=events.length-1;pause.disabled=replay.disabled=n<0;
+  grade.textContent='';
+  if(n<0){
+   lead.textContent=events.length?'Before the first pass':'No passes to review';
+   explanation.textContent=events.length?'Blue ticks mark releases. Play normally or choose Next to pause at the first one.':'Try another match or widen the range in Tactical analysis.';return;
+  }
+  const e=events[n];let lo=0,hi=frames.length;
+  while(lo<hi){const mid=(lo+hi)>>1;if(frames[mid].t<e.release)lo=mid+1;else hi=mid}
+  const f=frames[lo],d=f&&replayDecisionOptions(f,e,calibration,roster);
+  lead.textContent=fmt(e.release)+' · '+nameFor(e.from)+' → '+nameFor(e.to);
+  if(!d){explanation.textContent='Player positions are incomplete for this pass.';return}
+  grade.textContent=d.grade;
+  const label=p=>[nameFor(p.id),styleAt(p.id,e.release)||p.style].filter(Boolean).join(' · ');
+  explanation.textContent='At release, '+label(d.chosen.p)+' had '+Math.round(d.chosen.space)+' studs to the nearest opponent. '+
+   (d.alternative?label(d.alternative.p)+' had '+Math.round(d.alternative.space)+'. Was that lane reachable?':'Nearest opponent · '+(styleAt(d.chosen.marker.id,e.release)||d.chosen.marker.style||nameFor(d.chosen.marker.id))+'.');
+ }
+ const observer=new MutationObserver(sync);
+ panel.ontoggle=()=>{
+  observer.disconnect();marks.hidden=!panel.open;
+  if(!panel.open){title.textContent='Pass review';return}
+  if(!matchAnalysis&&frames.length>1)rebuildMatchAnalysis();
+  rebuild();sync();
+  observer.observe(seek,{attributes:true,attributeFilter:['aria-valuetext','max','min']});
+ };
+ seek.addEventListener('input',()=>{if(panel.open){if(!jumping)pinned=-1;sync()}});
+ byId('liveNames')?.addEventListener('change',()=>{if(panel.open){rebuild();sync()}});
+ const review=byId('decisionReview');
+ if(review){
+  const link=make('a',review,'Explore Rare styles & GK scenarios ↗');link.href='/replays/values/';link.target='_blank';link.rel='noopener';link.style.color='#94dafe';
+ }
+}
+if(typeof window!=='undefined'&&typeof document!=='undefined'){
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mountInlinePassReview,{once:true});
+ else mountInlinePassReview();
 }
