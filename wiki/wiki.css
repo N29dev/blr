@@ -217,6 +217,16 @@ body[data-page="wiki"]{
 .kb-article:has(>article[data-style="shidou"])>.kb-infobox .kb-icon{
  --inside:#1b253d;--halo:#a9a9a955;
 }
+/* Only the split icon gradients use this value. Keep both rarities visible. */
+@property --kb-split {
+ syntax:"<percentage>";
+ inherits:true;
+ initial-value:50%;
+}
+@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+ .kb-tile .kb-styles{transition:--kb-split 180ms ease-out}
+ .kb-tile:is(:hover,:focus-visible) .kb-styles{--kb-split:37%}
+}
 /* 125deg creates a descending diagonal with base on the left, silver on right. */
 .kb-tile[href="/styles/isagi/"] .kb-icon::before,
 .kb-article:has(>article[data-style="isagi"])>.kb-infobox .kb-icon::before,
@@ -236,7 +246,7 @@ body[data-page="wiki"]{
 .kb-article:has(>article[data-style="rin"])>.kb-infobox .kb-icon::before,
 .kb-tile[href="/styles/shidou/"] .kb-icon::before,
 .kb-article:has(>article[data-style="shidou"])>.kb-infobox .kb-icon::before{
- background:linear-gradient(125deg,var(--mastery-edge-a) 0%,var(--mastery-edge-b) 50%,#fefefe 50%,#a9a9a9 75%,#818caa 100%);
+ background:linear-gradient(125deg,var(--mastery-edge-a) 0%,var(--mastery-edge-b) var(--kb-split,50%),#fefefe var(--kb-split,50%),#a9a9a9 75%,#818caa 100%);
 }
 .kb-tile[href="/styles/isagi/"] .kb-icon::after,
 .kb-article:has(>article[data-style="isagi"])>.kb-infobox .kb-icon::after,
@@ -256,7 +266,7 @@ body[data-page="wiki"]{
 .kb-article:has(>article[data-style="rin"])>.kb-infobox .kb-icon::after,
 .kb-tile[href="/styles/shidou/"] .kb-icon::after,
 .kb-article:has(>article[data-style="shidou"])>.kb-infobox .kb-icon::after{
- background:linear-gradient(125deg,var(--mastery-inside) 0 50%,#1b253d 50% 100%);
+ background:linear-gradient(125deg,var(--mastery-inside) 0 var(--kb-split,50%),#1b253d var(--kb-split,50%) 100%);
  box-shadow:inset 0 0 8px #ffffff25,inset 0 0 0 1px #ffffff26;
 }
 #kb-directory [data-roster-group="master"] h2{
