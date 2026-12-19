@@ -39,7 +39,7 @@ if(location.pathname==='/'&&['#stats','#tools','#discord'].includes(location.has
 function renderWikiIcons(){
   const icons=[...document.querySelectorAll('.kb-icon')];
   if(!icons.length)return;
-  const masters=[];
+  const animatedIcons=[];
   // Measure the actual local font once per distinct line, not DOM dimensions.
   // CSS container units scale the result on viewport changes without observers.
   const ctx=document.createElement('canvas').getContext('2d');
@@ -61,17 +61,22 @@ function renderWikiIcons(){
     icon.removeAttribute('style');icon.classList.remove('kb-icon-missing');
     icon.dataset.palette=spec.palette;
     if(!isFlow)icon.classList.add('kb-styles');
-    if(spec.master){icon.dataset.master='true';masters.push(icon);}
+    if(spec.master)icon.dataset.master='true';
+    if(!isFlow||spec.master){
+      // Offset adjacent styles without timers or random changes on reload.
+      if(!spec.master)icon.style.setProperty('--kb-idle-delay',-(animatedIcons.length*1370%9000)+'ms');
+      animatedIcons.push(icon);
+    }
     const already=Array.from(icon.querySelectorAll('.kb-icon-line'),n=>n.textContent);
     if(already.join('\n')!==spec.lines.join('\n')){const label=el('span',null,'kb-icon-label');for(const line of spec.lines)label.append(el('span',line,'kb-icon-line'));icon.replaceChildren(label);}
     icon.style.setProperty('--icon-font',spec.font+'cqi');
   }
   // No fallback animation on older browsers and no timers or per-frame JavaScript.
-  if(!masters.length||!('IntersectionObserver' in window))return;
+  if(!animatedIcons.length||!('IntersectionObserver' in window))return;
   const visible=new Set();
-  const sync=()=>{for(const icon of masters)icon.classList.toggle('kb-icon-visible',!document.hidden&&visible.has(icon));};
+  const sync=()=>{for(const icon of animatedIcons)icon.classList.toggle('kb-icon-visible',!document.hidden&&visible.has(icon));};
   const observer=new IntersectionObserver(entries=>{for(const e of entries){if(e.isIntersecting)visible.add(e.target);else visible.delete(e.target);}sync();},{threshold:0.01});
-  masters.forEach(icon=>observer.observe(icon));
+  animatedIcons.forEach(icon=>observer.observe(icon));
   document.addEventListener('visibilitychange',sync);
 }
 renderWikiIcons();
