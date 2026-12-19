@@ -744,3 +744,18 @@ if(typeof document!=='undefined'&&typeof window!=='undefined'){
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mountReplayDecisions,{once:true});
  else mountReplayDecisions();
 }
+
+function mountStyleValuesLink(){
+ const tabs=document.querySelector('nav.analysis-tabs');
+ if(!tabs||document.getElementById('styleValuesLink'))return;
+ const link=document.createElement('a');
+ link.id='styleValuesLink';link.href='/replays/values/';link.target='_blank';link.rel='noopener';
+ link.textContent='Rare styles & GK ↗';
+ link.title='Compare 8v8 options without a recording (opens in a new tab)';
+ link.style.cssText='display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:8px 12px;border:1px solid #415d7c;border-radius:10px;color:#94dafe;background:#122138;font:600 14px system-ui;text-decoration:none;white-space:nowrap';
+ tabs.append(link);
+}
+if(typeof document!=='undefined'&&typeof window!=='undefined'){
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mountStyleValuesLink,{once:true});
+ else mountStyleValuesLink();
+}
