@@ -606,3 +606,141 @@ function replayBoardCounterDeltas(frames,start,end,roster={}){
  }
  return totals;
 }
+
+
+// Decision review uses the release frame for comparisons. Reception data is shown separately.
+function replayDecisionOptions(frame,pass,geometry,roster={}){
+ const b=geometry.bounds, width=b.maxX-b.minX;
+ const right=geometry.penaltyAreas?.find(p=>p.x>(b.minX+b.maxX)/2)?.name||'Home';
+ const sign=pass.team===right?-1:1;
+ const players=(frame.players||[]).filter(p=>['Home','Away'].includes(p.team)&&!replayNpc(p,roster)&&
+   Array.isArray(p.cf)&&p.cf.slice(0,3).every(Number.isFinite)&&p.cf[0]>=b.minX&&p.cf[0]<=b.maxX&&p.cf[2]>=b.minZ&&p.cf[2]<=b.maxZ&&Math.abs(p.cf[1]-(geometry.characterRestYApprox??7))<80);
+ const mates=players.filter(p=>p.team===pass.team),opponents=players.filter(p=>p.team!==pass.team);
+ const from=mates.find(p=>String(p.id)===pass.from);
+ if(!from||!opponents.length)return null;
+ const dist=(p,q)=>Math.hypot(p.cf[0]-q.cf[0],p.cf[2]-q.cf[2]);
+ const options=mates.filter(p=>p!==from).map(p=>{
+  const marker=opponents.reduce((a,v)=>dist(p,a)<=dist(p,v)?a:v);
+  const gain=(p.cf[0]-from.cf[0])*sign,space=dist(p,marker);
+  return {p,marker,space,gain,length:dist(p,from)};
+ });
+ const chosen=options.find(o=>String(o.p.id)===pass.to);
+ if(!chosen)return null;
+ const other=options.filter(o=>o!==chosen&&o.length<=chosen.length+width*.05&&o.gain>=chosen.gain-width*.10)
+  .sort((a,b)=>b.space-a.space)[0];
+ const alternative=other&&other.space>=chosen.space+width*.04?other:null;
+ const grade=alternative?'?!  Compare options':chosen.gain>=width*.15&&chosen.space>=width*.06?'!  Open forward option':chosen.space<width*.035?'Tight marking':'Review';
+ return {from,chosen,alternative,grade,counts:[mates.length,opponents.length]};
+}
+
+function mountReplayDecisions(){
+ const panel=document.getElementById('analysis-tactics'),target=document.getElementById('tacticalRoster');
+ if(!panel||!target||document.getElementById('decisionReview'))return;
+ function el(tag,text,parent){
+  const node=document.createElement(tag);if(text!=null)node.textContent=text;parent.append(node);return node;
+ }
+ const root=document.createElement('section');root.id='decisionReview';
+ panel.querySelector('.analytics-heading')?.after(root);
+ el('style',`
+ #decisionReview{padding:18px;margin:16px 0 25px;border:1px solid #344962;border-radius:15px;background:#101d30;color:#e8f2ff;overflow-wrap:anywhere}
+ #decisionReview h3{font-size:21px;margin:0 0 8px}#decisionReview h4{font-size:17px;margin:10px 0;color:#92ddff}
+ #decisionReview p{font-size:14px;line-height:1.55;color:#bed0e5;margin:6px 0 12px}
+ #decisionReview .dr-controls{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:12px 0}
+ #decisionReview :is(button,select){max-width:100%;min-height:40px;padding:8px 12px;background:#1b3250;color:#eef6ff;border:1px solid #415d7c;border-radius:9px;cursor:pointer}
+ #decisionReview select{min-width:0;flex:1 1 220px}#decisionReview button:disabled{opacity:.45;cursor:default}
+ #decisionReview .dr-watch{color:#092039;background:#93deff;font-weight:700}
+ #decisionReview .dr-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(245px,100%),1fr));gap:12px;margin:12px 0}
+ #decisionReview .dr-card{background:#0b1626;border-radius:10px;padding:14px;min-width:0}
+ #decisionReview summary{cursor:pointer;color:#a4daff;padding:7px 0;font-size:14px}
+ #decisionReview .dr-meter{height:5px;background:#30435b;border-radius:6px;margin:6px 0 12px;overflow:hidden}
+ #decisionReview .dr-meter i{display:block;height:100%;background:#73dace}
+ `,root);
+ el('h3','Pass review',root);
+ el('p','Compare teammates at release, then check what happened. Same-team transfers are inferred and may include loose balls.',root);
+ const controls=el('div',null,root);controls.className='dr-controls';
+ const filter=el('select',null,controls);filter.setAttribute('aria-label','Passer');
+ const pick=el('select',null,controls);pick.setAttribute('aria-label','Pass moment');
+ const body=el('div',null,root);
+ const nav=el('div',null,root);nav.className='dr-controls';
+ function button(label,fn){const b=el('button',label,nav);b.type='button';b.onclick=fn;return b}
+ const back=button('← Previous',()=>{pick.selectedIndex--;show()});
+ const next=button('Next →',()=>{pick.selectedIndex++;show()});
+ const watch=button('Watch in replay',()=>{
+  const row=rows[pick.selectedIndex];if(!row)return;
+  analyticsTab('replay');const seek=document.getElementById('seek');
+  seek.value=String(Math.max(Number(seek.min),row.release-2));seek.dispatchEvent(new Event('input'));
+  document.getElementById('replayView').scrollIntoView({block:'start'});
+ });watch.className='dr-watch';
+ const help=el('details',null,root);el('summary','How to read the review',help);
+ el('p','Space is the horizontal distance to the nearest recorded human opponent. Forward gain uses the attacking direction at release. An open forward option gains at least 15% of pitch length with at least 6% clearance. Tight marking means under 3.5%.',help);
+ el('p','Compare options flags a teammate with at least 4% more clearance, no more than 5% extra passing distance and at most 10% less progress, all relative to pitch length. These are coaching heuristics. Aim, tracking, protection, line of sight and actual reach can change the decision. Missing players can inflate space.',help);
+ let all=[],rows=[],lastMatch;
+ const label=id=>String(nameFor(id));
+ function frameAt(time){
+  let l=0,h=frames.length;
+  while(l<h){const mid=(l+h)>>1;if(frames[mid].t<time)l=mid+1;else h=mid}
+  return frames[l];
+ }
+ function show(){
+  body.replaceChildren();const n=pick.selectedIndex,e=rows[n];
+  back.disabled=n<=0;next.disabled=n>=rows.length-1;watch.disabled=!e;
+  if(!e){el('p','No completed transfers with a recorded flight in this selection. Try a wider time range or another team.',body);return}
+  const f=frameAt(e.release),d=f&&replayDecisionOptions(f,e,calibration,roster);
+  const board=f?.scoreboard;
+  el('p',[e.team,board?.timer&&('Clock '+board.timer),board?.home!=null&&board?.away!=null&&('Home '+board.home+' – '+board.away+' Away'),d&&d.counts.join(' v ')+' human players in view'].filter(Boolean).join('  ·  '),body);
+  el('strong',label(e.from)+' → '+label(e.to),body);
+  if(!d){el('p','Insufficient positions at release to compare options.',body);return}
+  const kit=p=>typeof kitAt==='function'?kitAt(p.id,e.release):null;
+  const describe=p=>[label(p.id),styleAt(p.id,e.release)||kit(p)?.style||p.style].filter(Boolean).join(' · ');
+  el('h4',d.grade,body);
+  const grid=el('div',null,body);grid.className='dr-options';
+  for(const [o,title] of [[d.chosen,'Receiver'],[d.alternative,'Other option']]){
+   if(!o)continue;
+   const card=el('div',null,grid);card.className='dr-card';
+   el('strong',title+' · '+describe(o.p),card);
+   el('p',Math.round(o.space)+' studs of space  ·  '+(o.gain>=0?'+':'')+Math.round(o.gain)+' studs forward',card);
+   const meter=el('div',null,card);meter.className='dr-meter';meter.setAttribute('aria-hidden','true');
+   el('i',null,meter).style.width=(100*o.space/Math.max(1,d.chosen.space,d.alternative?.space||0))+'%';
+   el('p','Nearest opponent · '+describe(o.marker),card);
+  }
+  el('p',d.alternative?'Would the extra space justify changing targets? Check the defender’s reach and whether the pass could get there.':d.grade.startsWith('!')?'The receiver starts in space upfield. Check whether the nearest defender closes the gap during flight.':'Check the receiver’s next touch. Can they turn, or do they need a quick return pass?',body);
+  const kits=el('details',null,body);el('summary','Styles and abilities at release',kits);
+  for(const p of new Set([d.from,d.chosen.p,d.chosen.marker,d.alternative?.p,d.alternative?.marker].filter(Boolean))){
+   const k=kit(p);el('strong',describe(p),kits);
+   const slots=k?.slots||[];
+   const spent=slots.filter(s=>Number.isFinite(s.cdUntil)&&s.cdUntil>e.release);
+   if(spent.length)el('p',spent.length+' cooldown'+(spent.length===1?'':'s')+' still running at release. Longest remaining ≈ '+Math.ceil(Math.max(...spent.map(s=>s.cdUntil))-e.release)+'s.',kits);
+   const lines=slots.map(s=>{
+    const cd=Number.isFinite(s.cdUntil)?(s.cdEstimated?'≈ ':'')+(s.cdUntil>e.release?Math.ceil(s.cdUntil-e.release)+'s left':'cooldown elapsed'):'cooldown unknown';
+    return (s.name&&s.name!=='?'?s.name+(s.source==='reported'?'':' (inferred)'):'Slot '+s.slot)+' ('+cd+')';
+   });
+   el('p',lines.join(' · ')||'No ability data recorded',kits);
+  }
+  el('p','Cooldown estimates do not confirm that a move could activate.',kits);
+  const outcome=el('details',null,body);el('summary','See the outcome',outcome);
+  el('p',label(e.to)+' took possession after '+(e.t-e.release).toFixed(2)+'s. The ball moved '+Math.round(Math.hypot(e.toPoint[0]-e.fromPoint[0],e.toPoint[1]-e.fromPoint[1]))+' studs horizontally between holders.',outcome);
+ }
+ function select(keep){
+  rows=all.filter(e=>!filter.value||e.from===filter.value);
+  pick.replaceChildren(...rows.map((e,n)=>new Option((n+1)+' · '+fmt(e.release)+' · '+label(e.from)+' → '+label(e.to),String(n))));
+  if(keep&&rows.includes(keep))pick.selectedIndex=rows.indexOf(keep);
+  pick.disabled=!rows.length;show();
+ }
+ function refresh(){
+  if(!matchAnalysis||panel.hidden)return;
+  const keep=lastMatch===matchAnalysis?rows[pick.selectedIndex]:null;
+  const previous=lastMatch===matchAnalysis?filter.value:'';lastMatch=matchAnalysis;
+  const team=document.getElementById('tacticsTeam').value;
+  all=matchAnalysis.tactical.events.filter(e=>e.type==='completed_transfer'&&e.release>=matchAnalysis.start&&e.t-e.release>=.08&&(team==='all'||team===e.team));
+  const ids=[...new Set(all.map(e=>e.from))];
+  filter.replaceChildren(new Option('All passers',''),...ids.map(id=>new Option(label(id),id)));
+  filter.value=ids.includes(previous)?previous:'';select(keep);
+ }
+ filter.onchange=()=>select();pick.onchange=show;
+ new MutationObserver(refresh).observe(target,{childList:true});
+ refresh();
+}
+if(typeof document!=='undefined'&&typeof window!=='undefined'){
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mountReplayDecisions,{once:true});
+ else mountReplayDecisions();
+}
