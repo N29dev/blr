@@ -216,6 +216,12 @@ body[data-page="wiki"]{
 .kb-article:has(>article[data-style="rin"])>.kb-infobox .kb-icon,
 .kb-article:has(>article[data-style="shidou"])>.kb-infobox .kb-icon{
  --inside:#1b253d;--halo:#a9a9a955;
+ --evolution-glint:kb-evolution-glint 480ms ease-out 1;
+}
+/* One pass over the existing layers, leaving the label untouched. */
+@keyframes kb-evolution-glint{
+ from{background-position:100% 0,0 0}
+ to{background-position:0 0,0 0}
 }
 /* Only the split icon gradients use this value. Keep both rarities visible. */
 @property --kb-split {
@@ -226,6 +232,10 @@ body[data-page="wiki"]{
 @media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
  .kb-tile .kb-styles{transition:--kb-split 180ms ease-out}
  .kb-tile:is(:hover,:focus-visible) .kb-styles{--kb-split:37%}
+ .kb-tile:is(:hover,:focus-visible) .kb-styles:not([data-master])::before,
+ .kb-tile:is(:hover,:focus-visible) .kb-styles:not([data-master])::after{
+  animation:var(--evolution-glint,none);
+ }
 }
 /* 125deg creates a descending diagonal with base on the left, silver on right. */
 .kb-tile[href="/styles/isagi/"] .kb-icon::before,
@@ -246,7 +256,8 @@ body[data-page="wiki"]{
 .kb-article:has(>article[data-style="rin"])>.kb-infobox .kb-icon::before,
 .kb-tile[href="/styles/shidou/"] .kb-icon::before,
 .kb-article:has(>article[data-style="shidou"])>.kb-infobox .kb-icon::before{
- background:linear-gradient(125deg,var(--mastery-edge-a) 0%,var(--mastery-edge-b) var(--kb-split,50%),#fefefe var(--kb-split,50%),#a9a9a9 75%,#818caa 100%);
+ background:linear-gradient(110deg,transparent 44%,#e4f5ffcc 50%,transparent 56%) 0 0/300% 100% no-repeat,
+  linear-gradient(125deg,var(--mastery-edge-a) 0%,var(--mastery-edge-b) var(--kb-split,50%),#fefefe var(--kb-split,50%),#a9a9a9 75%,#818caa 100%);
 }
 .kb-tile[href="/styles/isagi/"] .kb-icon::after,
 .kb-article:has(>article[data-style="isagi"])>.kb-infobox .kb-icon::after,
@@ -266,7 +277,8 @@ body[data-page="wiki"]{
 .kb-article:has(>article[data-style="rin"])>.kb-infobox .kb-icon::after,
 .kb-tile[href="/styles/shidou/"] .kb-icon::after,
 .kb-article:has(>article[data-style="shidou"])>.kb-infobox .kb-icon::after{
- background:linear-gradient(125deg,var(--mastery-inside) 0 var(--kb-split,50%),#1b253d var(--kb-split,50%) 100%);
+ background:linear-gradient(110deg,transparent 44%,#e4f5ff22 50%,transparent 56%) 0 0/300% 100% no-repeat,
+  linear-gradient(125deg,var(--mastery-inside) 0 var(--kb-split,50%),#1b253d var(--kb-split,50%) 100%);
  box-shadow:inset 0 0 8px #ffffff25,inset 0 0 0 1px #ffffff26;
 }
 #kb-directory [data-roster-group="master"] h2{
