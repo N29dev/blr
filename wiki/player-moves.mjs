@@ -37,14 +37,14 @@ const isagiCopy={
  'base|Regular|Direct Shot':'A shot aimed with the camera.',
  'base|Mastery I|Direct Shot':'A stronger version of Direct Shot.',
  'base|Regular|Fadeaway':'An off-ball move targeting a nearby opponent.',
- 'base|Mastery I|Omnivision':'Gain a speed boost while off the ball. Requires a full adaptation bar and ends when you gain possession.',
+ 'base|Mastery I|Omnivision':'Gain a speed boost that ends when you gain possession.',
  'base|Mastery II|Meta-Burst Point':'Gain a burst of speed and unlock Vision Stoppage for a short follow-up window.',
  'base|Mastery II|Vision Stoppage':'An aerial follow-up to Meta-Burst Point.',
  'base|Mastery III|Side Step Dribble':'Dribble diagonally right and left, then dash forward.',
- 'awakening|Regular|Final Shot':'A powerful awakening shot.',
+ 'awakening|Regular|Final Shot':'Cutscene shot.',
  'awakening|Mastery IV|Demon King':'An aerial shot when a loose ball is nearby.',
- 'awakening|Mastery IV|Two Gun Volley':'A powerful awakening shot.',
- 'awakening|Mastery IV|Adaptive Win':'An awakening shot performed with the ball.',
+ 'awakening|Mastery IV|Two Gun Volley':'Cutscene shot.',
+ 'awakening|Mastery IV|Adaptive Win':'Cutscene shot.',
  'awakening|Regular|Direct Shot':'Direct Shot with a shorter cooldown during awakening.',
  'awakening|Regular|Fadeaway':'An off-ball move targeting a nearby opponent.',
  'chemical|Mastery I|Direct Shot':'Chemical reaction with Hiori. After Hard Freeze Counter-Attack, use the highlighted Direct Shot before the window ends.',
@@ -77,7 +77,8 @@ function card(r){
   if(checks.length)branch.append(el('p',checks.join(' · '),'pm-small'));
   const stats=b.stats.filter(s=>!isTechnicalStat(s)).map(readableStat).sort((a,b)=>priority(a)-priority(b));
   const technical=b.stats.filter(isTechnicalStat);
-  if(stats.length)branch.append(statGrid(stats));
+  if(stats.length)branch.append(statGrid(stats.slice(0,4)));
+  if(stats.length>4){const extra=el('details',null,'pm-extra');extra.append(el('summary','More gameplay stats'),statGrid(stats.slice(4)));branch.append(extra);}
   if(technical.length||b.phases.length){const more=el('details',null,'pm-extra');more.append(el('summary','Technical parameters'));if(technical.length)more.append(statGrid(technical));if(b.phases.length){const list=el('ul',null,'pm-phases');for(const p of b.phases)list.append(el('li',p.at+' · '+p.text));more.append(list);}branch.append(more)}
   if(branch.childElementCount)c.append(branch);
  }
@@ -98,7 +99,7 @@ export async function renderPlayerMoves(root,slug){
  section.append(tabs,tools,count,list);root.prepend(section);
  let active=groups[0];const hash=location.hash.slice(1);const deep=records.find(r=>r.move.id===hash);if(deep)active=deep.move.kit;
  function setLevels(){levels.replaceChildren();const variants=[...new Set(records.filter(r=>r.move.kit===active).map(r=>r.move.variant))];for(const v of ['all',...variants]){const o=el('option',v==='all'?'All variants':v);o.value=v;levels.append(o)}levels.hidden=variants.length<=1;}
- function render(){for(const b of tabs.children)b.setAttribute('aria-pressed',String(b.dataset.kit===active));const q=search.value.toLowerCase().trim();const items=records.filter(r=>r.move.kit===active&&(levels.value==='all'||r.move.variant===levels.value)&&(!q||(r.name+' '+r.move.selection.join(' ')+' '+r.move.description).toLowerCase().includes(q)));list.replaceChildren(...items.map(card));count.hidden=!q&&levels.value==='all';count.textContent=items.length+' moves';if(!items.length)list.append(el('p','No matching moves.','pm-note'));}
+ function render(){for(const b of tabs.children)b.setAttribute('aria-pressed',String(b.dataset.kit===active));const q=search.value.toLowerCase().trim();const items=records.filter(r=>r.move.kit===active&&(levels.value==='all'||r.move.variant===levels.value)&&(!q||(r.name+' '+playerView(r).selection.join(' ')+' '+playerView(r).description+' '+r.move.variant+' '+r.move.branches.flatMap(b=>playerView(r).checks(b)).join(' ')).toLowerCase().includes(q)));list.replaceChildren(...items.map(card));count.hidden=!q&&levels.value==='all';count.textContent=items.length+' moves';if(!items.length)list.append(el('p','No matching moves.','pm-note'));}
  for(const kit of groups){const b=el('button',kitLabel(kit));b.type='button';b.dataset.kit=kit;b.onclick=()=>{active=kit;setLevels();render()};tabs.append(b)}
  tabs.hidden=groups.length<=1;setLevels();render();search.oninput=render;levels.onchange=render;
  if(deep)requestAnimationFrame(()=>document.getElementById(hash)?.scrollIntoView({block:'start'}));
