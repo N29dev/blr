@@ -6,6 +6,7 @@ const css=`
 #player-moves h2{margin:0 0 4px}
 #player-moves .pm-note{color:#9aafc3;font-size:.85rem;margin:5px 0 12px}
 .pm-tools{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+#player-moves [hidden]{display:none!important}
 .pm-tools input,.pm-tools select{min-width:0;padding:9px;color:inherit;background:#101923;border:1px solid #405267;border-radius:7px}
 .pm-tools input{flex:1 1 160px}
 .pm-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}
@@ -31,23 +32,56 @@ const css=`
 @media(max-width:520px){.pm-card{padding:12px}.pm-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.pm-tools select{flex:1 1 130px}}
 `;
 function statGrid(stats){const dl=el('dl',null,'pm-stats');for(const s of stats){const x=el('div',null,'pm-stat'),dd=el('dd',String(s.value)+(s.unit?' '+s.unit.replace(/^stud$/,'studs'):''));if(s.evidence)dd.title=s.evidence;x.append(el('dt',s.label.replace(' (not necessarily full cooldown)','')),dd);dl.append(x)}return dl;}
+// Editorial copy is independent of the raw research records used by Ask BL:R.
+const isagiCopy={
+ 'base|Regular|Direct Shot':'A shot aimed with the camera.',
+ 'base|Mastery I|Direct Shot':'A stronger version of Direct Shot.',
+ 'base|Regular|Fadeaway':'An off-ball move targeting a nearby opponent.',
+ 'base|Mastery I|Omnivision':'Gain a speed boost while off the ball. Requires a full adaptation bar and ends when you gain possession.',
+ 'base|Mastery II|Meta-Burst Point':'Gain a burst of speed and unlock Vision Stoppage for a short follow-up window.',
+ 'base|Mastery II|Vision Stoppage':'An aerial follow-up to Meta-Burst Point.',
+ 'base|Mastery III|Side Step Dribble':'Dribble diagonally right and left, then dash forward.',
+ 'awakening|Regular|Final Shot':'A powerful awakening shot.',
+ 'awakening|Mastery IV|Demon King':'An aerial shot when a loose ball is nearby.',
+ 'awakening|Mastery IV|Two Gun Volley':'A powerful awakening shot.',
+ 'awakening|Mastery IV|Adaptive Win':'An awakening shot performed with the ball.',
+ 'awakening|Regular|Direct Shot':'Direct Shot with a shorter cooldown during awakening.',
+ 'awakening|Regular|Fadeaway':'An off-ball move targeting a nearby opponent.',
+ 'chemical|Mastery I|Direct Shot':'Chemical reaction with Hiori. After Hard Freeze Counter-Attack, use the highlighted Direct Shot before the window ends.',
+ 'chemical|Regular|I AM... A STRIKER!':'Chemical reaction with Bachira.'
+};
+const isRoutineCheck=x=>/^(?:Ability (?:cooldown )?ready(?: \([CVB]\))?|[CVB] ready|Awakening active|General action eligibility|Not stunned, sliding or ragdolled; running state required|Slot ready)$/i.test(x.trim().replace(/\.$/,''));
+const isRoutineSelection=x=>/^(?:(?:regular|base|awakened) [CVB]|[CVB] slot|Ability ready|[CVB] ready)\.?$/i.test(x.trim());
+const isTechnicalStat=s=>/parameter|^client cooldown argument|^configured |^unused |^singularity cleanup|^initial recast lock|^movement target distance$|^dash target(?: distance)?$/i.test(s.label);
 const priority=s=>/^Cooldown$/.test(s.label)?0:/cooldown|window|recast/i.test(s.label)?1:/range|shot power|distance/i.test(s.label)?2:3;
+function readableStat(s){
+ const labels={'Follow-up timeout':'Follow-up window','Initial recast':'Recast delay','Initial recast cooldown':'Recast delay'};
+ return {...s,label:labels[s.label]||s.label};
+}
+function playerView(r){
+ const m=r.move,copy=r.url==='/styles/isagi/'?isagiCopy[m.kit+'|'+m.variant+'|'+r.name]:null;
+ const checks=b=>[...new Set(b.checks.filter(x=>!isRoutineCheck(x)))];
+ return {description:copy||m.description,selection:copy?[]:m.selection.filter(x=>!isRoutineSelection(x)),checks,curated:!!copy};
+}
 function card(r){
  const m=r.move,c=el('article',null,'pm-card');c.id=m.id;
- const head=el('div',null,'pm-head'),title=el('div',null,'pm-title');title.append(el('h3',r.name),el('span',kitLabel(m.kit)+' · '+m.variant,'pm-small'));head.append(el('span',m.input,'pm-key'),title);c.append(head);
- if(m.description)c.append(el('p',m.description));
- const selectors=m.selection.filter(x=>!/^((?:regular|base|awakened) [CVB]\.?|[CVB] slot\.?)/i.test(x)||x.length>22);
+ const view=playerView(r);
+ const head=el('div',null,'pm-head'),title=el('div',null,'pm-title');title.append(el('h3',r.name));if(m.variant!=='Regular')title.append(el('span',m.variant,'pm-small'));head.append(el('span',m.input,'pm-key'),title);c.append(head);
+ if(view.description)c.append(el('p',view.description));
+ const selectors=view.selection;
  if(selectors.length){const s=el('div',null,'pm-section');s.append(el('span','When to use','pm-label'),el('p',selectors.join(' · ')));c.append(s);}
  for(const b of m.branches){
   const branch=el('div',null,'pm-branch');
   if(m.branches.length>1)branch.append(el('span',b.name,'pm-label'));
-  if(b.checks.length)branch.append(el('p',b.checks.join(' · '),'pm-small'));
-  const stats=[...b.stats].sort((a,b)=>priority(a)-priority(b));
-  if(stats.length)branch.append(statGrid(stats.slice(0,4)));
-  if(stats.length>4||b.phases.length){const more=el('details',null,'pm-extra');more.append(el('summary','More details'));if(stats.length>4)more.append(statGrid(stats.slice(4)));if(b.phases.length){const list=el('ul',null,'pm-phases');for(const p of b.phases)list.append(el('li',p.at+' · '+p.text));more.append(list);}branch.append(more)}
+  const checks=view.checks(b);
+  if(checks.length)branch.append(el('p',checks.join(' · '),'pm-small'));
+  const stats=b.stats.filter(s=>!isTechnicalStat(s)).map(readableStat).sort((a,b)=>priority(a)-priority(b));
+  const technical=b.stats.filter(isTechnicalStat);
+  if(stats.length)branch.append(statGrid(stats));
+  if(technical.length||b.phases.length){const more=el('details',null,'pm-extra');more.append(el('summary','Technical parameters'));if(technical.length)more.append(statGrid(technical));if(b.phases.length){const list=el('ul',null,'pm-phases');for(const p of b.phases)list.append(el('li',p.at+' · '+p.text));more.append(list);}branch.append(more)}
   if(branch.childElementCount)c.append(branch);
  }
- if(!m.description&&!selectors.length&&!m.branches.some(b=>b.checks.length))c.append(el('p','Move details unavailable.','pm-note'));
+ if(!view.description&&!selectors.length&&!m.branches.some(b=>view.checks(b).length||b.stats.length))c.append(el('p','Move details unavailable.','pm-note'));
  return c;
 }
 export async function renderPlayerMoves(root,slug){
@@ -60,13 +94,13 @@ export async function renderPlayerMoves(root,slug){
  const groups=[...new Set(records.map(r=>r.move.kit))],tabs=el('div',null,'pm-tabs');tabs.setAttribute('role','group');tabs.setAttribute('aria-label','Moveset kit');
  const tools=el('div',null,'pm-tools'),search=el('input'),levels=el('select');search.type='search';search.placeholder='Search moves…';search.setAttribute('aria-label','Search moves');levels.setAttribute('aria-label','Mastery / variant');
  tools.append(search,levels);
- const list=el('div',null,'pm-grid'),status=el('div',null,'pm-status'),count=el('span',null,'pm-small'),technical=el('a','Technical details');technical.href='#technical-reference';status.append(count,technical);
- section.append(tabs,tools,status,list);root.prepend(section);
+ const list=el('div',null,'pm-grid'),count=el('span',null,'pm-small');count.hidden=true;
+ section.append(tabs,tools,count,list);root.prepend(section);
  let active=groups[0];const hash=location.hash.slice(1);const deep=records.find(r=>r.move.id===hash);if(deep)active=deep.move.kit;
- function setLevels(){levels.replaceChildren();for(const v of ['all',...new Set(records.filter(r=>r.move.kit===active).map(r=>r.move.variant))]){const o=el('option',v==='all'?'All variants':v);o.value=v;levels.append(o)}}
- function render(){for(const b of tabs.children)b.setAttribute('aria-pressed',String(b.dataset.kit===active));const q=search.value.toLowerCase().trim();const items=records.filter(r=>r.move.kit===active&&(levels.value==='all'||r.move.variant===levels.value)&&(!q||(r.name+' '+r.move.selection.join(' ')+' '+r.move.description).toLowerCase().includes(q)));list.replaceChildren(...items.map(card));count.textContent=items.length+' move / variant entries';if(!items.length)list.append(el('p','No matching moves.','pm-note'));}
+ function setLevels(){levels.replaceChildren();const variants=[...new Set(records.filter(r=>r.move.kit===active).map(r=>r.move.variant))];for(const v of ['all',...variants]){const o=el('option',v==='all'?'All variants':v);o.value=v;levels.append(o)}levels.hidden=variants.length<=1;}
+ function render(){for(const b of tabs.children)b.setAttribute('aria-pressed',String(b.dataset.kit===active));const q=search.value.toLowerCase().trim();const items=records.filter(r=>r.move.kit===active&&(levels.value==='all'||r.move.variant===levels.value)&&(!q||(r.name+' '+r.move.selection.join(' ')+' '+r.move.description).toLowerCase().includes(q)));list.replaceChildren(...items.map(card));count.hidden=!q&&levels.value==='all';count.textContent=items.length+' moves';if(!items.length)list.append(el('p','No matching moves.','pm-note'));}
  for(const kit of groups){const b=el('button',kitLabel(kit));b.type='button';b.dataset.kit=kit;b.onclick=()=>{active=kit;setLevels();render()};tabs.append(b)}
- setLevels();render();search.oninput=render;levels.onchange=render;
+ tabs.hidden=groups.length<=1;setLevels();render();search.oninput=render;levels.onchange=render;
  if(deep)requestAnimationFrame(()=>document.getElementById(hash)?.scrollIntoView({block:'start'}));
  return true;
 }
