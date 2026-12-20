@@ -1,0 +1,900 @@
+/* Matchday Command Board — homepage-only visual system.
+   Scoped strictly to body[data-living="home"] so other routes stay untouched.
+   Preserves original procedural BL:R icons (.kb-icon) and respects reduced motion. */
+
+body[data-page="wiki"][data-living="home"] {
+  --hb-bg: #080d16;
+  --hb-panel: #0d1524;
+  --hb-panel-hi: #121e32;
+  --hb-surface: #0a1220;
+  --hb-line: #1e2d44;
+  --hb-line-hi: #34527a;
+  --hb-ink: #f1f6ff;
+  --hb-muted: #98abc4;
+  --hb-cobalt: #2f7bff;
+  --hb-sky: #7cc4ff;
+  --hb-lime: #bcff50;
+  --hb-lime-ink: #07121e;
+  --hb-mono: ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, monospace;
+  background:
+    radial-gradient(920px 440px at 84% -6%, rgba(47, 123, 255, 0.2), transparent 68%),
+    radial-gradient(620px 360px at 10% 8%, rgba(188, 255, 80, 0.055), transparent 65%),
+    var(--hb-bg) !important;
+  color: var(--hb-ink) !important;
+}
+
+/* Subtle stadium pitch-grid backdrop */
+body[data-living="home"]::after {
+  opacity: 0.22;
+  background-image:
+    linear-gradient(rgba(124, 196, 255, 0.055) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(124, 196, 255, 0.055) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+
+body[data-living="home"] .kb-layout {
+  max-width: 1320px;
+  display: block;
+}
+
+body[data-living="home"] .wiki-shell.kb-main {
+  max-width: 1280px;
+  padding: 22px clamp(16px, 2.8vw, 36px) 56px;
+}
+
+/* Fit all primary nav links, Quick jump, language and account controls on one row at 1440px */
+@media (min-width: 1180px) {
+  body[data-living="home"] .n29-nav-inner {
+    width: min(1360px, calc(100% - 40px)) !important;
+    gap: 10px !important;
+  }
+  body[data-living="home"] .n29-nav-links {
+    gap: 2px !important;
+  }
+  body[data-living="home"] .n29-nav-links a {
+    padding: 8px 9px !important;
+    font-size: 13px !important;
+  }
+}
+
+/* ==========================================================================
+   Hero: Egoist Command Deck
+   ========================================================================== */
+body[data-page="wiki"][data-living="home"] .kb-heading {
+  position: relative;
+  overflow: hidden;
+  padding: 0;
+  margin: 0 0 18px;
+  border-radius: 14px;
+  border: 1px solid var(--hb-line-hi);
+  background:
+    linear-gradient(120deg, #0b1424 0%, #0d1c36 56%, #0f2957 100%);
+  box-shadow:
+    0 24px 54px rgba(2, 6, 14, 0.48),
+    inset 0 1px 0 rgba(190, 224, 255, 0.14);
+}
+
+/* Hide legacy ::before kicker; replaced by semantic .hb-telemetry bar */
+body[data-page="wiki"][data-living="home"] .kb-heading::before {
+  display: none;
+  content: none;
+}
+
+.hb-telemetry {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 22px;
+  border-bottom: 1px solid rgba(124, 196, 255, 0.14);
+  background: rgba(5, 10, 19, 0.55);
+  font-family: var(--hb-mono);
+  font-size: 11px;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--hb-muted);
+}
+
+.hb-telemetry-id {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: #cfe4ff;
+  font-weight: 700;
+}
+
+.hb-telemetry-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--hb-lime);
+  box-shadow: 0 0 0 4px rgba(188, 255, 80, 0.16);
+  flex: none;
+}
+
+.hb-telemetry-stats {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.hb-telemetry-stats b {
+  color: var(--hb-ink);
+  font-weight: 700;
+}
+
+.hb-hero-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.18fr) minmax(300px, 0.82fr);
+  gap: 24px;
+  align-items: center;
+  padding: clamp(22px, 2.8vw, 34px) clamp(20px, 2.8vw, 32px) clamp(24px, 3vw, 34px);
+}
+
+.hb-hero-copy {
+  position: relative;
+  z-index: 2;
+  min-width: 0;
+}
+
+body[data-page="wiki"][data-living="home"] .kb-heading h1 {
+  font: var(--hub-display);
+  font-size: clamp(46px, 5.6vw, 76px);
+  line-height: 0.94;
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
+  margin: 0 0 12px;
+  color: #ffffff;
+}
+
+body[data-living="home"] .kb-heading h1 .hub-accent {
+  color: var(--hb-lime);
+  text-shadow: 0 0 28px rgba(188, 255, 80, 0.22);
+}
+
+body[data-page="wiki"][data-living="home"] .kb-heading p {
+  margin: 0;
+  max-width: 48ch;
+  font-size: 15.5px;
+  line-height: 1.55;
+  color: #c2d4ea;
+}
+
+/* Search bar inside hero */
+body[data-living="home"] .kb-heading .kb-search {
+  position: relative;
+  margin: 20px 0 0;
+  padding: 0;
+  width: 100%;
+  max-width: 560px;
+  background: none;
+  border: 0;
+}
+
+body[data-living="home"] .kb-heading .kb-search > div {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+  margin: 0;
+}
+
+body[data-living="home"] .kb-search input {
+  flex: 1 1 auto;
+  min-height: 46px;
+  padding: 10px 14px;
+  background: #060c17;
+  color: #f4f8ff;
+  border: 1px solid #355075;
+  border-radius: 8px;
+  font-size: 15px;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+body[data-living="home"] .kb-search input::placeholder {
+  color: #849bb8;
+}
+
+body[data-living="home"] .kb-search input:focus {
+  border-color: var(--hb-lime);
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(188, 255, 80, 0.18);
+}
+
+body[data-living="home"] .kb-search button.wiki-button {
+  min-height: 46px;
+  padding: 0 22px;
+  border-radius: 8px;
+  border: 1px solid var(--hb-lime);
+  background: var(--hb-lime) !important;
+  color: var(--hb-lime-ink) !important;
+  font-family: "Space Grotesk", "DM Sans", system-ui, sans-serif;
+  font-weight: 700;
+  font-size: 14px;
+  letter-spacing: 0.01em;
+  transition: transform 0.14s ease, filter 0.14s ease;
+}
+
+body[data-living="home"] .kb-search button.wiki-button:hover {
+  background: #d2ff7a !important;
+  filter: brightness(1.03);
+}
+
+/* Quick-lookup chips under search */
+.hb-quick-picks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 13px;
+}
+
+.hb-quick-label {
+  font-family: var(--hb-mono);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #7d96b6;
+  margin-right: 4px;
+}
+
+.hb-quick-picks a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(124, 196, 255, 0.22);
+  background: rgba(8, 17, 32, 0.72);
+  color: #d6e7ff;
+  font-size: 12.5px;
+  font-weight: 500;
+  transition: border-color 0.14s ease, background-color 0.14s ease, color 0.14s ease;
+}
+
+.hb-quick-picks a:hover,
+.hb-quick-picks a:focus-visible {
+  border-color: var(--hb-lime);
+  background: rgba(188, 255, 80, 0.12);
+  color: #ffffff;
+  text-decoration: none;
+}
+
+/* Right-hand Tactical Pitch Viewport */
+body[data-living="home"] .kb-heading .living-art {
+  position: relative;
+  inset: auto;
+  width: 100%;
+  min-height: 228px;
+  z-index: 1;
+  border-radius: 10px;
+  border: 1px solid rgba(124, 196, 255, 0.22);
+  background:
+    radial-gradient(circle at 76% 36%, rgba(188, 255, 80, 0.12), transparent 52%),
+    linear-gradient(155deg, rgba(6, 15, 29, 0.92), rgba(11, 29, 59, 0.85));
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px;
+  pointer-events: none;
+  mask-image: none;
+}
+
+body[data-living="home"] .kb-heading .living-art svg {
+  position: relative;
+  top: auto;
+  transform: none;
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+/* ==========================================================================
+   Quick-Launch Action Dock (.kb-hero-actions)
+   ========================================================================== */
+body[data-living="home"] .kb-main .kb-hero-actions {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0 0 22px;
+}
+
+body[data-living="home"] .kb-main .kb-hero-actions a {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 11px;
+  padding: 13px 14px;
+  min-height: 60px;
+  border-radius: 10px;
+  border: 1px solid var(--hb-line);
+  background: var(--hb-panel);
+  color: var(--hb-ink);
+  text-align: left;
+  box-shadow: none;
+  transition: border-color 0.15s ease, background-color 0.15s ease, transform 0.15s ease;
+}
+
+body[data-living="home"] .kb-main .kb-hero-actions a:first-child {
+  background: linear-gradient(135deg, #132c54, #0f213d);
+  border-color: #3566b0;
+  color: #ffffff;
+}
+
+body[data-living="home"] .kb-main .kb-hero-actions a:first-child:hover {
+  background: linear-gradient(135deg, #193b70, #132b4f);
+  border-color: var(--hb-sky);
+}
+
+body[data-living="home"] .kb-main .kb-hero-actions a:hover,
+body[data-living="home"] .kb-main .kb-hero-actions a:focus-visible {
+  border-color: var(--hb-sky);
+  background: var(--hb-panel-hi);
+  text-decoration: none;
+  transform: translateY(-1px);
+}
+
+body[data-living="home"] .kb-hero-actions svg {
+  width: 21px;
+  height: 21px;
+  flex: none;
+  color: var(--hb-sky);
+}
+
+body[data-living="home"] .kb-main .kb-hero-actions a:first-child svg {
+  color: var(--hb-lime);
+}
+
+.hb-act-text {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+
+.hb-act-text strong {
+  font-family: "Space Grotesk", "DM Sans", system-ui, sans-serif;
+  font-size: 13.5px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: #f3f8ff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hb-act-text small {
+  font-size: 11.5px;
+  line-height: 1.2;
+  color: var(--hb-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ==========================================================================
+   Matchday Roster Showcase (.hub-rosters)
+   ========================================================================== */
+body[data-living="home"] .hub-rosters {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  margin: 0 0 18px;
+}
+
+body[data-living="home"] .hub-rosters .kb-block {
+  position: relative;
+  margin: 0;
+  padding: 18px 20px 20px;
+  border-radius: 12px;
+  border: 1px solid var(--hb-line);
+  background: var(--hb-panel);
+  overflow: hidden;
+}
+
+body[data-living="home"] .hub-rosters .kb-block::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 3px;
+  background: linear-gradient(90deg, var(--hb-cobalt), var(--hb-sky));
+}
+
+body[data-living="home"] .hub-rosters .kb-block[data-roster="flows"]::before {
+  background: linear-gradient(90deg, #8b5cf6, #60a5fa);
+}
+
+body[data-living="home"] .hub-rosters h2 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0 0 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--hb-line);
+  font-family: "Space Grotesk", "DM Sans", system-ui, sans-serif;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: #f4f8ff;
+}
+
+body[data-living="home"] .hub-rosters h2 a {
+  font-family: "DM Sans", system-ui, sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 5px 11px;
+  border-radius: 7px;
+  border: 1px solid rgba(124, 196, 255, 0.25);
+  background: rgba(16, 31, 56, 0.72);
+  color: #cfe6ff;
+  text-decoration: none;
+  transition: border-color 0.14s ease, background-color 0.14s ease;
+}
+
+body[data-living="home"] .hub-rosters h2 a:hover,
+body[data-living="home"] .hub-rosters h2 a:focus-visible {
+  border-color: var(--hb-sky);
+  background: #1a335a;
+  color: #ffffff;
+  text-decoration: none;
+}
+
+/* 3x2 grid per panel on desktop & mobile so original BL:R icons stay crisp & large */
+body[data-living="home"] .kb-preview {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px 10px;
+}
+
+body[data-living="home"] .kb-preview .kb-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 6px 7px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  background: transparent;
+  box-shadow: none;
+  transition: border-color 0.15s ease, background-color 0.15s ease, transform 0.15s ease;
+}
+
+body[data-living="home"] .kb-preview .kb-tile:hover {
+  border-color: color-mix(in srgb, var(--rarity-accent, var(--hb-sky)) 48%, transparent);
+  background: rgba(124, 196, 255, 0.06);
+  transform: translateY(-2px);
+  text-decoration: none !important;
+}
+
+body[data-living="home"] .kb-preview .kb-tile:focus-visible {
+  border-color: var(--rarity-accent, var(--hb-sky));
+  background: rgba(124, 196, 255, 0.09);
+  outline: 2px solid var(--hb-sky);
+  outline-offset: 2px;
+  text-decoration: none !important;
+}
+
+body[data-living="home"] .kb-preview .kb-icon {
+  width: min(100%, 116px);
+  border-radius: 8px;
+}
+
+body[data-living="home"] .kb-preview .kb-tile:is(:hover, :focus-visible) .kb-icon {
+  outline: none;
+}
+
+body[data-living="home"] .kb-preview strong {
+  position: absolute;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
+body[data-living="home"] .kb-preview small {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--hb-mono);
+  font-size: 11px;
+  line-height: 1.25;
+  letter-spacing: 0.02em;
+  color: #b7c9df;
+}
+
+body[data-living="home"] .kb-preview small::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--rarity-accent, var(--hb-sky));
+  flex: none;
+}
+
+/* ==========================================================================
+   Latest Patch Dispatch (.kb-featured-update)
+   ========================================================================== */
+body[data-living="home"] .kb-main .kb-featured-update {
+  margin: 0 0 22px;
+  padding: 0;
+  border-radius: 12px;
+  border: 1px solid var(--hb-line-hi);
+  border-left: 4px solid var(--hb-lime);
+  background: linear-gradient(108deg, #101d33 0%, #0b1424 72%);
+  overflow: hidden;
+}
+
+body[data-living="home"] .kb-featured-update a.hb-patch-link {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px 16px;
+  padding: 15px 20px;
+  color: var(--hb-ink);
+  text-decoration: none;
+  transition: background-color 0.15s ease;
+}
+
+body[data-living="home"] .kb-featured-update a.hb-patch-link:hover,
+body[data-living="home"] .kb-featured-update a.hb-patch-link:focus-visible {
+  background: rgba(188, 255, 80, 0.05);
+  text-decoration: none;
+}
+
+body[data-living="home"] .kb-featured-update .hb-patch-badge {
+  font-family: var(--hb-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  padding: 4px 9px;
+  border-radius: 5px;
+  background: rgba(188, 255, 80, 0.14);
+  border: 1px solid rgba(188, 255, 80, 0.35);
+  color: var(--hb-lime);
+  white-space: nowrap;
+}
+
+body[data-living="home"] .kb-featured-update time {
+  font-family: var(--hb-mono);
+  font-size: 12px;
+  color: #9bb3cf;
+  white-space: nowrap;
+}
+
+body[data-living="home"] .kb-featured-update .hb-patch-body {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+  text-transform: none;
+  letter-spacing: normal;
+  font-weight: 400;
+  color: inherit;
+}
+
+body[data-living="home"] .kb-featured-update .hb-patch-title {
+  font-family: "Space Grotesk", "DM Sans", system-ui, sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+  color: #ffffff;
+  text-transform: none;
+  letter-spacing: -0.01em;
+}
+
+body[data-living="home"] .kb-featured-update .hb-patch-summary {
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--hb-muted);
+  text-transform: none;
+  letter-spacing: normal;
+  font-weight: 400;
+  white-space: normal;
+}
+
+body[data-living="home"] .kb-featured-update .hb-patch-cta {
+  font-family: "Space Grotesk", "DM Sans", system-ui, sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--hb-sky);
+  text-transform: none;
+  letter-spacing: normal;
+  white-space: nowrap;
+}
+
+/* ==========================================================================
+   Structured Hub Index (nav.hub-index)
+   ========================================================================== */
+body[data-living="home"] .hub-index {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0;
+  padding: 20px 0;
+  margin: 0 0 18px;
+  border-radius: 12px;
+  border: 1px solid var(--hb-line);
+  background: var(--hb-panel);
+}
+
+body[data-living="home"] .hub-index section {
+  padding: 2px 20px;
+  min-width: 0;
+}
+
+body[data-living="home"] .hub-index section + section {
+  border-left: 1px solid var(--hb-line);
+}
+
+body[data-living="home"] .hub-index h2 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-family: "Space Grotesk", "DM Sans", system-ui, sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #e6f0ff;
+  margin: 0 0 10px;
+  padding: 0 0 8px;
+  border-bottom: 1px solid rgba(46, 68, 99, 0.55);
+}
+
+body[data-living="home"] .hub-index svg {
+  width: 17px;
+  height: 17px;
+  color: var(--hb-sky);
+  flex: none;
+}
+
+body[data-living="home"] .hub-index a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 7px 9px;
+  margin: 0 -9px;
+  min-height: 36px;
+  color: #bed0e6;
+  font-size: 14px;
+  border-radius: 6px;
+  line-height: 1.35;
+  transition: background-color 0.14s ease, color 0.14s ease;
+}
+
+body[data-living="home"] .hub-index a::after {
+  content: "→";
+  font-size: 12px;
+  color: var(--hb-sky);
+  opacity: 0;
+  transform: translateX(-4px);
+  transition: opacity 0.14s ease, transform 0.14s ease;
+}
+
+body[data-living="home"] .hub-index a:hover,
+body[data-living="home"] .hub-index a:focus-visible {
+  background: #14253e;
+  color: #ffffff;
+  text-decoration: none;
+}
+
+body[data-living="home"] .hub-index a:hover::after,
+body[data-living="home"] .hub-index a:focus-visible::after {
+  opacity: 1;
+  transform: translateX(0);
+}
+
+/* ==========================================================================
+   Full Wiki Directory Accordion (.kb-mobile-nav) & Footer
+   ========================================================================== */
+body[data-living="home"] .kb-mobile-nav {
+  display: block;
+  margin: 0 0 16px;
+}
+
+body[data-living="home"] .kb-mobile-nav summary {
+  padding: 11px 16px;
+  border-radius: 10px;
+  border: 1px solid var(--hb-line);
+  background: var(--hb-surface);
+  color: #b7d8ff;
+  font-family: "Space Grotesk", "DM Sans", system-ui, sans-serif;
+  font-size: 13.5px;
+  font-weight: 600;
+  transition: border-color 0.14s ease, background-color 0.14s ease;
+}
+
+body[data-living="home"] .kb-mobile-nav summary:hover {
+  border-color: var(--hb-line-hi);
+  background: var(--hb-panel);
+}
+
+body[data-living="home"] .kb-mobile-nav nav {
+  margin-top: 8px;
+  padding: 12px;
+  border-radius: 10px;
+  border: 1px solid var(--hb-line);
+  background: var(--hb-panel);
+}
+
+body[data-living="home"] .wiki-footer {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--hb-line);
+  color: #8a9db6;
+}
+
+/* ==========================================================================
+   Responsive Breakpoints
+   ========================================================================== */
+@media (max-width: 1120px) {
+  body[data-living="home"] .kb-main .kb-hero-actions {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  body[data-living="home"] .hub-rosters {
+    grid-template-columns: 1fr;
+  }
+  body[data-living="home"] .kb-preview {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 860px) {
+  .hb-hero-grid {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+  body[data-living="home"] .kb-heading .living-art {
+    display: none;
+  }
+  body[data-living="home"] .kb-featured-update a.hb-patch-link {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 6px 12px;
+  }
+  .hb-patch-body {
+    grid-column: 1 / -1;
+  }
+  .hb-patch-summary {
+    white-space: normal;
+  }
+  .hb-patch-cta {
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
+  body[data-living="home"] .hub-index {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: 18px;
+    padding: 16px 0;
+  }
+  body[data-living="home"] .hub-index section:nth-child(odd) {
+    border-left: 0;
+  }
+  body[data-living="home"] .hub-index a {
+    min-height: 42px;
+  }
+}
+
+@media (max-width: 640px) {
+  body[data-living="home"] .wiki-shell.kb-main {
+    padding: 12px 12px 36px;
+  }
+  .hb-telemetry {
+    padding: 8px 14px;
+    font-size: 10px;
+  }
+  .hb-telemetry-stats {
+    display: none;
+  }
+  .hb-hero-grid {
+    padding: 16px 14px 18px;
+  }
+  body[data-page="wiki"][data-living="home"] .kb-heading h1 {
+    font-size: 40px;
+    margin-bottom: 8px;
+  }
+  body[data-page="wiki"][data-living="home"] .kb-heading p {
+    font-size: 14px;
+  }
+  body[data-living="home"] .kb-heading .kb-search {
+    margin-top: 14px;
+  }
+  body[data-living="home"] .kb-search input {
+    min-height: 44px;
+    font-size: 16px;
+    padding: 9px 11px;
+  }
+  body[data-living="home"] .kb-search button.wiki-button {
+    min-height: 44px;
+    padding: 0 15px;
+    font-size: 13.5px;
+  }
+  .hb-quick-picks {
+    margin-top: 10px;
+    gap: 6px;
+  }
+  .hb-quick-label {
+    display: none;
+  }
+  .hb-quick-picks a {
+    font-size: 12.5px;
+    min-height: 36px;
+    padding: 6px 11px;
+  }
+  body[data-living="home"] .wiki-footer a {
+    display: inline-block;
+    padding: 6px 2px;
+  }
+  body[data-living="home"] .kb-main .kb-hero-actions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+  body[data-living="home"] .kb-main .kb-hero-actions a {
+    padding: 10px 10px;
+    min-height: 52px;
+    gap: 8px;
+  }
+  body[data-living="home"] .kb-hero-actions svg {
+    width: 19px;
+    height: 19px;
+  }
+  .hb-act-text strong {
+    font-size: 12.5px;
+  }
+  .hb-act-text small {
+    font-size: 11px;
+  }
+  body[data-living="home"] .hub-rosters {
+    gap: 14px;
+    margin-bottom: 14px;
+  }
+  body[data-living="home"] .hub-rosters .kb-block {
+    padding: 14px 12px 15px;
+  }
+  body[data-living="home"] .hub-rosters h2 {
+    font-size: 16px;
+    margin-bottom: 12px;
+    padding-bottom: 9px;
+  }
+  body[data-living="home"] .hub-rosters h2 a {
+    font-size: 12px;
+    padding: 4px 8px;
+  }
+  body[data-living="home"] .kb-preview {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 9px 8px;
+  }
+  body[data-living="home"] .kb-preview .kb-tile {
+    padding: 7px 5px 7px;
+    gap: 6px;
+  }
+  body[data-living="home"] .kb-preview .kb-icon {
+    max-width: 96px;
+  }
+  body[data-living="home"] .kb-preview small {
+    font-size: 10.5px;
+    gap: 4px;
+  }
+  body[data-living="home"] .kb-featured-update a.hb-patch-link {
+    padding: 13px 14px;
+  }
+  body[data-living="home"] .hub-index section {
+    padding: 2px 14px;
+  }
+  body[data-living="home"] .hub-index h2 {
+    font-size: 13px;
+    gap: 6px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body[data-living="home"] .kb-search input,
+  body[data-living="home"] .kb-search button.wiki-button,
+  body[data-living="home"] .hb-quick-picks a,
+  body[data-living="home"] .kb-main .kb-hero-actions a,
+  body[data-living="home"] .kb-preview .kb-tile,
+  body[data-living="home"] .hub-index a,
+  body[data-living="home"] .hub-index a::after {
+    transition: none !important;
+    transform: none !important;
+  }
+}
