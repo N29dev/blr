@@ -222,7 +222,7 @@ body[data-page="wiki"]{
 }
 /* Rotate the perimeter only. The inset fill and text sit above this layer. */
 @media(prefers-reduced-motion:no-preference){
- .kb-styles.kb-icon-visible:not([data-master])::before{
+ :is(.kb-styles,.kb-flows).kb-icon-visible:not([data-master])::before{
   inset:-24%;
   --active-ring:var(--kb-ring,conic-gradient(var(--edge-a),var(--edge-b),var(--edge-c),var(--edge-a)));
   background:var(--active-ring);

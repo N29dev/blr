@@ -60,13 +60,11 @@ function renderWikiIcons(){
     const spec=iconSpec(name,isFlow?'flow':'style',rarity,nel,measure);
     icon.removeAttribute('style');icon.classList.remove('kb-icon-missing');
     icon.dataset.palette=spec.palette;
-    if(!isFlow)icon.classList.add('kb-styles');
+    icon.classList.add(isFlow?'kb-flows':'kb-styles');
     if(spec.master)icon.dataset.master='true';
-    if(!isFlow||spec.master){
-      // Offset adjacent styles without timers or random changes on reload.
-      if(!spec.master)icon.style.setProperty('--kb-idle-delay',-(animatedIcons.length*1370%7000)+'ms');
-      animatedIcons.push(icon);
-    }
+    // Stagger adjacent icons without timers or per-frame updates.
+    if(!spec.master)icon.style.setProperty('--kb-idle-delay',-(animatedIcons.length*1370%7000)+'ms');
+    animatedIcons.push(icon);
     const already=Array.from(icon.querySelectorAll('.kb-icon-line'),n=>n.textContent);
     if(already.join('\n')!==spec.lines.join('\n')){const label=el('span',null,'kb-icon-label');for(const line of spec.lines)label.append(el('span',line,'kb-icon-line'));icon.replaceChildren(label);}
     icon.style.setProperty('--icon-font',spec.font+'cqi');

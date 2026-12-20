@@ -230,6 +230,25 @@ test('procedural wiki tiles require no screenshot downloads and support reduced 
     assert.equal(await page.evaluate(()=>performance.getEntriesByType('resource').filter(r=>/assets\/wiki\/.*\.webp/.test(r.name)).length),0);
   }finally{await context.close();}
 });
+for(const [route,width,selector] of [
+ ['/flows/',390,'a[href="/flows/trap/"] .kb-flows'],
+ ['/flows/trap/',1440,'.kb-infobox .kb-flows']
+])test('Flow icon edge animation '+route+' at '+width,async()=>{
+ const {context,page}=await open(route,width,850);
+ try{
+  const icon=page.locator(selector).first();
+  await icon.scrollIntoViewIfNeeded();
+  const edge=()=>icon.evaluate(e=>getComputedStyle(e,'::before').animationName);
+  assert.equal(await edge(),'none');
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.waitForFunction(s=>document.querySelector(s)?.classList.contains('kb-icon-visible'),selector,{timeout:5000});
+  assert.equal(await edge(),'kb-border-orbit');
+  assert.equal(await icon.evaluate(e=>getComputedStyle(e,'::before').animationDuration),'7s');
+  assert.equal(await icon.getAttribute('data-palette'),'gold');
+  await page.emulateMedia({reducedMotion:'reduce'});
+  assert.equal(await edge(),'none');
+ }finally{await context.close();}
+});
 test('master borders animate only while visible',async()=>{
   const {context,page}=await open('/styles/lavinho/',390,850);
   try{
