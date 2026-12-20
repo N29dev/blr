@@ -9,7 +9,7 @@ const FLOW_PALETTES={
 const FLOW_COLORS=new Map(Object.entries(FLOW_PALETTES).flatMap(([palette,names])=>names.map(name=>[name.toLowerCase(),palette])));
 const MASTER_FLOW_PALETTES={'butterfly dancer':'lavinho','crown messenger':'crown','godspeed':'loki'};
 const STYLE_COLORS={rare:'blue',epic:'purple',legendary:'gold',mythic:'red',world:'silver',limited:'silver',other:'silver',master:'silver'};
-const STYLE_OVERRIDES={igaguri:'blue',karasu:'purple',loki:'loki',lavinho:'lavinho'};
+const STYLE_OVERRIDES={igaguri:'blue',loki:'loki',lavinho:'lavinho'};
 // The reference tiles wrap selected names at spaces, never inside a word.
 export const ICON_FONT_FAMILY='"Arial Black", Arial, system-ui, sans-serif';
 const REFERENCE_LINES=new Map([

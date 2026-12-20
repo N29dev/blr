@@ -16,7 +16,7 @@ test('procedural icons preserve observed appearance rather than guessing flow ra
   assert.equal(iconSpec('Brazil','flow').palette,'silver');
   assert.equal(iconSpec('Nagi','style','legendary',true).palette,'silver');
   assert.equal(iconSpec('Igaguri','style','other').palette,'blue');
-  assert.equal(iconSpec('Karasu','style','mythic').palette,'purple');
+  assert.equal(iconSpec('Karasu','style','mythic').palette,'red');
   assert.equal(iconSpec('Lavinho','style','master').master,true);
   assert.equal(iconSpec('Snuffy','style','master').master,true);
   assert.equal(iconSpec('Santa Lavinho','style','limited').master,false);
