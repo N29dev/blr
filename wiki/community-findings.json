@@ -1,5 +1,297 @@
 [
   {
+    "id": "v485-nagi-0",
+    "date": "2026-12-19",
+    "title": "Breakdance Shot",
+    "type": "Nerf",
+    "text": "Shot power 189 → 145 (−23.3%). Cooldown stays at 25 s.",
+    "evidence": "Client comparison · v484 → v485",
+    "styles": [
+      "nagi"
+    ],
+    "flows": []
+  },
+  {
+    "id": "v485-nagi-1",
+    "date": "2026-12-19",
+    "title": "Genius Shot",
+    "type": "Nerf",
+    "text": "Shot power 165 → 153.45 (−7%). Cooldown stays at 35 s.",
+    "evidence": "Client comparison · v484 → v485",
+    "styles": [
+      "nagi"
+    ],
+    "flows": []
+  },
+  {
+    "id": "v485-nagi-2",
+    "date": "2026-12-19",
+    "title": "Juggling Shot",
+    "type": "Nerf",
+    "text": "Shot power 180 → 162 (−10%).",
+    "evidence": "Client comparison · v484 → v485",
+    "styles": [
+      "nagi"
+    ],
+    "flows": []
+  },
+  {
+    "id": "v485-nagi-3",
+    "date": "2026-12-19",
+    "title": "B → V · Roulette Shot",
+    "type": "Combo",
+    "text": "With mastery level 3 active, press V during the first 0.85 s of Genius Shot’s windup. You need possession and V ready. Roulette Shot has 165 power and a 27 s cooldown.",
+    "evidence": "Client comparison · v484 → v485",
+    "styles": [
+      "nagi"
+    ],
+    "flows": []
+  },
+  {
+    "id": "v485-nagi-4",
+    "date": "2026-12-19",
+    "title": "C → B · Two Stage Volley",
+    "type": "Combo",
+    "text": "After Fake Volley, check for Two Stage Volley on B. The mastery level 3 kit checks for GeniusPoint and possession outside the Genius Shot windup. This version uses Genius Shot’s 153.45 power and 35 s cooldown.",
+    "evidence": "Client comparison · v484 → v485",
+    "styles": [
+      "nagi"
+    ],
+    "flows": []
+  },
+  {
+    "id": "v485-nagi-5",
+    "date": "2026-12-19",
+    "title": "Fake Volley",
+    "type": "Timing",
+    "text": "The new point duration is 3 s. The client comparison alone does not establish the exact server window for C → B.",
+    "evidence": "Client comparison · v484 → v485",
+    "styles": [
+      "nagi"
+    ],
+    "flows": []
+  },
+  {
+    "id": "v485-yukimiya-6",
+    "date": "2026-12-19",
+    "title": "Gyro Shot",
+    "type": "Nerf",
+    "text": "Shot power 148 → 137.64 (−7%). Cooldown remains 50 s.",
+    "evidence": "Client comparison · v484 → v485",
+    "styles": [
+      "yukimiya"
+    ],
+    "flows": []
+  },
+  {
+    "id": "v485-yukimiya-7",
+    "date": "2026-12-19",
+    "title": "Sword Screw",
+    "type": "Nerf",
+    "text": "Shot power 150 → 132 (−12%). The curve now preserves horizontal speed as it changes direction and keeps vertical velocity unchanged.",
+    "evidence": "Client comparison · v484 → v485",
+    "styles": [
+      "yukimiya"
+    ],
+    "flows": []
+  },
+  {
+    "id": "v485-yukimiya-8",
+    "date": "2026-12-19",
+    "title": "Peaceful Shot",
+    "type": "Nerf",
+    "text": "Shot power 215 → 212.85 (−1%). Configured animation duration increased from 4.17 to 11.08 s.",
+    "evidence": "Client comparison · v484 → v485",
+    "styles": [
+      "yukimiya"
+    ],
+    "flows": []
+  },
+  {
+    "id": "v485-yukimiya-9",
+    "date": "2026-12-19",
+    "title": "Goal tracking",
+    "type": "Nerf",
+    "text": "The shared targeting check now caps horizontal tracking at 285 studs and tightens aim tolerance beyond each post from 6 to 2 studs. The 150-stud penalty-area check remains. The ball can still travel beyond the tracking limit.",
+    "evidence": "Client comparison · v484 → v485",
+    "styles": [
+      "yukimiya"
+    ],
+    "flows": []
+  },
+  {
+    "id": "v485-yukimiya-10",
+    "date": "2026-12-19",
+    "title": "Goal in Time",
+    "type": "Unverified",
+    "text": "Previously 164.5 power. The v485 export lists both 193.5 and 144.76 under the same key. The active value needs an in-game check.",
+    "evidence": "Client comparison · v484 → v485",
+    "styles": [
+      "yukimiya"
+    ],
+    "flows": []
+  },
+  {
+    "id": "v485-sae-11",
+    "date": "2026-12-19",
+    "title": "Perfection Shot",
+    "type": "Buff",
+    "text": "Shot power 102.2 → 106.29 (+4%).",
+    "evidence": "Client comparison · v484 → v485",
+    "styles": [
+      "sae"
+    ],
+    "flows": []
+  },
+  {
+    "id": "v485-sae-12",
+    "date": "2026-12-19",
+    "title": "Off Balance",
+    "type": "Buff",
+    "text": "Activation range 15 → 15.75 studs. Travel distance 20 → 21 studs. Both increased by 5%.",
+    "evidence": "Client comparison · v484 → v485",
+    "styles": [
+      "sae"
+    ],
+    "flows": []
+  },
+  {
+    "id": "v485-sae-13",
+    "date": "2026-12-19",
+    "title": "Shoulder Push",
+    "type": "Buff",
+    "text": "Awakened targeting range for the opposing ball holder increased from 25 to 35 studs (+40%). Cooldown remains 40 s.",
+    "evidence": "Client comparison · v484 → v485",
+    "styles": [
+      "sae"
+    ],
+    "flows": []
+  },
+  {
+    "id": "v485-sae-14",
+    "date": "2026-12-19",
+    "title": "Surpass",
+    "type": "Unverified",
+    "text": "The Rin interaction now uses the cutscene duration plus 2 s for its client timeout. The export lists both 120 and 192.6 power for Surpass, so the change from 180 is unresolved.",
+    "evidence": "Client comparison · v484 → v485",
+    "styles": [
+      "sae"
+    ],
+    "flows": []
+  },
+  {
+    "id": "v485-karasu-15",
+    "date": "2026-12-19",
+    "title": "Extraordinary Striker · B",
+    "type": "Ability",
+    "text": "While awakened, stay grounded with the ball and target a teammate within 150 studs. Configured pass speed is 235, cooldown 40 s and cutscene duration 6.9 s. The client calls this move Extraordinary Strike.",
+    "evidence": "Client comparison · v484 → v485",
+    "styles": [
+      "karasu"
+    ],
+    "flows": []
+  },
+  {
+    "id": "v485-hiori-16",
+    "date": "2026-12-19",
+    "title": "Karasu × Hiori · Aim for the Head",
+    "type": "Combo",
+    "text": "After receiving Karasu’s pass, use B with possession. Karasu must be within 80 studs of Hiori. The two closest eligible opponents must both be within 35 studs of Hiori. The reaction has a 10 s window, 180 shot power and a 120 s cooldown.",
+    "evidence": "Client comparison · v484 → v485",
+    "styles": [
+      "hiori"
+    ],
+    "flows": []
+  },
+  {
+    "id": "v485-reo-17",
+    "date": "2026-12-19",
+    "title": "Copied Yukimiya moves",
+    "type": "Change",
+    "text": "Gyro Shot, Street Sweep and Street Dribbling now use the slot Reo copied the move into for cooldown handling.",
+    "evidence": "Client comparison · v484 → v485",
+    "styles": [
+      "reo"
+    ],
+    "flows": []
+  },
+  {
+    "id": "v485-reo-18",
+    "date": "2026-12-19",
+    "title": "Camouflage",
+    "type": "Unverified",
+    "text": "The dash offset changed from −2 to +2. Whether this resolves the reversed defensive movement still needs a gameplay test.",
+    "evidence": "Client comparison · v484 → v485",
+    "styles": [
+      "reo"
+    ],
+    "flows": []
+  },
+  {
+    "id": "v485-ness-19",
+    "date": "2026-12-19",
+    "title": "Mirror Shield",
+    "type": "Change",
+    "text": "The deflection now normalizes its direction before applying speed. The direction vector previously affected the resulting speed.",
+    "evidence": "Client comparison · v484 → v485",
+    "styles": [
+      "ness"
+    ],
+    "flows": []
+  },
+  {
+    "id": "v485-otoya-20",
+    "date": "2026-12-19",
+    "title": "Not Happening",
+    "type": "Change",
+    "text": "The client now calculates a deflection toward the target and falls back to the standard shot when the horizontal distance is under 0.5 studs.",
+    "evidence": "Client comparison · v484 → v485",
+    "styles": [
+      "otoya"
+    ],
+    "flows": []
+  },
+  {
+    "id": "v485-general-21",
+    "date": "2026-12-19",
+    "title": "GK · Automatic clearance",
+    "type": "Change",
+    "text": "The five-second possession timer now checks the shared ability state to reset the countdown. This change does not establish a fix for the dive stun issue.",
+    "evidence": "Client comparison · v484 → v485",
+    "styles": [],
+    "flows": []
+  },
+  {
+    "id": "v485-general-22",
+    "date": "2026-12-19",
+    "title": "Teammate arrows",
+    "type": "Change",
+    "text": "Team-colored arrows sit 2.2 studs above teammates’ heads. The client excludes your own character and spectators.",
+    "evidence": "Client comparison · v484 → v485",
+    "styles": [],
+    "flows": []
+  },
+  {
+    "id": "v485-general-23",
+    "date": "2026-12-19",
+    "title": "Experiments only · B → V",
+    "type": "Experiments",
+    "text": "The alternate mode moves NEL Chigiri’s No Break Dribble, NEL Rin’s Destroyer Mode, Niko’s Tactical One Two, Karasu’s Black Wing Curve and Sae’s Perfection Shot to V.",
+    "evidence": "Client comparison · v484 → v485",
+    "styles": [],
+    "flows": []
+  },
+  {
+    "id": "v485-general-24",
+    "date": "2026-12-19",
+    "title": "Experiments only · B → C",
+    "type": "Experiments",
+    "text": "Don Lorenzo’s Golden Defense and NEL Nagi’s awakened Two Stage Volley use C in the experimental layout.",
+    "evidence": "Client comparison · v484 → v485",
+    "styles": [],
+    "flows": []
+  },
+  {
     "id": "v484-yuki-kit",
     "date": "2026-12-13",
     "title": "Yukimiya revamp: follow-up kit",

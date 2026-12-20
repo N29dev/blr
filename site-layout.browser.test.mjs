@@ -307,8 +307,8 @@ test('announcement archive filters, codes stay unverified and style records load
  try{
   await page.locator('.announcement-card').first().waitFor();
   assert.equal(await page.locator('.announcement-card').count(),20);
-  assert.match(await page.locator('.announcement-card').nth(0).innerText(),/BL:R OG/);
-  assert.match(await page.locator('.announcement-card').nth(1).innerText(),/Otoya rework/);
+  assert.match(await page.locator('.announcement-card').nth(0).innerText(),/Quality of Life & BL:R Experiments/);
+  assert.match(await page.locator('.announcement-card').nth(1).innerText(),/Yukimiya revamp/);
   await page.locator('input[placeholder="Search announcements…"]').fill('Otoya');
   assert.ok(await page.locator('.announcement-card').count()>0);
   assert.match(await page.locator('.announcement-card').first().innerText(),/Otoya/);
@@ -560,5 +560,28 @@ test('published cross-document transitions are available across hub, wiki and ar
   assert.ok(await page.locator('#kb-filter').isVisible());
   await page.goBack();
   assert.ok(await page.locator('#kb-search').isVisible());
+ }finally{await context.close();}
+});
+
+for(const width of [390,1366])test('Community patch filter and history at '+width,async()=>{
+ const {context,page}=await open('/updates/?view=community',width,850);
+ try{
+  const rows=page.locator('.finding-body');
+  await rows.first().waitFor({timeout:8000});
+  assert.match(await page.locator('.finding-group-meta').first().innerText(),/v484 → v485/);
+  await page.getByLabel('Patch date').selectOption('2026-12-19');
+  assert.equal(await rows.count(),25);
+  await assertNoOverflow(page,'Community findings');
+  await page.locator('.wiki-filters input').fill('sword screw');
+  assert.equal(await rows.count(),1);
+  await page.reload();
+  await rows.first().waitFor({timeout:8000});
+  assert.match(await rows.first().innerText(),/150 → 132/);
+  await page.locator('.update-view-tabs a').first().click();
+  await page.locator('.announcement-results h3').first().waitFor();
+  assert.equal(new URL(page.url()).search,'');
+  await page.locator('.update-view-tabs a').last().click();
+  await rows.first().waitFor();
+  assert.ok(await rows.count()>25);
  }finally{await context.close();}
 });

@@ -48,20 +48,30 @@ function ogPatch(og,style=null){
 }
 function block(root,heading,rows){if(!rows?.length)return;const section=node('section',null,'wiki-details-section');section.append(node('h2',heading));for(const row of rows)section.append(card(row));root.append(section);}
 function table(headers,rows){const wrap=node('div',null,'wiki-table-scroll');const t=node('table',null,'wiki-table announcement-table');const head=node('thead'),hr=node('tr');for(const h of headers)hr.append(node('th',h));head.append(hr);t.append(head);const body=node('tbody');for(const r of rows){const tr=node('tr');for(const cell of r){const td=node('td');if(cell instanceof Node)td.append(cell);else td.textContent=cell||'Not specified';tr.append(td);}body.append(tr);}t.append(body);wrap.append(t);return wrap;}
-function filterList(root,rows,{searchText,types=null,renderItem,unit='entries',queryPlaceholder='Search announcements…',pageSize=20,groupRows=null}){
+function filterList(root,rows,{searchText,types=null,renderItem,unit='entries',queryPlaceholder='Search announcements…',pageSize=20,groupRows=null,dates=null}){
  const controls=node('div',null,'wiki-filters'),label=node('label','Search'),q=node('input');q.type='search';q.placeholder=queryPlaceholder;q.value=new URLSearchParams(location.search).get('q')||'';label.append(q);controls.append(label);
  let select=null;if(types){const l=node('label','Category');select=node('select');const all=node('option','All categories');all.value='';select.append(all);for(const type of [...new Set(types)].sort()){const o=node('option',type);o.value=type;select.append(o);}l.append(select);controls.append(l);const v=new URLSearchParams(location.search).get('type');if([...select.options].some(o=>o.value===v))select.value=v;}
+ let patch;
+ if(dates){
+  const label=node('label','Patch date');
+  patch=node('select');label.append(patch);controls.append(label);
+  const option=node('option','All dates');option.value='';patch.append(option);
+  for(const date of dates)patch.append(node('option',date));
+  const active=new URLSearchParams(location.search).get('patch');
+  if(dates.includes(active))patch.value=active;
+  patch.addEventListener('change',changed);
+ }
  const status=node('p',null,'wiki-muted');status.setAttribute('role','status');const results=node('div',null,'announcement-results');const more=node('button','Load more','kb-clear-filter');more.type='button';
  root.replaceChildren(controls,status,results,more);let shown=pageSize;
- function render(reset=true){if(reset)shown=pageSize;const selected=rows.filter(r=>(!select?.value||r.type===select.value)&&matchesQuery(searchText(r),q.value));const display=groupRows?groupRows(selected):selected;results.replaceChildren();for(const r of display.slice(0,shown))results.append(renderItem(r));status.textContent=groupRows?'Showing '+Math.min(shown,display.length)+' of '+display.length+' groups · '+selected.length+' '+unit+(selected.length===rows.length?'':' ('+rows.length+' total)'):'Showing '+Math.min(shown,selected.length)+' of '+selected.length+' '+unit+(selected.length===rows.length?'':' ('+rows.length+' total)');more.hidden=shown>=display.length;if(!selected.length)results.append(node('p','No matching entries. Try another search.','wiki-muted'));}
- function changed(){const url=new URL(location.href);q.value.trim()?url.searchParams.set('q',q.value.trim()):url.searchParams.delete('q');select?.value?url.searchParams.set('type',select.value):url.searchParams.delete('type');history.replaceState(history.state,'',url);render();}
+ function render(reset=true){if(reset)shown=pageSize;const selected=rows.filter(r=>(!patch?.value||patch.value===r.date)&&(!select?.value||r.type===select.value)&&matchesQuery(searchText(r),q.value));const display=groupRows?groupRows(selected):selected;results.replaceChildren();for(const r of display.slice(0,shown))results.append(renderItem(r));status.textContent=groupRows?'Showing '+Math.min(shown,display.length)+' of '+display.length+' groups · '+selected.length+' '+unit+(selected.length===rows.length?'':' ('+rows.length+' total)'):'Showing '+Math.min(shown,selected.length)+' of '+selected.length+' '+unit+(selected.length===rows.length?'':' ('+rows.length+' total)');more.hidden=shown>=display.length;if(!selected.length)results.append(node('p','No matching entries. Try another search.','wiki-muted'));}
+ function changed(){const url=new URL(location.href);if(patch)patch.value?url.searchParams.set('patch',patch.value):url.searchParams.delete('patch');q.value.trim()?url.searchParams.set('q',q.value.trim()):url.searchParams.delete('q');select?.value?url.searchParams.set('type',select.value):url.searchParams.delete('type');history.replaceState(history.state,'',url);render();}
  q.addEventListener('input',changed);select?.addEventListener('change',changed);more.addEventListener('click',()=>{shown+=pageSize;render(false);});render();
 }
 function renderArchive(root,rows){filterList(root,rows,{searchText:r=>[r.date,r.title,r.type,r.text,...(r.sections||[]).flat(2),...r.styles.map(id=>titleFor(id,STYLES_WIKI)),...r.flows.map(id=>titleFor(id,FLOWS)),...(r.balanceChanges||[]).flatMap(c=>[c.move,c.description])].join(' '),types:rows.map(r=>r.type),renderItem:r=>card(r,true),unit:'updates'});}
 function groupFindings(rows){
  const groups=new Map();
  for(const r of rows){
-  const slug=r.styles?.length===1?r.styles[0]:null,key=slug||'general';
+  const slug=r.styles?.length===1?r.styles[0]:null,key=r.date+'|'+(slug||'general');
   if(!groups.has(key))groups.set(key,{slug,rows:[]});
   groups.get(key).rows.push(r);
  }
@@ -111,19 +121,19 @@ function renderUpdateViews(root,officialRows,audit,observations){
   for(const [a,active] of [[official,!showCommunity],[community,showCommunity]]){
    if(active)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');
   }
-  description.textContent=showCommunity?'Community-discovered balancing, fixes and gameplay observations. Client configuration differences are not measured ranges or server-side confirmation.':'Official announcements are archived as published. Announced changes may not yet match live game values.';
+  description.textContent=showCommunity?'Newest patches first. Shot power and ranges come from client settings. Unverified entries need an in-game check.':'Official announcements are archived as published. Announced changes may not yet match live game values.';
   if(!showCommunity){renderArchive(panel,officialRows);return;}
   filterList(panel,findings,{
-   searchText:r=>[r.date,r.title,r.type,r.text,r.evidence,...(r.styles||[]).map(id=>titleFor(id,STYLES_WIKI))].join(' '),
+   searchText:r=>[r.date,r.title,r.move,r.type,r.text,r.evidence,...(r.styles||[]).map(id=>titleFor(id,STYLES_WIKI))].join(' '),
    types:findings.map(r=>r.type),unit:'findings',queryPlaceholder:'Search styles, abilities or changes…',pageSize:24,
-   groupRows:groupFindings,renderItem:findingGroup
+   dates:[...new Set(findings.map(r=>r.date))],groupRows:groupFindings,renderItem:findingGroup
   });
-  if(audit){const summary=node('details',null,'announcement-card');summary.append(node('summary','Comparison scope & verification'),node('p',audit.text),node('p',audit.balanceNotice,'wiki-muted'));if(audit.source)summary.append(source(audit));panel.prepend(summary);}
+  if(audit){const summary=node('details',null,'announcement-card');summary.append(node('summary','November 28 comparison notes'),node('p',audit.text),node('p',audit.balanceNotice,'wiki-muted'));if(audit.source)summary.append(source(audit));panel.append(summary);}
  }
  for(const a of [official,community])a.addEventListener('click',event=>{
   if(event.defaultPrevented||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
   event.preventDefault();if(a.hasAttribute('aria-current'))return;
-  const url=new URL(location.href);url.searchParams.delete('q');url.searchParams.delete('type');url.hash='';
+  const url=new URL(location.href);url.searchParams.delete('q');url.searchParams.delete('type');url.searchParams.delete('patch');url.hash='';
   if(a===community)url.searchParams.set('view','community');else url.searchParams.delete('view');
   history.pushState(history.state,'',url);render();
  });
@@ -164,7 +174,7 @@ export async function hydrateAnnouncements(){
   if(ui){ui.groupResearch(target,slug,history);compact=true;}
   else{import('./technical-abilities.mjs?v=59').then(m=>m.renderTechnicalAbilities(target,slug)).catch(()=>{});import('./tested-ui.mjs?v=6').then(m=>m.renderTestedAbilities(target,slug,history)).catch(()=>{});}
  }else if(flow)updateFlow(target,data);
- else if(route==='updates'){const observations=await fetch('/wiki/community-findings.json?v=5').then(r=>r.ok?r.json():[]).catch(()=>[]);renderUpdateViews(target,[...(qol?[qol.official]:[]),...(og?[ogPatch(og)]:[]),...data].sort((a,b)=>b.date.localeCompare(a.date)),qol?.audit,Array.isArray(observations)?observations:[]);}
+ else if(route==='updates'){const observations=await fetch('/wiki/community-findings.json?v=6').then(r=>r.ok?r.json():[]).catch(()=>[]);renderUpdateViews(target,[...(qol?[qol.official]:[]),...(og?[ogPatch(og)]:[]),...data].sort((a,b)=>b.date.localeCompare(a.date)),qol?.audit,Array.isArray(observations)?observations:[]);}
  else if(route==='codes'){const fresh=og?og.codes.map(c=>({...c,id:og.id,date:og.date,source:og.source,sourceLabel:og.sourceLabel})):[];renderCodes(target,[...(qol?.codes||[]),...fresh,...data].sort((a,b)=>b.date.localeCompare(a.date)));}
  else if(route==='abilities')renderAbilityIndex(target,data);
  else if(route==='cosmetics'){
