@@ -14,21 +14,24 @@ body[data-page="wiki"]{background:#10141b!important;color:#e0e5ed!important;font
 .kb-icon::before,.kb-icon::after{content:"";position:absolute;pointer-events:none}
 .kb-icon::before{inset:0;background:linear-gradient(135deg,var(--edge-a),var(--edge-b) 27%,var(--edge-c) 49%,var(--edge-a) 73%,var(--edge-b));z-index:0}
 .kb-icon::after{inset:2.6%;border-radius:3%;background:var(--inside);box-shadow:inset 0 0 9px 2px var(--halo),inset 0 0 0 1px #ffffff26;z-index:1}
-/* Static color on the face, beneath the label. Master and split mastery
-   artwork keep their own fills. Only standard icon faces get the drifting highlights. */
-.kb-icon:where(:not([data-master]))::after{
- --face-light:#83d8ff;--face-shade:#435bef;--face-base:#182e58;
- background:linear-gradient(135deg,var(--face-base),var(--inside));
- background:
-  radial-gradient(ellipse var(--glint-size,36% 36%) at var(--lit-corner,0% 0%),color-mix(in srgb,var(--face-light) 18%,#ffffff12),transparent 100%),
-  radial-gradient(ellipse 38% 38% at var(--shade-corner,100% 105%),color-mix(in srgb,var(--face-shade) 30%,transparent),transparent 100%),
-  linear-gradient(135deg,var(--face-base),var(--inside) 88%);
- box-shadow:inset 0 0 0 1px #ffffff30,inset 0 0 8px #0a102449;
+/* Rotate only the gradient angle. Each face keeps one hue and a dark center. */
+@property --kb-face-angle{
+ syntax:"<angle>";
+ inherits:false;
+ initial-value:135deg;
 }
-.kb-icon[data-palette="blue"]::after{--face-light:#3adfff;--face-shade:#245bff;--face-base:#103f91}
-.kb-icon[data-palette="purple"]::after{--face-light:#d48aff;--face-shade:#802bff;--face-base:#481591}
-.kb-icon[data-palette="gold"]::after{--face-light:#ffe354;--face-shade:#ff850c;--face-base:#81420e}
-.kb-icon[data-palette="red"]::after{--face-light:#ff6950;--face-shade:#ff124b;--face-base:#831331}
+.kb-icon:where(:not([data-master]))::after{
+ --face-hue:217;--face-sat:42%;
+ background:linear-gradient(var(--kb-face-angle,135deg),
+  hsl(var(--face-hue) var(--face-sat) 36%),
+  hsl(var(--face-hue) var(--face-sat) 21%) 46%,
+  hsl(var(--face-hue) var(--face-sat) 11%));
+ box-shadow:inset 0 0 0 1px #ffffff24,inset 0 0 8px #0a102449;
+}
+.kb-icon[data-palette="blue"]::after{--face-hue:218;--face-sat:78%}
+.kb-icon[data-palette="purple"]::after{--face-hue:263;--face-sat:71%}
+.kb-icon[data-palette="gold"]::after{--face-hue:39;--face-sat:84%}
+.kb-icon[data-palette="red"]::after{--face-hue:354;--face-sat:76%}
 .kb-icon-label{position:absolute;z-index:2;inset:8%;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;color:white;font-family:"Arial Black",Arial,system-ui,sans-serif;font-weight:900;font-size:12px;font-size:var(--icon-font,16cqi);line-height:1.03;letter-spacing:-.015em;white-space:pre;overflow-wrap:normal;word-break:normal;-webkit-text-stroke:1px #050509;-webkit-text-stroke:1.6cqi #050509;paint-order:stroke fill;text-shadow:0 1px 1px #000;transform:translateY(1%)}
 .kb-icon-line{display:block;flex:none;white-space:pre;overflow-wrap:normal;word-break:normal;max-width:none}
 .kb-icon[data-master="true"]::before{inset:-24%;background:conic-gradient(from 0deg,var(--edge-a),var(--edge-b),var(--edge-c),var(--edge-a));transform:rotate(0deg)}
@@ -231,7 +234,7 @@ body[data-page="wiki"]{
 .kb-article:has(>article[data-style="rin"])>.kb-infobox .kb-icon,
 .kb-article:has(>article[data-style="shidou"])>.kb-infobox .kb-icon{
  --inside:#1b253d;--halo:#a9a9a955;
- --kb-face-motion:none;--kb-face-size:auto;
+ --kb-face-motion:none;
  --kb-ring:conic-gradient(
   var(--mastery-edge-a),var(--mastery-edge-b) 24%,#dce8ff 46%,
   #fff 54%,#b7c6e3 71%,#8696b9 81%,var(--mastery-edge-a));
@@ -524,14 +527,10 @@ body[data-living=home] .kb-featured-update span{font-size:12px;text-transform:up
    same visible-only motion. The label and clipping rectangle never move. */
 @media (prefers-reduced-motion:no-preference){
  .kb-icon.kb-icon-visible:not([data-master])::after{
-  --glint-size:19% 16%;--lit-corner:25% 25%;--shade-corner:78% 78%;
-  background-size:var(--kb-face-size,155% 155%,155% 155%,100% 100%);
-  background-repeat:no-repeat;
-  animation:var(--kb-face-motion,kb-face-drift) 5.6s ease-in-out var(--kb-idle-delay,0s) infinite alternate;
+  animation:var(--kb-face-motion,kb-face-drift) 10s linear var(--kb-idle-delay,0s) infinite;
  }
 }
 @keyframes kb-face-drift{
- 0%{background-position:0% 85%,100% 15%,center}
- 48%{background-position:8% 5%,92% 95%,center}
- 100%{background-position:84% 0%,16% 100%,center}
+ from{--kb-face-angle:135deg}
+ to{--kb-face-angle:495deg}
 }
