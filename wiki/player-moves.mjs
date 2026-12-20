@@ -56,7 +56,7 @@ export async function renderPlayerMoves(root,slug){
  const records=(await res.json()).filter(r=>r.type==='move'&&r.move&&r.url==='/styles/'+slug+'/');
  if(!records.length)return false;
  const section=el('section',null,'wiki-details-section');section.id='player-moves';section.append(el('style',css),el('h2','Moveset'));
- if(records[0].move.parent)section.append(el('p','Uses the '+records[0].move.parent+' moveset.','pm-note'));
+ if(records[0].move.parent)section.append(el('p','Base style: '+records[0].move.parent,'pm-note'));
  const groups=[...new Set(records.map(r=>r.move.kit))],tabs=el('div',null,'pm-tabs');tabs.setAttribute('role','group');tabs.setAttribute('aria-label','Moveset kit');
  const tools=el('div',null,'pm-tools'),search=el('input'),levels=el('select');search.type='search';search.placeholder='Search moves…';search.setAttribute('aria-label','Search moves');levels.setAttribute('aria-label','Mastery / variant');
  tools.append(search,levels);
