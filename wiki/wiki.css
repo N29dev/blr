@@ -20,8 +20,8 @@ body[data-page="wiki"]{background:#10141b!important;color:#e0e5ed!important;font
  --face-light:#83d8ff;--face-shade:#435bef;--face-base:#182e58;
  background:linear-gradient(135deg,var(--face-base),var(--inside));
  background:
-  radial-gradient(ellipse at var(--lit-corner,0% 0%),color-mix(in srgb,var(--face-light) 60%,transparent),transparent 65%),
-  radial-gradient(ellipse at var(--shade-corner,100% 105%),color-mix(in srgb,var(--face-shade) 64%,transparent),transparent 62%),
+  radial-gradient(ellipse var(--glint-size,36% 36%) at var(--lit-corner,0% 0%),color-mix(in srgb,var(--face-light) 18%,#ffffff12),transparent 100%),
+  radial-gradient(ellipse 38% 38% at var(--shade-corner,100% 105%),color-mix(in srgb,var(--face-shade) 30%,transparent),transparent 100%),
   linear-gradient(135deg,var(--face-base),var(--inside) 88%);
  box-shadow:inset 0 0 0 1px #ffffff30,inset 0 0 8px #0a102449;
 }
@@ -524,7 +524,7 @@ body[data-living=home] .kb-featured-update span{font-size:12px;text-transform:up
    same visible-only motion. The label and clipping rectangle never move. */
 @media (prefers-reduced-motion:no-preference){
  .kb-icon.kb-icon-visible:not([data-master])::after{
-  --lit-corner:27% 27%;--shade-corner:73% 73%;
+  --glint-size:19% 16%;--lit-corner:25% 25%;--shade-corner:78% 78%;
   background-size:var(--kb-face-size,155% 155%,155% 155%,100% 100%);
   background-repeat:no-repeat;
   animation:var(--kb-face-motion,kb-face-drift) 5.6s ease-in-out var(--kb-idle-delay,0s) infinite alternate;
