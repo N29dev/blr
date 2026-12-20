@@ -30,7 +30,7 @@ const css=`
 .pm-phases{margin:6px 0 0;padding-left:18px;color:#b8c9db;font-size:.86rem}
 @media(max-width:520px){.pm-card{padding:12px}.pm-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.pm-tools select{flex:1 1 130px}}
 `;
-function statGrid(stats){const dl=el('dl',null,'pm-stats');for(const s of stats){const x=el('div',null,'pm-stat'),dd=el('dd',String(s.value)+(s.unit?' '+s.unit.replace(/^stud$/,'studs'):''));dd.append(el('small',s.evidence));x.append(el('dt',s.label.replace(' (not necessarily full cooldown)','')),dd);dl.append(x)}return dl;}
+function statGrid(stats){const dl=el('dl',null,'pm-stats');for(const s of stats){const x=el('div',null,'pm-stat'),dd=el('dd',String(s.value)+(s.unit?' '+s.unit.replace(/^stud$/,'studs'):''));if(s.evidence)dd.title=s.evidence;x.append(el('dt',s.label.replace(' (not necessarily full cooldown)','')),dd);dl.append(x)}return dl;}
 const priority=s=>/^Cooldown$/.test(s.label)?0:/cooldown|window|recast/i.test(s.label)?1:/range|shot power|distance/i.test(s.label)?2:3;
 function card(r){
  const m=r.move,c=el('article',null,'pm-card');c.id=m.id;
@@ -44,10 +44,10 @@ function card(r){
   if(b.checks.length)branch.append(el('p',b.checks.join(' · '),'pm-small'));
   const stats=[...b.stats].sort((a,b)=>priority(a)-priority(b));
   if(stats.length)branch.append(statGrid(stats.slice(0,4)));
-  if(stats.length>4||b.phases.length){const more=el('details',null,'pm-extra');more.append(el('summary','More parameters & movement phases'));if(stats.length>4)more.append(statGrid(stats.slice(4)));if(b.phases.length){const list=el('ul',null,'pm-phases');for(const p of b.phases)list.append(el('li',p.at+' · '+p.text));more.append(list);}branch.append(more)}
+  if(stats.length>4||b.phases.length){const more=el('details',null,'pm-extra');more.append(el('summary','More details'));if(stats.length>4)more.append(statGrid(stats.slice(4)));if(b.phases.length){const list=el('ul',null,'pm-phases');for(const p of b.phases)list.append(el('li',p.at+' · '+p.text));more.append(list);}branch.append(more)}
   if(branch.childElementCount)c.append(branch);
  }
- if(!m.description&&!selectors.length&&!m.branches.some(b=>b.checks.length))c.append(el('p','Activation and effect not yet reviewed.','pm-note'));
+ if(!m.description&&!selectors.length&&!m.branches.some(b=>b.checks.length))c.append(el('p','Move details unavailable.','pm-note'));
  return c;
 }
 export async function renderPlayerMoves(root,slug){
@@ -55,12 +55,12 @@ export async function renderPlayerMoves(root,slug){
  const res=await fetch('/ai/guide.json?v=5');if(!res.ok)return false;
  const records=(await res.json()).filter(r=>r.type==='move'&&r.move&&r.url==='/styles/'+slug+'/');
  if(!records.length)return false;
- const section=el('section',null,'wiki-details-section');section.id='player-moves';section.append(el('style',css),el('h2','Moveset'),el('p','Client and configuration reference. Live cooldowns, hitboxes and I-frames can differ; unverified values are not treated as measurements.','pm-note'));
- if(records[0].move.parent)section.append(el('p','Parent kit: '+records[0].move.parent+'. Skin behavior has not been independently verified.','pm-note'));
+ const section=el('section',null,'wiki-details-section');section.id='player-moves';section.append(el('style',css),el('h2','Moveset'));
+ if(records[0].move.parent)section.append(el('p','Uses the '+records[0].move.parent+' moveset.','pm-note'));
  const groups=[...new Set(records.map(r=>r.move.kit))],tabs=el('div',null,'pm-tabs');tabs.setAttribute('role','group');tabs.setAttribute('aria-label','Moveset kit');
  const tools=el('div',null,'pm-tools'),search=el('input'),levels=el('select');search.type='search';search.placeholder='Search moves…';search.setAttribute('aria-label','Search moves');levels.setAttribute('aria-label','Mastery / variant');
  tools.append(search,levels);
- const list=el('div',null,'pm-grid'),status=el('div',null,'pm-status'),count=el('span',null,'pm-small'),technical=el('a','Measured & technical reference');technical.href='#technical-reference';status.append(count,technical);
+ const list=el('div',null,'pm-grid'),status=el('div',null,'pm-status'),count=el('span',null,'pm-small'),technical=el('a','Technical details');technical.href='#technical-reference';status.append(count,technical);
  section.append(tabs,tools,status,list);root.prepend(section);
  let active=groups[0];const hash=location.hash.slice(1);const deep=records.find(r=>r.move.id===hash);if(deep)active=deep.move.kit;
  function setLevels(){levels.replaceChildren();for(const v of ['all',...new Set(records.filter(r=>r.move.kit===active).map(r=>r.move.variant))]){const o=el('option',v==='all'?'All variants':v);o.value=v;levels.append(o)}}
@@ -68,21 +68,17 @@ export async function renderPlayerMoves(root,slug){
  for(const kit of groups){const b=el('button',kitLabel(kit));b.type='button';b.dataset.kit=kit;b.onclick=()=>{active=kit;setLevels();render()};tabs.append(b)}
  setLevels();render();search.oninput=render;levels.onchange=render;
  if(deep)requestAnimationFrame(()=>document.getElementById(hash)?.scrollIntoView({block:'start'}));
- const sub=document.getElementById('wiki-style-subtitle');if(sub)sub.textContent=sub.textContent.split(' · ')[0]+' · Moveset reference';
- const infobox=[...document.querySelectorAll('.kb-infobox dt')].find(x=>x.textContent==='Article status');if(infobox?.nextElementSibling)infobox.nextElementSibling.textContent='Client reference';
  return true;
 }
 export function groupResearch(root,slug,history=[]){
  if(root.querySelector('#technical-reference'))return;
- const details=el('details',null,'pm-research');details.id='technical-reference';details.append(el('summary','Measured values, simulations & source history'));const old=el('div');details.append(old);
+ const details=el('details',null,'pm-research');details.id='technical-reference';details.append(el('summary','Technical details & sources'),el('p','Moveset values use client and configuration data unless otherwise noted. Live cooldowns, hitboxes and I-frames may differ; unverified values are not measurements.','wiki-muted'));const old=el('div');details.append(old);
  // Keep all original reference sections, but remove empty boilerplate from the player-facing view.
  for(const n of [...root.children])if(n.id!=='player-moves'){
   if(n.classList.contains('wiki-details-section')&&n.querySelector('p.wiki-muted')&&n.children.length===2&&/^No verified|^No reviewed|^No sourced|^Gameplay overview/.test(n.querySelector('p.wiki-muted').textContent)){n.remove();continue;}
   old.append(n);
  }
  root.append(details);
- const subtitle=document.getElementById('wiki-style-subtitle');if(subtitle)subtitle.textContent=subtitle.textContent.split(' · ')[0]+' · Moveset reference';
- const status=[...document.querySelectorAll('.kb-infobox dt')].find(x=>x.textContent==='Article status');if(status?.nextElementSibling)status.nextElementSibling.textContent='Client reference';
  let loaded=false;
  async function load(){
   if(loaded)return;loaded=true;
