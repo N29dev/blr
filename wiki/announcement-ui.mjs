@@ -156,7 +156,7 @@ export async function hydrateAnnouncements(){
  const style=/^styles\/[a-z0-9-]+$/.test(route),flow=/^flows\/[a-z0-9-]+$/.test(route);
  if(style)target=$('#wiki-style-detail');if(flow)target=$('.kb-article article');if(!target)return;
  const known=['updates','codes','abilities','mechanics','progression','evolutions','cosmetics'];if(!style&&!flow&&!known.includes(route))return;
- const player=style?import('./player-moves.mjs?v=2').then(async m=>await m.renderPlayerMoves(target,route.split('/')[1])?m:null).catch(()=>null):Promise.resolve(null);
+ const player=style?import('./player-moves.mjs?v=3').then(async m=>await m.renderPlayerMoves(target,route.split('/')[1])?m:null).catch(()=>null):Promise.resolve(null);
  let compact=false;
  try{
  const [response,og,qol]=await Promise.all([fetch('/wiki/records/'+route+'.json?v=4'),fetch('/wiki/og-update.json?v=1').then(r=>r.ok?r.json():null).catch(()=>null),fetch('/wiki/qol-2026-11-28.json?v=1').then(r=>r.ok?r.json():null).catch(()=>null)]);
