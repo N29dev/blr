@@ -249,26 +249,22 @@ for(const [route,width,selector] of [
   assert.equal(await edge(),'none');
  }finally{await context.close();}
 });
-for(const width of [390,1440])test('Homepage play and icon motion at '+width,async()=>{
+for(const width of [390,1440])test('Homepage style and flow backgrounds at '+width,async()=>{
  const {context,page}=await open('/',width,850);
  try{
-  const ball=page.locator('.hub-play-ball');
   const animation=(locator,pseudo=null)=>locator.evaluate((e,p)=>getComputedStyle(e,p).animationName,pseudo);
-  assert.equal(await animation(ball),'none');
-  await page.emulateMedia({reducedMotion:'no-preference'});
-  await page.locator('.living-art.is-active .hub-play-ball').waitFor({state:'attached',timeout:5000});
-  assert.equal(await animation(ball),'kb-play-ball');
-  for(const type of ['styles','flows']){
-   const icon=page.locator('.kb-icon.kb-'+type).first();
+  for(const [slug,face] of [['styles/isagi','none'],['styles/sae','kb-face-drift'],['flows/trap','kb-face-drift']]){
+   const selector='.kb-preview a[href="/'+slug+'/"] .kb-icon';
+   const icon=page.locator(selector);
    await icon.scrollIntoViewIfNeeded();
-   await page.waitForFunction(t=>document.querySelector('.kb-icon.kb-'+t)?.classList.contains('kb-icon-visible'),type,{timeout:5000});
+   await page.waitForFunction(s=>document.querySelector(s)?.classList.contains('kb-icon-visible'),selector,{timeout:5000});
+   assert.equal(await animation(icon,'::after'),'none');
+   await page.emulateMedia({reducedMotion:'no-preference'});
    assert.equal(await animation(icon,'::before'),'kb-border-orbit');
-   const label=icon.locator('.kb-icon-label');
-   assert.equal(await animation(label,'::before'),'kb-face-light');
-   assert.equal(await animation(label),'none');
+   assert.equal(await animation(icon,'::after'),face);
+   assert.equal(await animation(icon.locator('.kb-icon-label')),'none');
+   await page.emulateMedia({reducedMotion:'reduce'});
   }
-  await page.emulateMedia({reducedMotion:'reduce'});
-  assert.equal(await animation(page.locator('.kb-flows .kb-icon-label').first(),'::before'),'none');
  }finally{await context.close();}
 });
 test('master borders animate only while visible',async()=>{

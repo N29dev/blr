@@ -15,13 +15,13 @@ body[data-page="wiki"]{background:#10141b!important;color:#e0e5ed!important;font
 .kb-icon::before{inset:0;background:linear-gradient(135deg,var(--edge-a),var(--edge-b) 27%,var(--edge-c) 49%,var(--edge-a) 73%,var(--edge-b));z-index:0}
 .kb-icon::after{inset:2.6%;border-radius:3%;background:var(--inside);box-shadow:inset 0 0 9px 2px var(--halo),inset 0 0 0 1px #ffffff26;z-index:1}
 /* Static color on the face, beneath the label. Master and split mastery
-   artwork keep their own fills. The border remains the only moving layer. */
+   artwork keep their own fills. Only standard icon faces get the drifting highlights. */
 .kb-icon:where(:not([data-master]))::after{
  --face-light:#83d8ff;--face-shade:#435bef;--face-base:#182e58;
  background:linear-gradient(135deg,var(--face-base),var(--inside));
  background:
-  radial-gradient(ellipse at 0 0,color-mix(in srgb,var(--face-light) 60%,transparent),transparent 65%),
-  radial-gradient(ellipse at 100% 105%,color-mix(in srgb,var(--face-shade) 64%,transparent),transparent 62%),
+  radial-gradient(ellipse at var(--lit-corner,0% 0%),color-mix(in srgb,var(--face-light) 60%,transparent),transparent 65%),
+  radial-gradient(ellipse at var(--shade-corner,100% 105%),color-mix(in srgb,var(--face-shade) 64%,transparent),transparent 62%),
   linear-gradient(135deg,var(--face-base),var(--inside) 88%);
  box-shadow:inset 0 0 0 1px #ffffff30,inset 0 0 8px #0a102449;
 }
@@ -231,6 +231,7 @@ body[data-page="wiki"]{
 .kb-article:has(>article[data-style="rin"])>.kb-infobox .kb-icon,
 .kb-article:has(>article[data-style="shidou"])>.kb-infobox .kb-icon{
  --inside:#1b253d;--halo:#a9a9a955;
+ --kb-face-motion:none;--kb-face-size:auto;
  --kb-ring:conic-gradient(
   var(--mastery-edge-a),var(--mastery-edge-b) 24%,#dce8ff 46%,
   #fff 54%,#b7c6e3 71%,#8696b9 81%,var(--mastery-edge-a));
@@ -449,8 +450,7 @@ body[data-living=home][data-page=wiki] .kb-heading::before{content:"UNOFFICIAL C
 body[data-living=home][data-page=wiki] .kb-heading{background:linear-gradient(105deg,#0c1727 35%,#0d2854 62%,#124fe4);padding:clamp(22px,2.5vw,36px)}
 body[data-living=home][data-page=wiki] .kb-heading h1{font-size:clamp(40px,5.2vw,78px)}
 body[data-living=home] .kb-heading .living-art{background:none;mask-image:none;inset:0 0 0 auto;width:46%}
-body[data-living=home] .kb-heading .living-art::after{display:none}
-body[data-living=home] .kb-heading .living-art::before{opacity:.55}
+body[data-living=home] .kb-heading .living-art::before,body[data-living=home] .kb-heading .living-art::after{display:none}
 body[data-living=home] .living-art svg{position:absolute;width:100%;top:50%;transform:translateY(-50%)}
 body[data-living=home] .kb-heading .kb-search{position:relative;margin:24px 0 0;padding:0;width:min(540px,55%);background:none;border:none}
 .kb-heading .kb-search label{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
@@ -520,28 +520,18 @@ body[data-living=home] .kb-featured-update span{font-size:12px;text-transform:up
 }
 @media(max-width:360px){.hub-index svg{display:none}}
 
-/* Keep the label stationary while a small wash of light drifts behind it. */
-@media(prefers-reduced-motion:no-preference){
- .kb-icon-visible .kb-icon-label::before{
-  content:"";position:absolute;z-index:-1;pointer-events:none;
-  top:-12%;left:-12%;width:98%;height:98%;
-  background:radial-gradient(ellipse closest-side,var(--edge-b),transparent);
-  animation:kb-face-light 6s ease-in-out var(--kb-idle-delay,0s) infinite alternate;
- }
- body[data-living=home] .living-art.is-active .hub-play-ball{
-  animation:kb-play-ball 6.4s ease-in-out infinite;
+/* Standard icons in homepage previews, directories and articles share the
+   same visible-only motion. The label and clipping rectangle never move. */
+@media (prefers-reduced-motion:no-preference){
+ .kb-icon.kb-icon-visible:not([data-master])::after{
+  --lit-corner:27% 27%;--shade-corner:73% 73%;
+  background-size:var(--kb-face-size,155% 155%,155% 155%,100% 100%);
+  background-repeat:no-repeat;
+  animation:var(--kb-face-motion,kb-face-drift) 5.6s ease-in-out var(--kb-idle-delay,0s) infinite alternate;
  }
 }
-@keyframes kb-face-light{
- from{transform:translate(-18%,35%);opacity:.09}
- 50%{opacity:.24}
- to{transform:translate(46%,-16%);opacity:.12}
-}
-@keyframes kb-play-ball{
- 0%,8%{stroke-dashoffset:0;opacity:0}
- 12%{opacity:1}
- 30%,36%{stroke-dashoffset:-31}
- 55%,62%{stroke-dashoffset:-63}
- 80%{stroke-dashoffset:-99;opacity:1}
- 85%,100%{stroke-dashoffset:-99;opacity:0}
+@keyframes kb-face-drift{
+ 0%{background-position:0% 85%,100% 15%,center}
+ 48%{background-position:8% 5%,92% 95%,center}
+ 100%{background-position:84% 0%,16% 100%,center}
 }
