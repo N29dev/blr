@@ -42,6 +42,21 @@ body[data-living="home"] .wiki-shell.kb-main {
   padding: 22px clamp(16px, 2.8vw, 36px) 56px;
 }
 
+/* Fit all primary nav links, Quick jump, language and account controls on one row at 1440px */
+@media (min-width: 1180px) {
+  body[data-living="home"] .n29-nav-inner {
+    width: min(1360px, calc(100% - 40px)) !important;
+    gap: 10px !important;
+  }
+  body[data-living="home"] .n29-nav-links {
+    gap: 2px !important;
+  }
+  body[data-living="home"] .n29-nav-links a {
+    padding: 8px 9px !important;
+    font-size: 13px !important;
+  }
+}
+
 /* ==========================================================================
    Hero: Egoist Command Deck
    ========================================================================== */
@@ -275,17 +290,6 @@ body[data-living="home"] .kb-heading .living-art svg {
   display: block;
 }
 
-.hb-pitch-tag {
-  position: absolute;
-  left: 12px;
-  bottom: 9px;
-  font-family: var(--hb-mono);
-  font-size: 10px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: rgba(184, 214, 248, 0.75);
-}
-
 /* ==========================================================================
    Quick-Launch Action Dock (.kb-hero-actions)
    ========================================================================== */
@@ -415,24 +419,6 @@ body[data-living="home"] .hub-rosters h2 {
   color: #f4f8ff;
 }
 
-.hb-roster-title {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.hb-count {
-  font-style: normal;
-  font-family: var(--hb-mono);
-  font-size: 11px;
-  font-weight: 700;
-  padding: 2px 7px;
-  border-radius: 999px;
-  border: 1px solid var(--hb-line-hi);
-  background: #0a1424;
-  color: var(--hb-sky);
-}
-
 body[data-living="home"] .hub-rosters h2 a {
   font-family: "DM Sans", system-ui, sans-serif;
   font-size: 13px;
@@ -458,7 +444,7 @@ body[data-living="home"] .hub-rosters h2 a:focus-visible {
 body[data-living="home"] .kb-preview {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 14px 12px;
+  gap: 12px 10px;
 }
 
 body[data-living="home"] .kb-preview .kb-tile {
@@ -466,19 +452,26 @@ body[data-living="home"] .kb-preview .kb-tile {
   flex-direction: column;
   align-items: center;
   gap: 8px;
-  padding: 10px 8px 9px;
+  padding: 8px 6px 7px;
   border-radius: 10px;
-  border: 1px solid rgba(48, 69, 102, 0.55);
-  background: #0a111e;
+  border: 1px solid transparent;
+  background: transparent;
   box-shadow: none;
   transition: border-color 0.15s ease, background-color 0.15s ease, transform 0.15s ease;
 }
 
-body[data-living="home"] .kb-preview .kb-tile:hover,
+body[data-living="home"] .kb-preview .kb-tile:hover {
+  border-color: color-mix(in srgb, var(--rarity-accent, var(--hb-sky)) 48%, transparent);
+  background: rgba(124, 196, 255, 0.06);
+  transform: translateY(-2px);
+  text-decoration: none !important;
+}
+
 body[data-living="home"] .kb-preview .kb-tile:focus-visible {
   border-color: var(--rarity-accent, var(--hb-sky));
-  background: #121f35;
-  transform: translateY(-2px);
+  background: rgba(124, 196, 255, 0.09);
+  outline: 2px solid var(--hb-sky);
+  outline-offset: 2px;
   text-decoration: none !important;
 }
 
