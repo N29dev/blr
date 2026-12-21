@@ -85,19 +85,14 @@ video{width:100%;max-height:55vh}
 #tree.mix .cost{font-size:2.32cqw;letter-spacing:0}
 }
 .tools{flex-wrap:wrap;align-items:center;gap:8px 24px}
-#zone{display:grid;grid-template-columns:auto minmax(110px,230px) auto;align-items:center;gap:3px 9px}
-#zone button{color:#93a4ba;padding:5px;font-size:16px}
-#zone button[aria-pressed=true]{color:var(--lime)}
-#zone input{cursor:pointer;width:100%;accent-color:var(--lime);margin:0}
-#zone label{grid-column:1/-1;text-align:center;font:12px Arial;color:#adbbce}
-#zone output{color:white;font-weight:700}
+#zone{display:flex;gap:3px;border:1px solid #304057;padding:2px;border-radius:6px}
 #tree.adaptive{width:min(100%,max(535px,calc((100svh - 315px)*1.38)),1050px)}
-@media(max-width:650px){#zone{width:min(96%,390px)}#zone label{font-size:11px}#tree.adaptive{width:100%}}
+@media(max-width:650px){#tree.adaptive{width:100%}}
 </style>
 <header><svg viewBox="0 0 50 50" fill="none" stroke="currentColor" stroke-width="4"><path d="M25 3 47 19 39 45H11L3 19Z M25 13 37 22 33 36H17L13 22Z"/><path d="M25 3V13M3 19L13 22M47 19L37 22M11 45L17 36M39 45L33 36"/></svg><div><small>BL:R EXPERIMENTS</small><h1>WEAPON TREE</h1></div><div class=picker><label for=stylePick>STYLE</label><select id=stylePick><option value="0">Snuffy · Master</option><option value="1">Charles · Mythic</option><option value="2">Isagi · Regular / NEL</option><option value="3">Rin · Regular / NEL</option><option value="4">Lavinho · Master</option><option value="5">Reo · Adaptive</option></select></div><div class=points><div><small id=unit>SKILL POINTS</small><div id=pips></div></div><b id=count aria-live=polite></b></div><button id=reset>↺ RESET</button><button title="Copy the active build, including both kits" id=share>COPY BUILD LINK</button></header>
 <div class=tools><div><button id=base>BASE</button><button id=awk>AWAKENING</button></div>
-<section id=zone hidden><button id=def>DEFENSE</button><input type=range id=distance min=0 max=360 value=240 step=1><button id=atk>ATTACK</button>
-<label for=distance><output id=readout></output> from own penalty center · Attack above 180</label></section></div>
+<section id=zone role="group" aria-label="Reo kit" hidden><button id=def>DEFENSE</button><button id=atk>ATTACK</button>
+</section></div>
 <dialog id=sheet><form method=dialog><button class=aux aria-label="Close">✕</button></form><h2 id=heading></h2><div id=movie hidden><p>Choose a gameplay clip from your device. It stays in this tab and won’t be included in shared links.</p><input id=file type=file accept="video/*"><video id=player controls muted playsinline hidden></video></div></dialog>
 <main><div id=tree><svg id=links></svg></div><nav aria-label="Tree view"><button aria-label="Zoom out">−</button><button aria-label="Center tree" title="Center tree">◎</button><button aria-label="Zoom in">+</button></nav></main><div id=tip hidden></div>
 <footer><div class=hint id=hint><svg viewBox="0 0 24 24" fill=none stroke="currentColor" stroke-width="1.7"><path d="M5 3L21 13 14 14 10 21Z"/></svg>Select a weapon to inspect it. Select again to learn or refund.</div><div id=info hidden><div aria-live=polite><h2 id=nameplate></h2><p id=desc></p></div><button class=aux id=preview>+ CLIP</button><button id=action></button><button class=x aria-label="Close details">✕</button></div></footer>
@@ -177,8 +172,8 @@ isagi.nodes.push(
 mixed(isagi,[1,2],{1:'NEL',2:'NEL',6:'REG',7:'REG'},
  [[450,510],[335,280],[565,280],[760,499],[220,80],[565,80],[110,280],[790,280]],
  [[450,910],[337,497],[563,497],[750,865],[220,130],[563,130],[112,497],[788,497]])
-const reo=build('REO','#c89bff','One build for both zones · Move the slider to preview the switch','',[
-['REO','',0,'The attacking kit activates more than 180 studs from your own penalty center. Each unlock covers both zones.',null],
+const reo=build('REO','#c89bff','One build for attack and defense','',[
+['REO','',0,'Switch between Defense and Attack to see how your moves change.',null],
 ['99% COPY','C',0,'Copy a move off the ball in either zone.',0],
 ['CROSS ELASTICO NUTMEG','V',0,'Dribble in possession. Becomes Close Quarter Dribble in defense.',0],
 ['OPPRESSIVE PASS','B',2,'Pass on attack. The same unlock gives you Physical Pressure in defense.',0],
@@ -352,9 +347,9 @@ stage.onlostpointercapture=()=>{drag=null;stage.classList.remove('drag')}
 stage.addEventListener('wheel',e=>{if(e.ctrlKey||Math.abs(e.deltaY)<1)return;e.preventDefault();zoom(-Math.sign(e.deltaY)*.08)},{passive:false})
 $('#stylePick').onchange=e=>{controls[1].onclick();loadStyle(Number(e.target.value))}
 function showPosition(){
- $('#distance').value=distance
- $('#readout').textContent=distance+' studs'
- $('#distance').setAttribute('aria-valuetext',distance+' studs, '+(attack()?'attack':'defense'))
+
+
+
  $('#atk').setAttribute('aria-pressed',String(attack()))
  $('#def').setAttribute('aria-pressed',String(!attack()))
 }
@@ -363,7 +358,7 @@ function moveReo(d){
  distance=d;showPosition()
  if(before!==attack()){loadStyle(5);selected=keep;render()}
 }
-$('#distance').oninput=e=>moveReo(+e.target.value)
+
 $('#def').onclick=()=>moveReo(120)
 $('#atk').onclick=()=>moveReo(240)
 const clips=new Map(),clipKey=()=>[indexNow,mode,moves[selected][0]].join('-')
@@ -389,7 +384,7 @@ function restore(){
  const index=Math.max(0,slugs.indexOf(slug))
  if(index===5){
    distance=240
-   if(/^d[0-9]{1,3}$/.test(position))distance=Math.min(360,+position.slice(1))
+   if(/^d[0-9]{1,3}$/.test(position))distance=+position.slice(1)>180?240:120
    else if(/^[3-9a]{0,3}$/.test(choices)){
      // Previous links chose an attack or defense kit independently.
      if(/[6789a]/.test(choices))distance=120
