@@ -66,20 +66,18 @@ body{grid-template-rows:auto auto 1fr auto}
 .aux{border:1px solid #364761}
 dialog{background:#0d1522;color:#fff;width:min(650px,95vw);border:1px solid #394a62;border-radius:12px;padding:22px}
 dialog::backdrop{background:#02050dd9}dialog h2{font-size:25px;color:var(--lime)}dialog form{float:right}
-#columns{display:grid;grid-template-columns:1fr 1fr;gap:14px}article{min-width:0}
-article span{display:block;color:#c7d1e4;font:18px bar;padding:6px 0}
-article strong{color:var(--lime)}dialog small{margin-top:16px;margin-bottom:8px}video{width:100%;max-height:55vh}
+video{width:100%;max-height:55vh}
 .travel{stroke:white;stroke-width:6;stroke-dasharray:.14 1;animation:charge .38s linear forwards;filter:drop-shadow(0 0 6px var(--lime))}
 @keyframes charge{from{stroke-dashoffset:.14}to{stroke-dashoffset:-1}}
 @keyframes spark{0%,55%{transform:scale(.96);opacity:.65}78%{transform:scale(1.18);filter:drop-shadow(0 0 25px var(--lime))}100%{transform:scale(1)}}
 .pulse .gem{animation:spark .55s ease-out}
 .node .label{max-width:32cqw;white-space:normal;width:max-content;line-height:1.04}
-@media(max-width:650px){#tree{width:100%}.tools{gap:6px}.tools button{font-size:14px;padding:8px 7px}#info>div{flex-basis:100%}#action,.aux{font-size:15px;padding:9px}#info{gap:6px}article span{font-size:15px}dialog{padding:13px}.node .label{max-width:30cqw}}
+@media(max-width:650px){#tree{width:100%}.tools{gap:6px}.tools button{font-size:14px;padding:8px 7px}#info>div{flex-basis:100%}#action,.aux{font-size:15px;padding:9px}#info{gap:6px}dialog{padding:13px}.node .label{max-width:30cqw}}
 @media(prefers-reduced-motion:reduce){.travel{display:none}}
 </style>
 <header><svg viewBox="0 0 50 50" fill="none" stroke="currentColor" stroke-width="4"><path d="M25 3 47 19 39 45H11L3 19Z M25 13 37 22 33 36H17L13 22Z"/><path d="M25 3V13M3 19L13 22M47 19L37 22M11 45L17 36M39 45L33 36"/></svg><div><small>BL:R EXPERIMENTS</small><h1>WEAPON TREE</h1></div><div class=picker><label for=stylePick>STYLE</label><select id=stylePick><option value="0">Snuffy · Master</option><option value="1">Charles · Mythic</option><option value="2">NEL Isagi</option><option value="3">NEL Rin</option><option value="4">Lavinho · Master</option><option value="5">Reo · Attack</option></select></div><div class=points><div><small id=unit>SKILL POINTS</small><div id=pips></div></div><b id=count aria-live=polite></b></div><button id=reset>↺ RESET</button><button title="Copy the active build, including both kits" id=share>COPY BUILD LINK</button></header>
-<div class=tools><div><button id=base>BASE</button><button id=awk>AWAKENING</button></div><div><button id=a>BUILD A</button><button id=b>BUILD B</button></div><button id=compare>COMPARE</button></div>
-<dialog id=sheet><form method=dialog><button class=aux aria-label="Close">✕</button></form><h2 id=heading></h2><div id=columns></div><div id=movie hidden><p>Choose a gameplay clip from your device. It stays in this tab and won’t be included in shared links.</p><input id=file type=file accept="video/*"><video id=player controls muted playsinline hidden></video></div></dialog>
+<div class=tools><div><button id=base>BASE</button><button id=awk>AWAKENING</button></div></div>
+<dialog id=sheet><form method=dialog><button class=aux aria-label="Close">✕</button></form><h2 id=heading></h2><div id=movie hidden><p>Choose a gameplay clip from your device. It stays in this tab and won’t be included in shared links.</p><input id=file type=file accept="video/*"><video id=player controls muted playsinline hidden></video></div></dialog>
 <main><div id=tree><svg id=links></svg></div><nav aria-label="Tree view"><button aria-label="Zoom out">−</button><button aria-label="Center tree" title="Center tree">◎</button><button aria-label="Zoom in">+</button></nav></main><div id=tip hidden></div>
 <footer><div class=hint id=hint><svg viewBox="0 0 24 24" fill=none stroke="currentColor" stroke-width="1.7"><path d="M5 3L21 13 14 14 10 21Z"/></svg>Select a weapon to inspect it. Select again to learn or refund.</div><div id=info hidden><div aria-live=polite><h2 id=nameplate></h2><p id=desc></p></div><button class=aux id=preview>+ CLIP</button><button id=action></button><button class=x aria-label="Close details">✕</button></div></footer>
 <script>
@@ -148,8 +146,8 @@ const awks=kits.map((rows,k)=>{
  return {name:styles[k].name,color:styles[k].color,budget:2,rule,fixed,nodes:[{...isagi.nodes[0],name:styles[k].name,desc:rule},...rows.map(([name,key,desc],i)=>({name,key,desc,parent:0,cost:1,pos:layout[i],phone:rows.length===4?[[128,510],[280,155],[620,155],[772,510]][i]:[layout[i][0],layout[i][1]*1.6]}))]}
 })
 const fresh=k=>[new Set(),new Set(awks[k].fixed?[1,2]:[])]
-const builds=styles.map((_,k)=>[fresh(k),fresh(k)])
-let style,moves,indexNow=0,mode=0,slot=0,flash=-1
+const builds=styles.map((_,k)=>fresh(k))
+let style,moves,indexNow=0,mode=0,flash=-1
 function restricted(j){return (style===snuffy||style===lav)&&j>=4&&!learned.has(j)&&[4,5].some(i=>learned.has(i))}
 const ownedNode=j=>!moves[j][2]||learned.has(j)
 const ready=j=>!j||(!restricted(j)&&ownedNode(style.nodes[j].parent))
@@ -157,8 +155,8 @@ const childLearned=j=>style.nodes.some((n,i)=>n.parent===j&&learned.has(i))
 let selected=-1,learned=new Set(),buttons=[]
 const left=()=>style.budget-[...learned].reduce((v,j)=>v+moves[j][2],0)
 function loadStyle(index){
-indexNow=index;style=(mode?awks:styles)[index];learned=builds[index][slot][mode];selected=-1
-for(const [id,active] of [['base',!mode],['awk',mode],['a',!slot],['b',slot]])$('#'+id).setAttribute('aria-pressed',String(!!active))
+indexNow=index;style=(mode?awks:styles)[index];learned=builds[index][mode];selected=-1
+for(const [id,active] of [['base',!mode],['awk',mode]])$('#'+id).setAttribute('aria-pressed',String(!!active))
 $('#unit').textContent=mode?'EQUIPPED':'SKILL POINTS'
 $('#reset').disabled=!!style.fixed
 $('#reset').style.opacity=style.fixed?'.4':'1' 
@@ -239,30 +237,13 @@ stage.onlostpointercapture=()=>{drag=null;stage.classList.remove('drag')}
 stage.addEventListener('wheel',e=>{if(e.ctrlKey||Math.abs(e.deltaY)<1)return;e.preventDefault();zoom(-Math.sign(e.deltaY)*.08)},{passive:false})
 $('#stylePick').onchange=e=>{controls[1].onclick();loadStyle(Number(e.target.value))}
 const clips=new Map(),clipKey=()=>[indexNow,mode,selected].join('-')
-function switchView(m,s){mode=m;slot=s;controls[1].onclick();loadStyle(indexNow)}
-$('#base').onclick=()=>switchView(0,slot)
-$('#awk').onclick=()=>switchView(1,slot)
-$('#a').onclick=()=>switchView(mode,0)
-$('#b').onclick=()=>switchView(mode,1)
+function switchView(m){mode=m;controls[1].onclick();loadStyle(indexNow)}
+$('#base').onclick=()=>switchView(0)
+$('#awk').onclick=()=>switchView(1)
 const sheet=$('#sheet'),video=$('#player')
-$('#compare').onclick=()=>{
- $('#movie').hidden=true;$('#columns').hidden=false
- $('#heading').textContent=style.name+' / COMPARE'
- $('#columns').innerHTML=builds[indexNow].map((pair,i)=>{
- let out='<article><h3>BUILD '+(i?'B':'A')+'</h3>'
- ;[styles[indexNow],awks[indexNow]].forEach((kit,m)=>{
- const list=kit.nodes.filter((n,k)=>k&&(!n.cost||pair[m].has(k)))
- out+='<small>'+(m?'AWAKENING · '+list.length+'/2':'BASE · '+list.reduce((sum,n)=>sum+n.cost,0)+'/3 SP')+'</small>'
- out+=list.map(n=>'<span>'+(builds[indexNow][1-i][m].has(kit.nodes.indexOf(n))||!n.cost?n.name:'<strong>'+n.name+'</strong>')+'</span>').join('')||'<span>None equipped</span>'
- })
- return out+'<button class="aux" data-build="'+i+'">EDIT '+(i?'B':'A')+'</button></article>'
- }).join('')
- sheet.showModal()
-}
-$('#columns').onclick=e=>{if(e.target.dataset.build!==undefined){sheet.close();switchView(mode,+e.target.dataset.build)}}
 let currentClip
 $('#preview').onclick=()=>{
- currentClip=clipKey();$('#columns').hidden=true;$('#movie').hidden=false;$('#heading').textContent=moves[selected][0]
+ currentClip=clipKey();$('#movie').hidden=false;$('#heading').textContent=moves[selected][0]
  $('#file').value='';video.hidden=!clips.has(currentClip);if(!video.hidden)video.src=clips.get(currentClip)
  sheet.showModal()
 }
@@ -276,7 +257,7 @@ const slugs=['snuffy','charles','nel-isagi','nel-rin','lavinho','reo']
 function restore(){
  const [slug,choices='',aw='',tab='']=location.hash.slice(1).split('/')
  const index=Math.max(0,slugs.indexOf(slug))
- $('#stylePick').value=String(index);mode=0;slot=0;builds[index][0]=fresh(index)
+ $('#stylePick').value=String(index);mode=0;builds[index]=fresh(index)
  loadStyle(index)
  if(slug===slugs[index]&&/^[345]{0,3}$/.test(choices)){
    for(const digit of choices){
@@ -284,13 +265,13 @@ function restore(){
      if(!moves[i]||!ready(i)||moves[i][2]>left()||learned.has(i)){learned.clear();break}
      learned.add(i)
    }
-   if(!awks[index].fixed&&/^[1234]{1,2}$/.test(aw)&&[...aw].every(x=>awks[index].nodes[+x]))builds[index][0][1]=new Set([...aw].map(Number))
+   if(!awks[index].fixed&&/^[1234]{1,2}$/.test(aw)&&[...aw].every(x=>awks[index].nodes[+x]))builds[index][1]=new Set([...aw].map(Number))
    if(tab==='awk'){mode=1;loadStyle(index)}
  }
  render()
 }
 function hash(){
- const [base,awk]=builds[indexNow][slot].map(set=>[...set].sort().join(''))
+ const [base,awk]=builds[indexNow].map(set=>[...set].sort().join(''))
  return '#'+slugs[indexNow]+'/'+base+'/'+awk+(mode?'/awk':'')
 }
 let copyTimer
