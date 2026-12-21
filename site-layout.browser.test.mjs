@@ -622,3 +622,33 @@ for(const width of [390,1366])test('Community patch filter and history at '+widt
   assert.ok(await rows.count()>25);
  }finally{await context.close();}
 });
+
+test('desktop 1440px primary navbar fits on one row without overflow arrows across hub pages',async()=>{
+ for(const route of ['/styles/','/updates/','/servers/','/experiments/']){
+  const {context,page}=await open(route,1440,900);
+  try{
+   await assertNoOverflow(page,'Desktop nav '+route);
+   const shell=page.locator('.n29-scroll-primary');
+   assert.ok(await shell.isVisible(),route+' missing primary nav shell');
+   const hasOverflow=await shell.evaluate(el=>el.classList.contains('n29-scroll-overflow'));
+   assert.equal(hasOverflow,false,route+' primary nav should not overflow at 1440px');
+   assert.ok(await page.locator('a.skip-link').count()>=1,route+' missing skip link');
+  }finally{await context.close();}
+ }
+});
+
+test('mobile 390px updates filters stack full-width and experiments uses shared navigation',async()=>{
+ const {context,page}=await open('/updates/',390,844);
+ try{
+  await assertNoOverflow(page,'Updates 390');
+  const input=page.locator('.wiki-filters input[type="search"]').first();
+  await input.waitFor({state:'visible'});
+  const box=await input.boundingBox();
+  assert.ok(box&&box.width>=280,'Updates search input should span full width on mobile, got '+box?.width);
+  await page.goto(base+'/experiments/',{waitUntil:'load'});
+  await assertNoOverflow(page,'Experiments 390');
+  assert.ok(await page.locator('nav.n29-nav').isVisible(),'Experiments should use shared nav');
+  assert.ok(await page.locator('a.skip-link').count()>=1,'Experiments missing skip link');
+ }finally{await context.close();}
+});
+

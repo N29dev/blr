@@ -534,3 +534,15 @@ body[data-living=home] .kb-featured-update span{font-size:12px;text-transform:up
  from{--kb-face-angle:135deg}
  to{--kb-face-angle:495deg}
 }
+
+/* Mobile filter ergonomics, breadcrumb touch spacing, and action button targets */
+.kb-breadcrumb{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin:0 0 10px}
+.kb-breadcrumb a{display:inline-flex;align-items:center;min-height:32px;padding:2px 4px;border-radius:5px}
+.kb-clear-filter,.code-entry button{min-height:40px;padding:8px 14px;display:inline-flex;align-items:center;justify-content:center}
+@media(max-width:560px){
+ body[data-page="wiki"] .wiki-filters{flex-direction:column;align-items:stretch;gap:10px}
+ body[data-page="wiki"] .wiki-filters label{width:100%;min-width:0;flex:none}
+ body[data-page="wiki"] .wiki-filters input,
+ body[data-page="wiki"] .wiki-filters select{width:100%;box-sizing:border-box}
+}
+

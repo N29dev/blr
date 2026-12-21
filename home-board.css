@@ -857,7 +857,10 @@ body[data-living="home"] .wiki-footer {
   }
   body[data-living="home"] .hub-rosters h2 a {
     font-size: 12px;
-    padding: 4px 8px;
+    min-height: 38px;
+    padding: 6px 12px;
+    display: inline-flex;
+    align-items: center;
   }
   body[data-living="home"] .kb-preview {
     grid-template-columns: repeat(3, minmax(0, 1fr));
