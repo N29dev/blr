@@ -37,6 +37,7 @@
   <link rel="stylesheet" href="/site-responsive.css?v=2">
 </head>
 <body data-page="leaderboard">
+  <a class="skip-link" href="#main">Skip to leaderboard</a>
   <nav class="n29-nav" aria-label="Primary navigation">
   <div class="n29-nav-inner">
     <a class="n29-nav-brand" href="/"><span class="n29-nav-mark">BL</span><span>BL:R Hub</span></a>
@@ -44,7 +45,7 @@
     <button class="n29-nav-search" data-command-open type="button">⌕ Quick jump <kbd>⌘ K</kbd></button>
   </div>
 </nav>
-  <div class="container">
+  <main class="container" id="main">
     <header>
       <div class="badge">Content Creator Event</div>
       <h1>CC Leaderboard</h1>
@@ -101,7 +102,7 @@
     <section class="card">
       <div class="card-head">
         <h2>All creators</h2>
-        <input id="search" class="search" placeholder="Search creator..." />
+        <input id="search" class="search" placeholder="Search creator..." aria-label="Search creators" />
       </div>
       <div class="table-wrap">
         <table>
@@ -118,7 +119,7 @@
     <section class="card">
       <div class="card-head">
         <h2>Logged videos</h2>
-        <input id="videoSearch" class="search" placeholder="Search name, title, TikTok, YouTube..." />
+        <input id="videoSearch" class="search" placeholder="Search name, title, TikTok, YouTube..." aria-label="Search logged videos" />
       </div>
       <p class="note" style="margin-top:0">Search your name. Posted column is UTC. <strong>Counts</strong> = in window and ≥ 5k.</p>
       <div class="table-wrap">
@@ -139,7 +140,7 @@
       <a class="link dim" href="admin.html">Admin</a>
     </div>
     <footer>2026 N29 · Public CC event board</footer>
-  </div>
+  </main>
   <script src="shared.js?v=23"></script>
   <script src="event-end.js?v=23"></script>
   <script src="window-fix.js?v=23"></script>

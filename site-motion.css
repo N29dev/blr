@@ -154,9 +154,9 @@ body[data-page="tech"] .faq details:hover{
 }
 @media(max-width:660px){
   body[data-page="servers"] .mode-panel.n29-mode-switch,
-  body[data-page="customs"] .tabs.n29-mode-switch{gap:5px;padding:5px}
+  body[data-page="customs"] .tabs.n29-mode-switch{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding:5px}
   body[data-page="servers"] .mode-panel.n29-mode-switch > *,
-  body[data-page="customs"] .tabs.n29-mode-switch > *{flex:1 1 calc(50% - 10px);font-size:12px;min-height:43px}
+  body[data-page="customs"] .tabs.n29-mode-switch > *{min-width:0;padding:8px 6px;font-size:12.5px;min-height:44px}
 }
 @media(prefers-reduced-motion:reduce){
   body[data-page="servers"] .mode-panel.n29-mode-switch > *,
