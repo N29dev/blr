@@ -15,7 +15,7 @@ path.track{stroke:#495971;stroke-width:4;stroke-dasharray:8 8}path.active{stroke
 .root .gem{filter:drop-shadow(0 0 19px #caf7ff66)}
 .node:hover .gem,.selected .gem{transform:scale(1.09);filter:drop-shadow(0 0 14px var(--c))}
 .node.selected:before{content:'';position:absolute;inset:-17%;border-radius:50%;border:2px dashed var(--c);opacity:.65;animation:spin 24s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
-.label{position:absolute;top:112%;left:50%;transform:translateX(-50%);white-space:nowrap;font:2.85cqw bar;letter-spacing:.025em;text-shadow:0 2px 5px black;background:#090f1bf2;padding:0 .6cqw;border-radius:4px}
+.label{position:absolute;top:112%;left:50%;transform:translateX(-50%);white-space:nowrap;font:2.85cqw bar;letter-spacing:.025em;text-shadow:0 2px 5px black;padding:0 .6cqw;border-radius:4px}
 .cost{display:block;color:var(--c);font:bold 1.55cqw monospace;letter-spacing:.09em;margin-top:.35cqw}
 .root .label{top:102%;font:italic 3.8cqw bar;background:none}
 footer{min-height:104px;border-top:1px solid #283346;border-bottom:0;justify-content:center}#info{display:flex;align-items:center;gap:18px;width:min(880px,100%)}#info p{font-size:14px;color:#bcc9d9;line-height:1.4;margin:6px 0 0}#info h2{font-size:25px}#info>div{flex:1}#action{background:var(--lime);color:#121a0b;font:21px bar;padding:12px 24px;border-radius:4px}#action:disabled{background:#273143;color:#a9b6c8;cursor:default}.hint{display:flex;align-items:center;gap:10px;color:#c1cddd;font-size:14px}.hint svg{width:25px;color:var(--lime)}[hidden]{display:none!important}
@@ -29,7 +29,7 @@ footer{min-height:104px;border-top:1px solid #283346;border-bottom:0;justify-con
 .node.root{--fill:white;--c:white}
 .node.selected .gem polygon{stroke:white;stroke-width:5}
 .node.selected:before{display:none}
-.label{background:#090d14;top:105%}
+.label{top:105%}
 #links .active{stroke:var(--lime);filter:drop-shadow(0 0 6px var(--lime))}
 #tree{transform:translate(var(--dx,0px),var(--dy,0px)) scale(var(--z,1))}
 main{touch-action:none;cursor:grab;user-select:none}
@@ -45,7 +45,7 @@ select{background:#111a29;border:1px solid #38485c;border-radius:5px;color:var(-
 .node .gem{color:var(--c);overflow:visible}.node.owned .gem{filter:drop-shadow(0 0 5px color-mix(in srgb,var(--c) 50%,transparent)) drop-shadow(0 0 15px color-mix(in srgb,var(--c) 19%,transparent))}
 .node.selected .gem{filter:drop-shadow(0 0 8px var(--c))}.node.selected .rim{opacity:1}
 .node.blocked:not(.owned){--c:#526076}
-.label{font-size:2.55cqw;background:#090e18;padding:.2cqw .4cqw;border-radius:3px}
+.label{font-size:2.55cqw;background:transparent;paint-order:stroke fill;-webkit-text-stroke:.19em #090e18;text-shadow:0 1px 3px #04060a;padding:.2cqw .4cqw;border-radius:3px}
 #hint{flex-direction:column;text-align:center;gap:7px;line-height:1.3;font-size:13px}
 #hint b{color:var(--lime);font:21px bar;letter-spacing:.025em}
 #pips i.on{box-shadow:none}
@@ -280,6 +280,22 @@ function change(){
  }
  selected=-1;render()
 }
+// Approach Reo's nodes from the side, leaving the rows below them clear for text.
+function connector(pts,p,j){
+ const [px,py]=pts[p], [x,y]=pts[j]
+ let via=''
+ if(style===reo){
+   if(p===0){
+     const turn=[0,228,562,457][j]
+     via=(j===1?' L'+turn+' '+(py-74):'')+' L'+turn+' '+(y+36)+' L'+(turn+(x>turn?36:-36))+' '+y
+   }else if(p===2){
+     via=' L'+px+' '+(y+36)+' L'+(px+(x>px?36:-36))+' '+y
+   }else if(j===6){
+     via=' L265 '+(py-40)+' L230 '+(py-75)+' L230 '+(y+36)+' L266 '+y
+   }
+ }
+ return 'M'+px+' '+py+via+' L'+x+' '+y
+}
 function render(){
 const m=mobile.matches,H=m?1100:650,pts=style.nodes.map(n=>m?n.phone:n.pos)
 const meter=mode?learned.size:left();$('#count').textContent=meter+' / '+style.budget;$('#pips').innerHTML=Array.from({length:style.budget},(_,i)=>i).map(n=>'<i class="'+(n<meter?'on':'')+'"></i>').join('')
@@ -295,7 +311,7 @@ buttons.forEach((el,j)=>{
  if(node.group)el.querySelector('.cost').textContent=key+' · '+node.version+' · '+(on?'ON':cost?cost+' SP':'FREE')
  if(j)for(const p of parents(j)){
  const connected=on&&ownedNode(p)
- let [px,py]=pts[p],d='M'+px+' '+py+' L'+x+' '+y
+ const d=connector(pts,p,j)
  if(j===flash&&connected)lines+='<path pathLength="1" class="travel" d="'+d+'"/>'
  lines+='<path class="'+(connected?'active':'track')+'" d="'+d+'"/>'+(connected?'<path class="flow" d="'+d+'"/>':'')
  }
