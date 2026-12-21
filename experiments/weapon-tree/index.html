@@ -94,7 +94,7 @@ video{width:100%;max-height:55vh}
 <section id=zone role="group" aria-label="Reo kit" hidden><button id=def>DEFENSE</button><button id=atk>ATTACK</button>
 </section></div>
 <dialog id=sheet><form method=dialog><button class=aux aria-label="Close">✕</button></form><h2 id=heading></h2><div id=movie hidden><p>Choose a gameplay clip from your device. It stays in this tab and won’t be included in shared links.</p><input id=file type=file accept="video/*"><video id=player controls muted playsinline hidden></video></div></dialog>
-<main><div id=tree><svg id=links></svg></div><nav aria-label="Tree view"><button aria-label="Zoom out">−</button><button aria-label="Center tree" title="Center tree">◎</button><button aria-label="Zoom in">+</button></nav></main><div id=tip hidden></div>
+<main><div id=tree><svg id=links fill="none" stroke-linejoin="round" aria-hidden="true"></svg></div><nav aria-label="Tree view"><button aria-label="Zoom out">−</button><button aria-label="Center tree" title="Center tree">◎</button><button aria-label="Zoom in">+</button></nav></main><div id=tip hidden></div>
 <footer><div class=hint id=hint><svg viewBox="0 0 24 24" fill=none stroke="currentColor" stroke-width="1.7"><path d="M5 3L21 13 14 14 10 21Z"/></svg>Select a weapon to inspect it. Select again to learn or refund.</div><div id=info hidden><div aria-live=polite><h2 id=nameplate></h2><p id=desc></p></div><button class=aux id=preview>+ CLIP</button><button id=action></button><button class=x aria-label="Close details">✕</button></div></footer>
 <script>
 const $=s=>document.querySelector(s),mobile=matchMedia('(max-width:650px)')
@@ -299,7 +299,7 @@ function connector(pts,p,j){
 function render(){
 const m=mobile.matches,H=m?1100:650,pts=style.nodes.map(n=>m?n.phone:n.pos)
 const meter=mode?learned.size:left();$('#count').textContent=meter+' / '+style.budget;$('#pips').innerHTML=Array.from({length:style.budget},(_,i)=>i).map(n=>'<i class="'+(n<meter?'on':'')+'"></i>').join('')
-let lines=''
+let tracks='',active='',effects=''
 buttons.forEach((el,j)=>{
  const [x,y]=pts[j],[name,key,cost]=moves[j],on=ownedNode(j)
  el.style.left=x/9+'%';el.style.top=y/H*100+'%'
@@ -312,11 +312,16 @@ buttons.forEach((el,j)=>{
  if(j)for(const p of parents(j)){
  const connected=on&&ownedNode(p)
  const d=connector(pts,p,j)
- if(j===flash&&connected)lines+='<path pathLength="1" class="travel" d="'+d+'"/>'
- lines+='<path class="'+(connected?'active':'track')+'" d="'+d+'"/>'+(connected?'<path class="flow" d="'+d+'"/>':'')
+ if(!connected){
+   tracks+='<path class="track" d="'+d+'"/>'
+ }else{
+   active+='<path class="active" d="'+d+'"/>'
+   effects+='<path class="flow" d="'+d+'"/>'
+   if(j===flash)effects+='<path pathLength="1" class="travel" d="'+d+'"/>'
+ }
  }
 })
-flash=-1;$('#links').setAttribute('viewBox','0 0 900 '+H);$('#links').innerHTML=lines
+flash=-1;$('#links').setAttribute('viewBox','0 0 900 '+H);$('#links').innerHTML=tracks+active+effects
 $('#hint').innerHTML='<b>'+style.rule+'</b><span>'+(style.fixed?'Select a move to inspect it.':'Select a move twice to '+(mode?'equip or remove it.':'learn or refund it.'))+'</span>'
 $('#hint').hidden=selected>=0;$('#info').hidden=selected<0
 if(selected<0)return
