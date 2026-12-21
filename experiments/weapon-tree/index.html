@@ -56,10 +56,32 @@ select{background:#111a29;border:1px solid #38485c;border-radius:5px;color:var(-
 @media(max-width:990px){header{flex-wrap:wrap;gap:9px}.picker{order:5;width:100%;justify-content:center}#share{font-size:14px;min-width:94px;padding:7px}}
 @media(max-width:560px){#share{order:6;margin-right:auto}.picker{width:auto;margin-left:auto}.picker label{display:none}}
 @media(max-width:370px){header svg{display:none}}
+body{grid-template-rows:auto auto 1fr auto}
+#tree{width:min(100%,max(530px,calc((100svh - 265px)*1.38)),1050px)}
+.tools{display:flex;justify-content:center;gap:22px;padding:9px 8px;background:#090e18;border-bottom:1px solid #202938}
+.tools button,.aux{font:17px bar;padding:7px 14px;border-radius:4px;color:#bfcada}
+.tools button[aria-pressed=true]{color:var(--lime);background:color-mix(in srgb,var(--lime) 11%,transparent)}
+.tools button:hover,.aux:hover{color:white;background:#1c2635}
+.tools div{display:flex;gap:3px}
+.aux{border:1px solid #364761}
+dialog{background:#0d1522;color:#fff;width:min(650px,95vw);border:1px solid #394a62;border-radius:12px;padding:22px}
+dialog::backdrop{background:#02050dd9}dialog h2{font-size:25px;color:var(--lime)}dialog form{float:right}
+#columns{display:grid;grid-template-columns:1fr 1fr;gap:14px}article{min-width:0}
+article span{display:block;color:#c7d1e4;font:18px bar;padding:6px 0}
+article strong{color:var(--lime)}dialog small{margin-top:16px;margin-bottom:8px}video{width:100%;max-height:55vh}
+.travel{stroke:white;stroke-width:6;stroke-dasharray:.14 1;animation:charge .38s linear forwards;filter:drop-shadow(0 0 6px var(--lime))}
+@keyframes charge{from{stroke-dashoffset:.14}to{stroke-dashoffset:-1}}
+@keyframes spark{0%,55%{transform:scale(.96);opacity:.65}78%{transform:scale(1.18);filter:drop-shadow(0 0 25px var(--lime))}100%{transform:scale(1)}}
+.pulse .gem{animation:spark .55s ease-out}
+.node .label{max-width:32cqw;white-space:normal;width:max-content;line-height:1.04}
+@media(max-width:650px){#tree{width:100%}.tools{gap:6px}.tools button{font-size:14px;padding:8px 7px}#info>div{flex-basis:100%}#action,.aux{font-size:15px;padding:9px}#info{gap:6px}article span{font-size:15px}dialog{padding:13px}.node .label{max-width:30cqw}}
+@media(prefers-reduced-motion:reduce){.travel{display:none}}
 </style>
-<header><svg viewBox="0 0 50 50" fill="none" stroke="currentColor" stroke-width="4"><path d="M25 3 47 19 39 45H11L3 19Z M25 13 37 22 33 36H17L13 22Z"/><path d="M25 3V13M3 19L13 22M47 19L37 22M11 45L17 36M39 45L33 36"/></svg><div><small>BL:R EXPERIMENTS</small><h1>WEAPON TREE</h1></div><div class=picker><label for=stylePick>STYLE</label><select id=stylePick><option value="0">Snuffy · Master</option><option value="1">Charles · Mythic</option><option value="2">NEL Isagi</option></select></div><div class=points><div><small>SKILL POINTS</small><div id=pips></div></div><b id=count aria-live=polite></b></div><button id=reset>↺ RESET</button><button id=share>COPY BUILD LINK</button></header>
+<header><svg viewBox="0 0 50 50" fill="none" stroke="currentColor" stroke-width="4"><path d="M25 3 47 19 39 45H11L3 19Z M25 13 37 22 33 36H17L13 22Z"/><path d="M25 3V13M3 19L13 22M47 19L37 22M11 45L17 36M39 45L33 36"/></svg><div><small>BL:R EXPERIMENTS</small><h1>WEAPON TREE</h1></div><div class=picker><label for=stylePick>STYLE</label><select id=stylePick><option value="0">Snuffy · Master</option><option value="1">Charles · Mythic</option><option value="2">NEL Isagi</option><option value="3">NEL Rin</option><option value="4">Lavinho · Master</option><option value="5">Reo · Attack</option></select></div><div class=points><div><small id=unit>SKILL POINTS</small><div id=pips></div></div><b id=count aria-live=polite></b></div><button id=reset>↺ RESET</button><button title="Copy the active build, including both kits" id=share>COPY BUILD LINK</button></header>
+<div class=tools><div><button id=base>BASE</button><button id=awk>AWAKENING</button></div><div><button id=a>BUILD A</button><button id=b>BUILD B</button></div><button id=compare>COMPARE</button></div>
+<dialog id=sheet><form method=dialog><button class=aux aria-label="Close">✕</button></form><h2 id=heading></h2><div id=columns></div><div id=movie hidden><p>Choose a gameplay clip from your device. It stays in this tab and won’t be included in shared links.</p><input id=file type=file accept="video/*"><video id=player controls muted playsinline hidden></video></div></dialog>
 <main><div id=tree><svg id=links></svg></div><nav aria-label="Tree view"><button aria-label="Zoom out">−</button><button aria-label="Center tree" title="Center tree">◎</button><button aria-label="Zoom in">+</button></nav></main><div id=tip hidden></div>
-<footer><div class=hint id=hint><svg viewBox="0 0 24 24" fill=none stroke="currentColor" stroke-width="1.7"><path d="M5 3L21 13 14 14 10 21Z"/></svg>Select a weapon to inspect it. Select again to learn or refund.</div><div id=info hidden><div aria-live=polite><h2 id=nameplate></h2><p id=desc></p></div><button id=action></button><button class=x aria-label="Close details">✕</button></div></footer>
+<footer><div class=hint id=hint><svg viewBox="0 0 24 24" fill=none stroke="currentColor" stroke-width="1.7"><path d="M5 3L21 13 14 14 10 21Z"/></svg>Select a weapon to inspect it. Select again to learn or refund.</div><div id=info hidden><div aria-live=polite><h2 id=nameplate></h2><p id=desc></p></div><button class=aux id=preview>+ CLIP</button><button id=action></button><button class=x aria-label="Close details">✕</button></div></footer>
 <script>
 const $=s=>document.querySelector(s),mobile=matchMedia('(max-width:650px)')
 const isagi={name:"NEL ISAGI",color:"#baff35",budget:3,nodes:[
@@ -89,16 +111,57 @@ charles.nodes[4].pos=[230,88];charles.nodes[4].phone=[176,144]
 charles.nodes[1].pos=[130,355];charles.nodes[1].phone=[142,620]
 charles.nodes[3].pos=[470,217];charles.nodes[3].phone=[493,406]
 isagi.rule='Side Step Dribble or two upgrades  /  3 SP'
-const styles=[snuffy,charles,isagi],builds=styles.map(()=>new Set())
-let style,moves
-function restricted(j){return style===snuffy&&j>=4&&!learned.has(j)&&[4,5].some(i=>learned.has(i))}
+const rin=build('NEL RIN','#45ecbe','Destroyer Mode or Center of Gravity','',[
+['NEL RIN','',0,'Choose between an off-ball option and a separate B move.',null],
+['ANNIHILATE','C',0,'Shoot while grounded with the ball.',0],
+['OCCLUSION BREAK','V',0,'Break past a defender in possession.',0],
+['DESTROYER MODE','B',3,'Activate your grounded movement boost.',0],
+['CENTER OF GRAVITY','C +',3,'Use the off-ball form of C.',1]])
+const lav=build('LAVINHO','#ff8a54','Butterfly Counter + one follow-up','',[
+['LAVINHO','',0,'Choose which move gets a follow-up.',null],
+['RISING DANCE','C',0,'Flick the ball over a nearby defender.',0],
+['GINGA STYLE','V',0,'Use scissors against a defender in front of you.',0],
+['BUTTERFLY COUNTER','B',2,'Counter a challenge during your scissors.',0],
+['BUTTERFLY DRIBBLE','C +',1,'Follow Rising Dance with a dribble.',1],
+['GINGA SHOT','V +',1,'Shoot after completing the Ginga sequence.',2]])
+const reo=build('REO','#c89bff','Attack kit · Pick one extra move','',[
+['REO','',0,'This example covers the attacking kit only.',null],
+['99% COPY','C',0,'Select a move to copy off the ball.',0],
+['CROSS ELASTICO NUTMEG','V',0,'Dribble past an opponent in possession.',0],
+['OPPRESSIVE PASS','B',3,'Choose a dedicated passing option in the attack kit.',0],
+['CAMOUFLAGE','V +',3,'Use the off-ball form of V.',2],
+['TRIVELA SHOT','V +',3,'Follow the nutmeg with an outside-foot shot.',2]])
+reo.nodes[4].pos=[456,74];reo.nodes[4].phone=[450,116];reo.nodes[3].pos=[411,290];reo.nodes[3].phone=[455,525]
+reo.nodes[1].pos=[155,211];reo.nodes[1].phone=[156,410]
+const styles=[snuffy,charles,isagi,rin,lav,reo]
+const kits=[
+[['RATIONAL PERFECT DEFENSE','C','Use in the air or off the ball.'],['PHOENIX INTERCEPT','V','Intercept an airborne or loose ball.']],
+[['RABONA CROSS','C','Cross near the opposing goal.'],['THE FINAL BOSS','V','Use the awakened steal.']],
+[['DEMON KING','C','Finish an airborne ball.'],['TWO GUN VOLLEY','V','Use your awakened volley.'],['ADAPTIVE WIN','B','Activate off the ball.']],
+[['VIP SHOT','C','Shoot from the ground in possession.'],['DESTRUCTIVE CRASH SHOT','V','An alternative grounded finish.'],['EGO STOPPAGE','B','Challenge a nearby opposing ball holder without possession.']],
+[['BUTTERFLY DANCE','C','Use inside the opposing goal area.'],['TIKI TAKA','B','Start a three-player passing sequence.'],['BUTTERFLY INTERCEPT','B','Intercept in the air without possession.']],
+[['MASTER COPY','C','Select an awakened copy.'],['CHAMELEON VOLLEY','V','Attack an incoming ball.'],['NEO GYRO SHOT','B','Shoot in possession.'],['NEO DRAGON DRIVE','B','Use the off-ball attacking option.']]]
+const awks=kits.map((rows,k)=>{
+ const fixed=rows.length===2
+ const rule=fixed?'Both awakening moves come equipped':'Equip two awakening moves · Base SP stays separate'
+ const layout=rows.length===2?[[230,234],[670,234]]:rows.length===3?[[166,296],[450,125],[734,296]]:[[120,320],[310,112],[590,112],[780,320]]
+ return {name:styles[k].name,color:styles[k].color,budget:2,rule,fixed,nodes:[{...isagi.nodes[0],name:styles[k].name,desc:rule},...rows.map(([name,key,desc],i)=>({name,key,desc,parent:0,cost:1,pos:layout[i],phone:rows.length===4?[[128,510],[280,155],[620,155],[772,510]][i]:[layout[i][0],layout[i][1]*1.6]}))]}
+})
+const fresh=k=>[new Set(),new Set(awks[k].fixed?[1,2]:[])]
+const builds=styles.map((_,k)=>[fresh(k),fresh(k)])
+let style,moves,indexNow=0,mode=0,slot=0,flash=-1
+function restricted(j){return (style===snuffy||style===lav)&&j>=4&&!learned.has(j)&&[4,5].some(i=>learned.has(i))}
 const ownedNode=j=>!moves[j][2]||learned.has(j)
 const ready=j=>!j||(!restricted(j)&&ownedNode(style.nodes[j].parent))
 const childLearned=j=>style.nodes.some((n,i)=>n.parent===j&&learned.has(i))
 let selected=-1,learned=new Set(),buttons=[]
 const left=()=>style.budget-[...learned].reduce((v,j)=>v+moves[j][2],0)
 function loadStyle(index){
-style=styles[index];learned=builds[index];selected=-1
+indexNow=index;style=(mode?awks:styles)[index];learned=builds[index][slot][mode];selected=-1
+for(const [id,active] of [['base',!mode],['awk',mode],['a',!slot],['b',slot]])$('#'+id).setAttribute('aria-pressed',String(!!active))
+$('#unit').textContent=mode?'EQUIPPED':'SKILL POINTS'
+$('#reset').disabled=!!style.fixed
+$('#reset').style.opacity=style.fixed?'.4':'1' 
 buttons.forEach(el=>el.remove());buttons=[]
 $('#tip').hidden=true
 document.body.style.setProperty('--lime',style.color)
@@ -110,7 +173,7 @@ el.innerHTML='<svg class="gem" viewBox="0 0 100 100"><path fill="#090e18" d="M50
 el.onpointerenter=e=>{
  if(e.pointerType!=='mouse')return
  const t=$('#tip'),r=el.getBoundingClientRect()
- t.innerHTML='<b>'+name+'</b><strong>'+(cost?(learned.has(j)?'LEARNED':cost+' SP')+' · '+style.nodes[style.nodes[j].parent].name:j?'STARTING MOVE':'STYLE')+'</strong>'+desc
+ t.innerHTML='<b>'+name+'</b><strong>'+(cost?(learned.has(j)?(mode?'EQUIPPED':'LEARNED'):mode?'1 SLOT':cost+' SP')+' · '+style.nodes[style.nodes[j].parent].name:j?'STARTING MOVE':'STYLE')+'</strong>'+desc
  t.hidden=false
  t.style.left=Math.max(6,r.right+15+230<innerWidth?r.right+15:r.left-245)+'px'
  t.style.top=Math.max(4,Math.min(innerHeight-t.offsetHeight-5,r.top))+'px'
@@ -122,37 +185,40 @@ buttons.push(el);$('#tree').append(el)
 render()
 }
 function change(){
- if(selected<0||!moves[selected][2])return
+ if(style.fixed||selected<0||!moves[selected][2])return
  if(!ready(selected)||childLearned(selected))return; if(learned.has(selected))learned.delete(selected)
- else if(left()>=moves[selected][2])learned.add(selected)
+ else if(left()>=moves[selected][2]){flash=selected;learned.add(selected)}
  else return
  selected=-1;render()
 }
 function render(){
 const m=mobile.matches,H=m?1100:650,pts=style.nodes.map(n=>m?n.phone:n.pos)
-$('#count').textContent=left()+' / '+style.budget;$('#pips').innerHTML=Array.from({length:style.budget},(_,i)=>i).map(n=>'<i class="'+(n<left()?'on':'')+'"></i>').join('')
+const meter=mode?learned.size:left();$('#count').textContent=meter+' / '+style.budget;$('#pips').innerHTML=Array.from({length:style.budget},(_,i)=>i).map(n=>'<i class="'+(n<meter?'on':'')+'"></i>').join('')
 let lines=''
 buttons.forEach((el,j)=>{
  const [x,y]=pts[j],[name,key,cost]=moves[j],on=!cost||learned.has(j)
  el.style.left=x/9+'%';el.style.top=y/H*100+'%'
  el.classList.toggle('blocked',!ready(j)||cost>left());el.classList.toggle('owned',!!j&&on);el.classList.toggle('selected',selected===j)
- el.setAttribute('aria-expanded',String(selected===j))
- el.querySelector('.cost').textContent=j?key+'  ·  '+(!cost?'FREE':on?'LEARNED':cost+' SP'):''
+ el.classList.toggle('pulse',flash===j);el.setAttribute('aria-expanded',String(selected===j))
+ el.querySelector('.cost').textContent=j?key+'  ·  '+(!cost?'FREE':on?(mode?'EQUIPPED':'LEARNED'):mode?'1 SLOT':cost+' SP'):''
  if(j){
  let [px,py]=pts[style.nodes[j].parent],d='M'+px+' '+py+' L'+x+' '+y
+ if(j===flash)lines+='<path pathLength="1" class="travel" d="'+d+'"/>'
  lines+='<path class="'+(on?'active':'track')+'" d="'+d+'"/>'+(on?'<path class="flow" d="'+d+'"/>':'')
  }
 })
-$('#links').setAttribute('viewBox','0 0 900 '+H);$('#links').innerHTML=lines
-$('#hint').innerHTML='<b>'+style.rule+'</b><span>Select a move to inspect it. Select again to learn or refund.</span>'+(style.awakening?'<span>Awakening · '+style.awakening+'</span>':'')
+flash=-1;$('#links').setAttribute('viewBox','0 0 900 '+H);$('#links').innerHTML=lines
+$('#hint').innerHTML='<b>'+style.rule+'</b><span>'+(style.fixed?'Select a move to inspect it.':'Select a move twice to '+(mode?'equip or remove it.':'learn or refund it.'))+'</span>'
 $('#hint').hidden=selected>=0;$('#info').hidden=selected<0
 if(selected<0)return
 const [name,key,cost,desc]=moves[selected],owned=learned.has(selected),short=cost-left()
 $('#nameplate').textContent=name+(key?'  /  '+key:'')
 $('#desc').textContent=desc+(restricted(selected)?' Refund the other variant first.':!owned&&short>0?' Refund '+short+' SP to unlock.':'')
-let a=$('#action');a.hidden=!cost;a.disabled=!ready(selected)||childLearned(selected)||!owned&&short>0;a.textContent=restricted(selected)?'ONE VARIANT ONLY':!ready(selected)?'REQUIRES '+moves[style.nodes[selected].parent][0]:childLearned(selected)?'REFUND UPGRADES FIRST':owned?'REFUND +'+cost+' SP':short>0?'NEED '+short+' MORE SP':'LEARN · '+cost+' SP'
+$('#preview').hidden=!selected;$('#preview').textContent=clips.has(clipKey())?'PLAY CLIP':'+ CLIP'
+let a=$('#action');a.hidden=!cost||!!style.fixed;a.disabled=!ready(selected)||childLearned(selected)||!owned&&short>0;a.textContent=restricted(selected)?'ONE VARIANT ONLY':!ready(selected)?'REQUIRES '+moves[style.nodes[selected].parent][0]:childLearned(selected)?'REFUND UPGRADES FIRST':owned?'REFUND +'+cost+' SP':short>0?'NEED '+short+' MORE SP':'LEARN · '+cost+' SP'
+if(mode){$('#desc').textContent=desc+(!owned&&short>0?' Remove an equipped move first.':'');a.textContent=owned?'REMOVE':short>0?'SLOTS FULL':'EQUIP'}
 }
-$('#action').onclick=change;$('.x').onclick=()=>{selected=-1;render()};$('#reset').onclick=()=>{learned.clear();selected=-1;render()}
+$('#action').onclick=change;$('.x').onclick=()=>{selected=-1;render()};$('#reset').onclick=()=>{if(style.fixed)return;learned.clear();selected=-1;render()}
 document.onkeydown=e=>{if(e.key==='Escape')$('.x').click()};mobile.onchange=render;
 
 let z=1,x=0,y=0,drag=null
@@ -172,25 +238,64 @@ stage.onpointermove=e=>{if(!drag)return;x=e.clientX-drag[0];y=e.clientY-drag[1];
 stage.onlostpointercapture=()=>{drag=null;stage.classList.remove('drag')}
 stage.addEventListener('wheel',e=>{if(e.ctrlKey||Math.abs(e.deltaY)<1)return;e.preventDefault();zoom(-Math.sign(e.deltaY)*.08)},{passive:false})
 $('#stylePick').onchange=e=>{controls[1].onclick();loadStyle(Number(e.target.value))}
-const slugs=['snuffy','charles','nel-isagi']
+const clips=new Map(),clipKey=()=>[indexNow,mode,selected].join('-')
+function switchView(m,s){mode=m;slot=s;controls[1].onclick();loadStyle(indexNow)}
+$('#base').onclick=()=>switchView(0,slot)
+$('#awk').onclick=()=>switchView(1,slot)
+$('#a').onclick=()=>switchView(mode,0)
+$('#b').onclick=()=>switchView(mode,1)
+const sheet=$('#sheet'),video=$('#player')
+$('#compare').onclick=()=>{
+ $('#movie').hidden=true;$('#columns').hidden=false
+ $('#heading').textContent=style.name+' / COMPARE'
+ $('#columns').innerHTML=builds[indexNow].map((pair,i)=>{
+ let out='<article><h3>BUILD '+(i?'B':'A')+'</h3>'
+ ;[styles[indexNow],awks[indexNow]].forEach((kit,m)=>{
+ const list=kit.nodes.filter((n,k)=>k&&(!n.cost||pair[m].has(k)))
+ out+='<small>'+(m?'AWAKENING · '+list.length+'/2':'BASE · '+list.reduce((sum,n)=>sum+n.cost,0)+'/3 SP')+'</small>'
+ out+=list.map(n=>'<span>'+(builds[indexNow][1-i][m].has(kit.nodes.indexOf(n))||!n.cost?n.name:'<strong>'+n.name+'</strong>')+'</span>').join('')||'<span>None equipped</span>'
+ })
+ return out+'<button class="aux" data-build="'+i+'">EDIT '+(i?'B':'A')+'</button></article>'
+ }).join('')
+ sheet.showModal()
+}
+$('#columns').onclick=e=>{if(e.target.dataset.build!==undefined){sheet.close();switchView(mode,+e.target.dataset.build)}}
+let currentClip
+$('#preview').onclick=()=>{
+ currentClip=clipKey();$('#columns').hidden=true;$('#movie').hidden=false;$('#heading').textContent=moves[selected][0]
+ $('#file').value='';video.hidden=!clips.has(currentClip);if(!video.hidden)video.src=clips.get(currentClip)
+ sheet.showModal()
+}
+$('#file').onchange=e=>{
+ const file=e.target.files[0];if(!file||!file.type.startsWith('video/'))return
+ if(clips.has(currentClip))URL.revokeObjectURL(clips.get(currentClip))
+ clips.set(currentClip,URL.createObjectURL(file));video.src=clips.get(currentClip);video.hidden=false;$('#preview').textContent='PLAY CLIP'
+}
+sheet.onclose=()=>{video.pause();video.removeAttribute('src');video.load()}
+const slugs=['snuffy','charles','nel-isagi','nel-rin','lavinho','reo']
 function restore(){
- const [slug,choices='']=location.hash.slice(1).split('/')
+ const [slug,choices='',aw='',tab='']=location.hash.slice(1).split('/')
  const index=Math.max(0,slugs.indexOf(slug))
- $('#stylePick').value=String(index)
+ $('#stylePick').value=String(index);mode=0;slot=0;builds[index][0]=fresh(index)
  loadStyle(index)
- learned.clear()
  if(slug===slugs[index]&&/^[345]{0,3}$/.test(choices)){
    for(const digit of choices){
      const i=Number(digit)
-     if(!ready(i)||moves[i][2]>left()||learned.has(i)){learned.clear();break}
+     if(!moves[i]||!ready(i)||moves[i][2]>left()||learned.has(i)){learned.clear();break}
      learned.add(i)
    }
+   if(!awks[index].fixed&&/^[1234]{1,2}$/.test(aw)&&[...aw].every(x=>awks[index].nodes[+x]))builds[index][0][1]=new Set([...aw].map(Number))
+   if(tab==='awk'){mode=1;loadStyle(index)}
  }
  render()
 }
+function hash(){
+ const [base,awk]=builds[indexNow][slot].map(set=>[...set].sort().join(''))
+ return '#'+slugs[indexNow]+'/'+base+'/'+awk+(mode?'/awk':'')
+}
 let copyTimer
 $('#share').onclick=async()=>{
- const url=location.origin+location.pathname+'#'+slugs[styles.indexOf(style)]+(learned.size?'/'+[...learned].sort().join(''):'')
+ const url=location.origin+location.pathname+hash()
  try{
   await navigator.clipboard.writeText(url)
   $('#share').textContent='COPIED ✓'
