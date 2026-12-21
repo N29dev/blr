@@ -1,0 +1,203 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow,noarchive"><meta name="referrer" content="no-referrer"><meta name="description" content="Try a 3 SP build for Snuffy, Charles or NEL Isagi. Unofficial BL:R skill tree concept."><meta property="og:title" content="BL:R Experiments · Weapon Tree"><meta property="og:description" content="Choose a style, spend 3 skill points and share your build. Unofficial concept."><title>BL:R · Weapon Tree</title>
+<style>
+@font-face{font-family:bar;src:url(b.ttf)}*{box-sizing:border-box}body{margin:0;background:#060912;color:white;font:16px Arial,sans-serif;--lime:#baff35;--mut:#adbbce;min-height:100svh;display:grid;grid-template-rows:auto 1fr auto}
+button{cursor:pointer;color:inherit;background:none;border:0;font:inherit;touch-action:manipulation}button:focus-visible{outline:2px solid white}header,footer{display:flex;align-items:center;gap:18px;padding:18px 4vw;background:#090e18;border-bottom:1px solid #253043}header svg{width:44px;color:var(--lime)}h1,h2{font:italic 34px bar;margin:0;line-height:1}small{display:block;font: bold 10px monospace;letter-spacing:2px;color:var(--mut)}.points{margin-left:auto;display:flex;align-items:center;gap:12px}.points b{font:32px bar;color:var(--lime)}#pips{display:flex;gap:5px;margin-top:6px}i{width:30px;height:6px;background:#303947;transform:skew(-20deg)}i.on{background:var(--lime);box-shadow:0 0 9px #baff3540}#reset,.x{border:1px solid #374153;padding:10px 16px;border-radius:5px;font:17px bar}#reset:hover,.x:hover{background:#253043}
+main{position:relative;display:grid;place-items:center;overflow:hidden;background:radial-gradient(ellipse at center,#0e1420,#04060a 80%)}
+#tree{width:min(100%,max(580px,calc((100svh - 195px)*1.38)),1100px);aspect-ratio:900/650;position:relative;container-type:inline-size}
+#links{position:absolute;width:100%;height:100%;inset:0;overflow:visible}
+path.track{stroke:#495971;stroke-width:4;stroke-dasharray:8 8}path.active{stroke:var(--lime);stroke-width:4;filter:drop-shadow(0 0 6px #aeff32)}.flow{stroke:white;stroke-width:3;stroke-dasharray:15 360;animation:flow 4s linear infinite}@keyframes flow{to{stroke-dashoffset:-375}}
+.node{position:absolute;padding:0;transform:translate(-50%,-50%);width:11.5cqw;height:11.5cqw;--c:#b5c4d8;--fill:#182336;--ink:#e2eafa}
+.node[data-id="3"]{--c:#ffca61;--ink:#ffda83;--fill:#302410}
+.node.owned{--c:var(--lime);--ink:#152506;--fill:#baff35}
+.node.root{width:15cqw;height:15cqw;--fill:#efffed;--c:white;--ink:#0a151c}
+.gem{width:100%;height:100%;display:block;transition:.2s;filter:drop-shadow(0 0 10px #738bba35)}
+.owned .gem{filter:drop-shadow(0 0 12px #baff3577) drop-shadow(0 0 27px #baff352c)}
+.root .gem{filter:drop-shadow(0 0 19px #caf7ff66)}
+.node:hover .gem,.selected .gem{transform:scale(1.09);filter:drop-shadow(0 0 14px var(--c))}
+.node.selected:before{content:'';position:absolute;inset:-17%;border-radius:50%;border:2px dashed var(--c);opacity:.65;animation:spin 24s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+.label{position:absolute;top:112%;left:50%;transform:translateX(-50%);white-space:nowrap;font:2.85cqw bar;letter-spacing:.025em;text-shadow:0 2px 5px black;background:#090f1bf2;padding:0 .6cqw;border-radius:4px}
+.cost{display:block;color:var(--c);font:bold 1.55cqw monospace;letter-spacing:.09em;margin-top:.35cqw}
+.root .label{top:102%;font:italic 3.8cqw bar;background:none}
+footer{min-height:104px;border-top:1px solid #283346;border-bottom:0;justify-content:center}#info{display:flex;align-items:center;gap:18px;width:min(880px,100%)}#info p{font-size:14px;color:#bcc9d9;line-height:1.4;margin:6px 0 0}#info h2{font-size:25px}#info>div{flex:1}#action{background:var(--lime);color:#121a0b;font:21px bar;padding:12px 24px;border-radius:4px}#action:disabled{background:#273143;color:#a9b6c8;cursor:default}.hint{display:flex;align-items:center;gap:10px;color:#c1cddd;font-size:14px}.hint svg{width:25px;color:var(--lime)}[hidden]{display:none!important}
+@media(max-width:650px){header{gap:9px;padding:16px 3vw}header svg{width:28px}h1{font-size:23px}small{font-size:8px;letter-spacing:1px}i{width:20px}.points{gap:7px}.points b{font-size:24px}#reset{font-size:15px;padding:7px}#tree{aspect-ratio:900/1100}.node{width:18cqw;height:18cqw}.node.root{width:23cqw;height:23cqw}.label{font-size:3.8cqw}.cost{font-size:2.55cqw}.root .label{font-size:6cqw}footer{min-height:165px}#info{flex-wrap:wrap;gap:10px}#info>div{flex-basis:100%}#action{flex:1}.hint{line-height:1.6}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+.node:not(.root):not(.owned){--fill:#a5afbd;--c:#cbd4df}
+.node.blocked:not(.owned){--fill:#303745;--c:#626d7f}
+.node.blocked .cost{color:#a3adbd}
+.node.owned{--fill:var(--lime);--c:var(--lime)}
+.node.root{--fill:white;--c:white}
+.node.selected .gem polygon{stroke:white;stroke-width:5}
+.node.selected:before{display:none}
+.label{background:#090d14;top:105%}
+#links .active{stroke:var(--lime);filter:drop-shadow(0 0 6px var(--lime))}
+#tree{transform:translate(var(--dx,0px),var(--dy,0px)) scale(var(--z,1))}
+main{touch-action:none;cursor:grab;user-select:none}
+main.drag{cursor:grabbing}
+nav{position:absolute;right:14px;bottom:12px;display:flex;background:#10151e;border:1px solid #303a48;border-radius:6px}
+nav button{width:36px;height:36px;font:21px bar}nav button:hover{color:var(--lime)}
+#tip{position:fixed;pointer-events:none;background:#0e1420;border:1px solid #435064;border-radius:6px;padding:14px;width:230px;box-shadow:0 8px 22px #0008;font:14px/1.45 Arial;color:#c6d0dd}
+#tip b{display:block;color:white;font:22px bar}
+#tip strong{display:block;color:var(--lime);margin:5px 0;font:14px bar;letter-spacing:.05em}
+@media(max-width:650px){nav{bottom:4px;right:4px}nav button{width:29px;height:32px}.label{font-size:3.65cqw}}
+header{flex-wrap:wrap}.picker{margin-left:auto;display:flex;align-items:center;gap:12px}.picker label{font:bold 11px monospace;letter-spacing:2px;color:var(--mut)}
+select{background:#111a29;border:1px solid #38485c;border-radius:5px;color:var(--lime);font:20px bar;padding:7px 22px 7px 12px;cursor:pointer}
+.node .gem{color:var(--c);overflow:visible}.node.owned .gem{filter:drop-shadow(0 0 5px color-mix(in srgb,var(--c) 50%,transparent)) drop-shadow(0 0 15px color-mix(in srgb,var(--c) 19%,transparent))}
+.node.selected .gem{filter:drop-shadow(0 0 8px var(--c))}.node.selected .rim{opacity:1}
+.node.blocked:not(.owned){--c:#526076}
+.label{font-size:2.55cqw;background:#090e18;padding:.2cqw .4cqw;border-radius:3px}
+#hint{flex-direction:column;text-align:center;gap:7px;line-height:1.3;font-size:13px}
+#hint b{color:var(--lime);font:21px bar;letter-spacing:.025em}
+#pips i.on{box-shadow:none}
+@media(max-width:850px){header{padding:10px 3vw;gap:8px}.picker{order:5;width:100%;justify-content:center}.picker select{font-size:17px;padding:4px 12px}.label{font-size:2.55cqw}}
+@media(max-width:650px){.label{font-size:3.38cqw}.cost{font-size:2.48cqw}footer{padding:12px 4vw;min-height:146px}.root .label{font-size:5.3cqw}#hint b{font-size:19px}}
+#share{color:var(--lime);border:1px solid currentColor;font:16px bar;padding:10px 14px;border-radius:5px;min-width:106px}
+#share:hover{background:#ffffff0d}
+@media(max-width:990px){header{flex-wrap:wrap;gap:9px}.picker{order:5;width:100%;justify-content:center}#share{font-size:14px;min-width:94px;padding:7px}}
+@media(max-width:560px){#share{order:6;margin-right:auto}.picker{width:auto;margin-left:auto}.picker label{display:none}}
+@media(max-width:370px){header svg{display:none}}
+</style>
+<header><svg viewBox="0 0 50 50" fill="none" stroke="currentColor" stroke-width="4"><path d="M25 3 47 19 39 45H11L3 19Z M25 13 37 22 33 36H17L13 22Z"/><path d="M25 3V13M3 19L13 22M47 19L37 22M11 45L17 36M39 45L33 36"/></svg><div><small>BL:R EXPERIMENTS</small><h1>WEAPON TREE</h1></div><div class=picker><label for=stylePick>STYLE</label><select id=stylePick><option value="0">Snuffy · Master</option><option value="1">Charles · Mythic</option><option value="2">NEL Isagi</option></select></div><div class=points><div><small>SKILL POINTS</small><div id=pips></div></div><b id=count aria-live=polite></b></div><button id=reset>↺ RESET</button><button id=share>COPY BUILD LINK</button></header>
+<main><div id=tree><svg id=links></svg></div><nav aria-label="Tree view"><button aria-label="Zoom out">−</button><button aria-label="Center tree" title="Center tree">◎</button><button aria-label="Zoom in">+</button></nav></main><div id=tip hidden></div>
+<footer><div class=hint id=hint><svg viewBox="0 0 24 24" fill=none stroke="currentColor" stroke-width="1.7"><path d="M5 3L21 13 14 14 10 21Z"/></svg>Select a weapon to inspect it. Select again to learn or refund.</div><div id=info hidden><div aria-live=polite><h2 id=nameplate></h2><p id=desc></p></div><button id=action></button><button class=x aria-label="Close details">✕</button></div></footer>
+<script>
+const $=s=>document.querySelector(s),mobile=matchMedia('(max-width:650px)')
+const isagi={name:"NEL ISAGI",color:"#baff35",budget:3,nodes:[
+ {name:"NEL ISAGI",key:"",cost:0,desc:"Start with Direct Shot and Vision Stoppage. Choose a third move or upgrade both starting moves.",parent:null,pos:[450,514],phone:[450,912]},
+ {name:"DIRECT SHOT",key:"C",cost:0,desc:"Finish with a direct strike when you have the ball.",parent:0,pos:[184,290],phone:[165,530]},
+ {name:"VISION STOPPAGE",key:"V",cost:0,desc:"Read the opponent and interrupt possession.",parent:0,pos:[716,290],phone:[735,530]},
+ {name:"SIDE STEP DRIBBLE",key:"B",cost:3,desc:"Step past defenders with the ball. This third move uses all 3 SP.",parent:0,pos:[450,192],phone:[450,345]},
+ {name:"OMNIVISION",key:"C +",cost:1,desc:"Read the field with the off-ball variant of Direct Shot.",parent:1,pos:[184,74],phone:[165,115]},
+ {name:"META-BURST POINT",key:"V +",cost:1,desc:"Add a burst of off-ball movement to Vision Stoppage.",parent:2,pos:[716,74],phone:[735,115]}]}
+function build(name,color,rule,awakening,rows){
+return {name,color,rule,awakening,budget:3,nodes:rows.map(([title,key,cost,desc,parent],i)=>({...isagi.nodes[i],name:title,key,cost,desc,parent}))}}
+const snuffy=build('SNUFFY','#ffbd56','Tactical Vision + one variant  /  3 SP','Rational Perfect Defense · Phoenix Intercept',[
+['SNUFFY','',0,'Keep both starting moves, then choose one variant and Tactical Vision.',null],
+['RATIONAL DEFENSE','C',0,'Use Rational Defense with or without possession.',0],
+['PHOENIX DRIBBLING','V',0,'Your on-ball dribbling move.',0],
+['TACTICAL VISION','B',2,'Add a third button for off-ball vision. You can still take one C or V variant.',0],
+['RATIONAL INTERCEPTION','C +',1,'Use C in the air to switch from Rational Defense to Rational Interception.',1],
+['WORLD-CLASS CORE','V +',1,'Use V without the ball. Phoenix Dribbling stays available in possession.',2]])
+const charles=build('CHARLES','#52e0ef','Choose one extra move  /  3 SP','Rabona Cross · The Final Boss',[
+['CHARLES','',0,'Keep Sky Arc Pass and Contrarian Dribble. Add a follow-up, an on-ball B or an off-ball B.',null],
+['SKY ARC PASS','C',0,'Send a high, arcing pass to a teammate.',0],
+['CONTRARIAN DRIBBLE','V',0,'Zigzag past a defender to set up a pass.',0],
+['DARTBOARD LENS','B',3,'Choose the on-ball B option. Contrarian Defense stays locked.',0],
+['CONTRARIAN DEFENSE','B',3,'Choose the off-ball B option for a defensive dive. Dartboard Lens stays locked.',0],
+['CONTRARIAN PASS','V +',3,'Follow a successful Contrarian Dribble with a pass, keeping just two active keys.',2]])
+charles.nodes[4].pos=[230,88];charles.nodes[4].phone=[176,144]
+charles.nodes[1].pos=[130,355];charles.nodes[1].phone=[142,620]
+charles.nodes[3].pos=[470,217];charles.nodes[3].phone=[493,406]
+isagi.rule='Side Step Dribble or two upgrades  /  3 SP'
+const styles=[snuffy,charles,isagi],builds=styles.map(()=>new Set())
+let style,moves
+function restricted(j){return style===snuffy&&j>=4&&!learned.has(j)&&[4,5].some(i=>learned.has(i))}
+const ownedNode=j=>!moves[j][2]||learned.has(j)
+const ready=j=>!j||(!restricted(j)&&ownedNode(style.nodes[j].parent))
+const childLearned=j=>style.nodes.some((n,i)=>n.parent===j&&learned.has(i))
+let selected=-1,learned=new Set(),buttons=[]
+const left=()=>style.budget-[...learned].reduce((v,j)=>v+moves[j][2],0)
+function loadStyle(index){
+style=styles[index];learned=builds[index];selected=-1
+buttons.forEach(el=>el.remove());buttons=[]
+$('#tip').hidden=true
+document.body.style.setProperty('--lime',style.color)
+moves=style.nodes.map(n=>[n.name,n.key,n.cost,n.desc])
+moves.forEach(([name,key,cost,desc],j)=>{
+let el=document.createElement('button');el.className='node'+(!j?' root':'');el.dataset.id=j
+const facets=Array.from({length:5},(_,k)=>'<g transform="rotate('+k*72+' 50 50)"><path fill="currentColor" d="M50 2 94 34 76 37 50 18 40 25Z"/><path fill="currentColor" opacity=".56" d="M50 21 75 39 67 41 50 29 43 34Z"/></g>').join('')
+el.innerHTML='<svg class="gem" viewBox="0 0 100 100"><path fill="#090e18" d="M50 2 96 35 78 89H22L4 35Z"/>'+facets+'<path class="rim" opacity="0" fill="none" stroke="white" stroke-width="1.5" d="M50 -4 101 33 82 94H18L-1 33Z"/></svg><span class=label>'+name+'<span class=cost></span></span>'
+el.onpointerenter=e=>{
+ if(e.pointerType!=='mouse')return
+ const t=$('#tip'),r=el.getBoundingClientRect()
+ t.innerHTML='<b>'+name+'</b><strong>'+(cost?(learned.has(j)?'LEARNED':cost+' SP')+' · '+style.nodes[style.nodes[j].parent].name:j?'STARTING MOVE':'STYLE')+'</strong>'+desc
+ t.hidden=false
+ t.style.left=Math.max(6,r.right+15+230<innerWidth?r.right+15:r.left-245)+'px'
+ t.style.top=Math.max(4,Math.min(innerHeight-t.offsetHeight-5,r.top))+'px'
+}
+el.onpointerleave=()=>$('#tip').hidden=true
+el.onclick=()=>{$('#tip').hidden=true;if(selected===j&&cost)change();else{selected=j;render()}}
+buttons.push(el);$('#tree').append(el)
+})
+render()
+}
+function change(){
+ if(selected<0||!moves[selected][2])return
+ if(!ready(selected)||childLearned(selected))return; if(learned.has(selected))learned.delete(selected)
+ else if(left()>=moves[selected][2])learned.add(selected)
+ else return
+ selected=-1;render()
+}
+function render(){
+const m=mobile.matches,H=m?1100:650,pts=style.nodes.map(n=>m?n.phone:n.pos)
+$('#count').textContent=left()+' / '+style.budget;$('#pips').innerHTML=Array.from({length:style.budget},(_,i)=>i).map(n=>'<i class="'+(n<left()?'on':'')+'"></i>').join('')
+let lines=''
+buttons.forEach((el,j)=>{
+ const [x,y]=pts[j],[name,key,cost]=moves[j],on=!cost||learned.has(j)
+ el.style.left=x/9+'%';el.style.top=y/H*100+'%'
+ el.classList.toggle('blocked',!ready(j)||cost>left());el.classList.toggle('owned',!!j&&on);el.classList.toggle('selected',selected===j)
+ el.setAttribute('aria-expanded',String(selected===j))
+ el.querySelector('.cost').textContent=j?key+'  ·  '+(!cost?'FREE':on?'LEARNED':cost+' SP'):''
+ if(j){
+ let [px,py]=pts[style.nodes[j].parent],d='M'+px+' '+py+' L'+x+' '+y
+ lines+='<path class="'+(on?'active':'track')+'" d="'+d+'"/>'+(on?'<path class="flow" d="'+d+'"/>':'')
+ }
+})
+$('#links').setAttribute('viewBox','0 0 900 '+H);$('#links').innerHTML=lines
+$('#hint').innerHTML='<b>'+style.rule+'</b><span>Select a move to inspect it. Select again to learn or refund.</span>'+(style.awakening?'<span>Awakening · '+style.awakening+'</span>':'')
+$('#hint').hidden=selected>=0;$('#info').hidden=selected<0
+if(selected<0)return
+const [name,key,cost,desc]=moves[selected],owned=learned.has(selected),short=cost-left()
+$('#nameplate').textContent=name+(key?'  /  '+key:'')
+$('#desc').textContent=desc+(restricted(selected)?' Refund the other variant first.':!owned&&short>0?' Refund '+short+' SP to unlock.':'')
+let a=$('#action');a.hidden=!cost;a.disabled=!ready(selected)||childLearned(selected)||!owned&&short>0;a.textContent=restricted(selected)?'ONE VARIANT ONLY':!ready(selected)?'REQUIRES '+moves[style.nodes[selected].parent][0]:childLearned(selected)?'REFUND UPGRADES FIRST':owned?'REFUND +'+cost+' SP':short>0?'NEED '+short+' MORE SP':'LEARN · '+cost+' SP'
+}
+$('#action').onclick=change;$('.x').onclick=()=>{selected=-1;render()};$('#reset').onclick=()=>{learned.clear();selected=-1;render()}
+document.onkeydown=e=>{if(e.key==='Escape')$('.x').click()};mobile.onchange=render;
+
+let z=1,x=0,y=0,drag=null
+const stage=$('main'),tree=$('#tree')
+function view(){
+ const w=tree.offsetWidth*z,h=tree.offsetHeight*z
+ x=Math.max(-w*.48,Math.min(w*.48,x));y=Math.max(-h*.48,Math.min(h*.48,y))
+ tree.style.setProperty('--dx',x+'px');tree.style.setProperty('--dy',y+'px');tree.style.setProperty('--z',z)
+ $('#tip').hidden=true
+}
+function zoom(d){z=Math.min(2,Math.max(.7,z+d));view()}
+const controls=document.querySelectorAll('nav button')
+controls[0].onclick=()=>zoom(-.15);controls[2].onclick=()=>zoom(.15)
+controls[1].onclick=window.onresize=()=>{x=y=0;z=1;view()}
+stage.onpointerdown=e=>{if(e.target.closest('button')||e.button!==0)return;drag=[e.clientX-x,e.clientY-y];stage.setPointerCapture(e.pointerId);stage.classList.add('drag')}
+stage.onpointermove=e=>{if(!drag)return;x=e.clientX-drag[0];y=e.clientY-drag[1];view()}
+stage.onlostpointercapture=()=>{drag=null;stage.classList.remove('drag')}
+stage.addEventListener('wheel',e=>{if(e.ctrlKey||Math.abs(e.deltaY)<1)return;e.preventDefault();zoom(-Math.sign(e.deltaY)*.08)},{passive:false})
+$('#stylePick').onchange=e=>{controls[1].onclick();loadStyle(Number(e.target.value))}
+const slugs=['snuffy','charles','nel-isagi']
+function restore(){
+ const [slug,choices='']=location.hash.slice(1).split('/')
+ const index=Math.max(0,slugs.indexOf(slug))
+ $('#stylePick').value=String(index)
+ loadStyle(index)
+ learned.clear()
+ if(slug===slugs[index]&&/^[345]{0,3}$/.test(choices)){
+   for(const digit of choices){
+     const i=Number(digit)
+     if(!ready(i)||moves[i][2]>left()||learned.has(i)){learned.clear();break}
+     learned.add(i)
+   }
+ }
+ render()
+}
+let copyTimer
+$('#share').onclick=async()=>{
+ const url=location.origin+location.pathname+'#'+slugs[styles.indexOf(style)]+(learned.size?'/'+[...learned].sort().join(''):'')
+ try{
+  await navigator.clipboard.writeText(url)
+  $('#share').textContent='COPIED ✓'
+  clearTimeout(copyTimer)
+  copyTimer=setTimeout(()=>$('#share').textContent='COPY BUILD LINK',1800)
+ }catch{window.prompt('Copy this build link',url)}
+}
+window.onhashchange=restore
+restore()
+</script></html>
