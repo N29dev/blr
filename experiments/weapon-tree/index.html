@@ -74,8 +74,18 @@ video{width:100%;max-height:55vh}
 .node .label{max-width:32cqw;white-space:normal;width:max-content;line-height:1.04}
 @media(max-width:650px){#tree{width:100%}.tools{gap:6px}.tools button{font-size:14px;padding:8px 7px}#info>div{flex-basis:100%}#action,.aux{font-size:15px;padding:9px}#info{gap:6px}dialog{padding:13px}.node .label{max-width:30cqw}}
 @media(prefers-reduced-motion:reduce){.travel{display:none}}
+#tree.mix .node:not(.root){width:10.8cqw;height:10.8cqw}
+#tree.mix .node:not(.root) .label{max-width:22cqw;font-size:2.28cqw}
+#tree.mix .cost{font-size:1.38cqw;white-space:nowrap}
+#tree.mix .node.owned .label{color:var(--lime)}
+#tree.mix .node:not(.owned):not(.blocked) .gem{color:#d3deec}
+@media(max-width:650px){
+#tree.mix .node:not(.root){width:16.5cqw;height:16.5cqw}
+#tree.mix .node:not(.root) .label{font-size:3.35cqw}
+#tree.mix .cost{font-size:2.32cqw;letter-spacing:0}
+}
 </style>
-<header><svg viewBox="0 0 50 50" fill="none" stroke="currentColor" stroke-width="4"><path d="M25 3 47 19 39 45H11L3 19Z M25 13 37 22 33 36H17L13 22Z"/><path d="M25 3V13M3 19L13 22M47 19L37 22M11 45L17 36M39 45L33 36"/></svg><div><small>BL:R EXPERIMENTS</small><h1>WEAPON TREE</h1></div><div class=picker><label for=stylePick>STYLE</label><select id=stylePick><option value="0">Snuffy · Master</option><option value="1">Charles · Mythic</option><option value="2">NEL Isagi</option><option value="3">NEL Rin</option><option value="4">Lavinho · Master</option><option value="5">Reo · Attack</option></select></div><div class=points><div><small id=unit>SKILL POINTS</small><div id=pips></div></div><b id=count aria-live=polite></b></div><button id=reset>↺ RESET</button><button title="Copy the active build, including both kits" id=share>COPY BUILD LINK</button></header>
+<header><svg viewBox="0 0 50 50" fill="none" stroke="currentColor" stroke-width="4"><path d="M25 3 47 19 39 45H11L3 19Z M25 13 37 22 33 36H17L13 22Z"/><path d="M25 3V13M3 19L13 22M47 19L37 22M11 45L17 36M39 45L33 36"/></svg><div><small>BL:R EXPERIMENTS</small><h1>WEAPON TREE</h1></div><div class=picker><label for=stylePick>STYLE</label><select id=stylePick><option value="0">Snuffy · Master</option><option value="1">Charles · Mythic</option><option value="2">NEL Isagi</option><option value="3">Rin · Regular / NEL</option><option value="4">Lavinho · Master</option><option value="5">Reo · Attack</option></select></div><div class=points><div><small id=unit>SKILL POINTS</small><div id=pips></div></div><b id=count aria-live=polite></b></div><button id=reset>↺ RESET</button><button title="Copy the active build, including both kits" id=share>COPY BUILD LINK</button></header>
 <div class=tools><div><button id=base>BASE</button><button id=awk>AWAKENING</button></div></div>
 <dialog id=sheet><form method=dialog><button class=aux aria-label="Close">✕</button></form><h2 id=heading></h2><div id=movie hidden><p>Choose a gameplay clip from your device. It stays in this tab and won’t be included in shared links.</p><input id=file type=file accept="video/*"><video id=player controls muted playsinline hidden></video></div></dialog>
 <main><div id=tree><svg id=links></svg></div><nav aria-label="Tree view"><button aria-label="Zoom out">−</button><button aria-label="Center tree" title="Center tree">◎</button><button aria-label="Zoom in">+</button></nav></main><div id=tip hidden></div>
@@ -109,12 +119,24 @@ charles.nodes[4].pos=[230,88];charles.nodes[4].phone=[176,144]
 charles.nodes[1].pos=[130,355];charles.nodes[1].phone=[142,620]
 charles.nodes[3].pos=[470,217];charles.nodes[3].phone=[493,406]
 isagi.rule='Side Step Dribble or two upgrades  /  3 SP'
-const rin=build('NEL RIN','#45ecbe','Destroyer Mode or Center of Gravity','',[
-['NEL RIN','',0,'Choose between an off-ball option and a separate B move.',null],
-['ANNIHILATE','C',0,'Shoot while grounded with the ball.',0],
-['OCCLUSION BREAK','V',0,'Break past a defender in possession.',0],
-['DESTROYER MODE','B',3,'Activate your grounded movement boost.',0],
-['CENTER OF GRAVITY','C +',3,'Use the off-ball form of C.',1]])
+const rin=build('RIN','#45ecbe','Choose one move per key · Center of Gravity works with either shot','',[
+['RIN','',0,'Switch between regular and NEL moves. C and V are free. Either B costs 3 SP.',null],
+['ANNIHILATE','C',0,'NEL shot. Replaces Curve Shot and refunds Fake Shot. Keeps Center of Gravity.',0],
+['OCCLUSION BREAK','V',0,'NEL dribble. Replaces Opposite Direction.',0],
+['DESTROYER MODE','B',3,'NEL movement boost. Shares the B slot with Dribble Zone.',0],
+['CENTER OF GRAVITY','C +',1,'Off-ball C for either shot. Stays learned when you switch shots.',1],
+['CURVE SHOT','C',0,'Regular shot. Replaces Annihilate and opens the Fake Shot branch.',0],
+['FAKE SHOT','C +',1,'Follow up Curve Shot with a fake. Switching to Annihilate refunds this point.',5],
+['OPPOSITE DIRECTION','V',0,'Regular dribble. Replaces Occlusion Break.',0],
+['DRIBBLE ZONE','B',3,'Regular dribble. Shares the B slot with Destroyer Mode.',0]])
+rin.defaults=[1,2]
+rin.nodes[4].parents=[5,1]
+const layoutRin=[[450,510],[337,294],[788,256],[745,500],[314,76],[112,256],[102,74],[563,294],[155,500]]
+const compactRin=[[450,904],[337,485],[788,427],[748,864],[337,120],[112,427],[112,120],[563,485],[152,864]]
+rin.nodes.forEach((node,i)=>{
+ node.pos=layoutRin[i];node.phone=compactRin[i]
+ if([1,2,3,5,7,8].includes(i)){node.group=node.key;node.version=i<=3?'NEL':'REG'}
+})
 const lav=build('LAVINHO','#ff8a54','Butterfly Counter + one follow-up','',[
 ['LAVINHO','',0,'Choose which move gets a follow-up.',null],
 ['RISING DANCE','C',0,'Flick the ball over a nearby defender.',0],
@@ -145,18 +167,30 @@ const awks=kits.map((rows,k)=>{
  const layout=rows.length===2?[[230,234],[670,234]]:rows.length===3?[[166,296],[450,125],[734,296]]:[[120,320],[310,112],[590,112],[780,320]]
  return {name:styles[k].name,color:styles[k].color,budget:2,rule,fixed,nodes:[{...isagi.nodes[0],name:styles[k].name,desc:rule},...rows.map(([name,key,desc],i)=>({name,key,desc,parent:0,cost:1,pos:layout[i],phone:rows.length===4?[[128,510],[280,155],[620,155],[772,510]][i]:[layout[i][0],layout[i][1]*1.6]}))]}
 })
-const fresh=k=>[new Set(),new Set(awks[k].fixed?[1,2]:[])]
+const fresh=k=>[new Set(styles[k].defaults||[]),new Set(awks[k].fixed?[1,2]:[])]
 const builds=styles.map((_,k)=>fresh(k))
 let style,moves,indexNow=0,mode=0,flash=-1
 function restricted(j){return (style===snuffy||style===lav)&&j>=4&&!learned.has(j)&&[4,5].some(i=>learned.has(i))}
-const ownedNode=j=>!moves[j][2]||learned.has(j)
-const ready=j=>!j||(!restricted(j)&&ownedNode(style.nodes[j].parent))
-const childLearned=j=>style.nodes.some((n,i)=>n.parent===j&&learned.has(i))
+const parents=j=>style.nodes[j].parents||[style.nodes[j].parent]
+const ownedNode=(j,set=learned)=>set.has(j)||(!moves[j][2]&&!style.nodes[j].group)
+const ready=j=>!j||(!restricted(j)&&parents(j).some(p=>ownedNode(p)))
+const childLearned=j=>style.nodes.some((n,i)=>learned.has(i)&&parents(i).includes(j)&&!parents(i).some(p=>p!==j&&ownedNode(p)))
+function swap(j){
+ const group=style.nodes[j].group
+ const next=new Set(learned)
+ if(group)for(const i of learned)if(style.nodes[i].group===group)next.delete(i)
+ next.add(j)
+ for(const i of next)if(!parents(i).some(p=>ownedNode(p,next)))next.delete(i)
+ return next
+}
+const points=set=>[...set].reduce((v,j)=>v+moves[j][2],0)
+const needed=j=>ownedNode(j)?0:Math.max(0,points(swap(j))-style.budget)
 let selected=-1,learned=new Set(),buttons=[]
 const left=()=>style.budget-[...learned].reduce((v,j)=>v+moves[j][2],0)
 function loadStyle(index){
 indexNow=index;style=(mode?awks:styles)[index];learned=builds[index][mode];selected=-1
 for(const [id,active] of [['base',!mode],['awk',mode]])$('#'+id).setAttribute('aria-pressed',String(!!active))
+$('#tree').classList.toggle('mix',style===rin)
 $('#unit').textContent=mode?'EQUIPPED':'SKILL POINTS'
 $('#reset').disabled=!!style.fixed
 $('#reset').style.opacity=style.fixed?'.4':'1' 
@@ -171,22 +205,27 @@ el.innerHTML='<svg class="gem" viewBox="0 0 100 100"><path fill="#090e18" d="M50
 el.onpointerenter=e=>{
  if(e.pointerType!=='mouse')return
  const t=$('#tip'),r=el.getBoundingClientRect()
- t.innerHTML='<b>'+name+'</b><strong>'+(cost?(learned.has(j)?(mode?'EQUIPPED':'LEARNED'):mode?'1 SLOT':cost+' SP')+' · '+style.nodes[style.nodes[j].parent].name:j?'STARTING MOVE':'STYLE')+'</strong>'+desc
+ t.innerHTML='<b>'+name+'</b><strong>'+(cost?(learned.has(j)?(mode?'EQUIPPED':'LEARNED'):mode?'1 SLOT':cost+' SP')+' · '+parents(j).map(p=>moves[p][0]).join(' OR '):style.nodes[j].group?(ownedNode(j)?'EQUIPPED':'FREE SWAP'):j?'STARTING MOVE':'STYLE')+'</strong>'+desc
  t.hidden=false
  t.style.left=Math.max(6,r.right+15+230<innerWidth?r.right+15:r.left-245)+'px'
  t.style.top=Math.max(4,Math.min(innerHeight-t.offsetHeight-5,r.top))+'px'
 }
 el.onpointerleave=()=>$('#tip').hidden=true
-el.onclick=()=>{$('#tip').hidden=true;if(selected===j&&cost)change();else{selected=j;render()}}
+el.onclick=()=>{$('#tip').hidden=true;if(selected===j&&(cost||style.nodes[j].group))change();else{selected=j;render()}}
 buttons.push(el);$('#tree').append(el)
 })
 render()
 }
 function change(){
- if(style.fixed||selected<0||!moves[selected][2])return
- if(!ready(selected)||childLearned(selected))return; if(learned.has(selected))learned.delete(selected)
- else if(left()>=moves[selected][2]){flash=selected;learned.add(selected)}
- else return
+ if(style.fixed||selected<1||!ready(selected)||childLearned(selected))return
+ if(ownedNode(selected)){
+   if(!moves[selected][2])return
+   learned.delete(selected)
+ }else{
+   const next=swap(selected)
+   if(points(next)>style.budget)return
+   flash=selected;learned=builds[indexNow][mode]=next
+ }
  selected=-1;render()
 }
 function render(){
@@ -194,29 +233,40 @@ const m=mobile.matches,H=m?1100:650,pts=style.nodes.map(n=>m?n.phone:n.pos)
 const meter=mode?learned.size:left();$('#count').textContent=meter+' / '+style.budget;$('#pips').innerHTML=Array.from({length:style.budget},(_,i)=>i).map(n=>'<i class="'+(n<meter?'on':'')+'"></i>').join('')
 let lines=''
 buttons.forEach((el,j)=>{
- const [x,y]=pts[j],[name,key,cost]=moves[j],on=!cost||learned.has(j)
+ const [x,y]=pts[j],[name,key,cost]=moves[j],on=ownedNode(j)
  el.style.left=x/9+'%';el.style.top=y/H*100+'%'
- el.classList.toggle('blocked',!ready(j)||cost>left());el.classList.toggle('owned',!!j&&on);el.classList.toggle('selected',selected===j)
+ el.classList.toggle('blocked',!ready(j)||needed(j)>0);el.classList.toggle('owned',!!j&&on);el.classList.toggle('selected',selected===j)
  el.classList.toggle('pulse',flash===j);el.setAttribute('aria-expanded',String(selected===j))
  el.querySelector('.cost').textContent=j?key+'  ·  '+(!cost?'FREE':on?(mode?'EQUIPPED':'LEARNED'):mode?'1 SLOT':cost+' SP'):''
- if(j){
- let [px,py]=pts[style.nodes[j].parent],d='M'+px+' '+py+' L'+x+' '+y
- if(j===flash)lines+='<path pathLength="1" class="travel" d="'+d+'"/>'
- lines+='<path class="'+(on?'active':'track')+'" d="'+d+'"/>'+(on?'<path class="flow" d="'+d+'"/>':'')
+ const node=style.nodes[j]
+ if(node.group)el.querySelector('.cost').textContent=key+' · '+node.version+' · '+(on?'ON':cost?cost+' SP':'FREE')
+ if(j)for(const p of parents(j)){
+ const connected=on&&ownedNode(p)
+ let [px,py]=pts[p],d='M'+px+' '+py+' L'+x+' '+y
+ if(j===flash&&connected)lines+='<path pathLength="1" class="travel" d="'+d+'"/>'
+ lines+='<path class="'+(connected?'active':'track')+'" d="'+d+'"/>'+(connected?'<path class="flow" d="'+d+'"/>':'')
  }
 })
 flash=-1;$('#links').setAttribute('viewBox','0 0 900 '+H);$('#links').innerHTML=lines
 $('#hint').innerHTML='<b>'+style.rule+'</b><span>'+(style.fixed?'Select a move to inspect it.':'Select a move twice to '+(mode?'equip or remove it.':'learn or refund it.'))+'</span>'
 $('#hint').hidden=selected>=0;$('#info').hidden=selected<0
 if(selected<0)return
-const [name,key,cost,desc]=moves[selected],owned=learned.has(selected),short=cost-left()
+const [name,key,cost,desc]=moves[selected],owned=ownedNode(selected),short=needed(selected)
 $('#nameplate').textContent=name+(key?'  /  '+key:'')
 $('#desc').textContent=desc+(restricted(selected)?' Refund the other variant first.':!owned&&short>0?' Refund '+short+' SP to unlock.':'')
 $('#preview').hidden=!selected;$('#preview').textContent=clips.has(clipKey())?'PLAY CLIP':'+ CLIP'
 let a=$('#action');a.hidden=!cost||!!style.fixed;a.disabled=!ready(selected)||childLearned(selected)||!owned&&short>0;a.textContent=restricted(selected)?'ONE VARIANT ONLY':!ready(selected)?'REQUIRES '+moves[style.nodes[selected].parent][0]:childLearned(selected)?'REFUND UPGRADES FIRST':owned?'REFUND +'+cost+' SP':short>0?'NEED '+short+' MORE SP':'LEARN · '+cost+' SP'
+const node=style.nodes[selected]
+if(node.group){
+ a.hidden=false
+ a.disabled=owned?!cost:short>0
+ const prior=[...learned].find(i=>i!==selected&&style.nodes[i].group===node.group)
+ a.textContent=owned?(cost?'REFUND +'+cost+' SP':'EQUIPPED'):short?'NEED '+short+' MORE SP':prior?'SWITCH '+key:('LEARN · '+cost+' SP')
+ if(!owned&&prior&&points(swap(selected))<points(learned))a.textContent+=' · +1 SP'
+}
 if(mode){$('#desc').textContent=desc+(!owned&&short>0?' Remove an equipped move first.':'');a.textContent=owned?'REMOVE':short>0?'SLOTS FULL':'EQUIP'}
 }
-$('#action').onclick=change;$('.x').onclick=()=>{selected=-1;render()};$('#reset').onclick=()=>{if(style.fixed)return;learned.clear();selected=-1;render()}
+$('#action').onclick=change;$('.x').onclick=()=>{selected=-1;render()};$('#reset').onclick=()=>{if(style.fixed)return;learned=builds[indexNow][mode]=new Set(style.defaults||[]);selected=-1;render()}
 document.onkeydown=e=>{if(e.key==='Escape')$('.x').click()};mobile.onchange=render;
 
 let z=1,x=0,y=0,drag=null
@@ -259,19 +309,27 @@ function restore(){
  const index=Math.max(0,slugs.indexOf(slug))
  $('#stylePick').value=String(index);mode=0;builds[index]=fresh(index)
  loadStyle(index)
- if(slug===slugs[index]&&/^[345]{0,3}$/.test(choices)){
-   for(const digit of choices){
-     const i=Number(digit)
-     if(!moves[i]||!ready(i)||moves[i][2]>left()||learned.has(i)){learned.clear();break}
+ if(slug===slugs[index]&&/^[3-8]{0,5}$/.test(choices)){
+   const chosen=new Set([...choices].map(Number))
+   let valid=chosen.size===choices.length
+   const groups=new Set()
+   for(const i of chosen){
+     const n=style.nodes[i]
+     if(!n||(!n.cost&&!n.group)||groups.has(n.group)){valid=false;break}
+     if(n.group){
+       groups.add(n.group)
+       for(const k of learned)if(style.nodes[k].group===n.group)learned.delete(k)
+     }
      learned.add(i)
    }
+   if(!valid||left()<0||[...learned].some(i=>!ready(i))||((style===snuffy||style===lav)&&learned.has(4)&&learned.has(5)))learned=builds[index][0]=fresh(index)[0]
    if(!awks[index].fixed&&/^[1234]{1,2}$/.test(aw)&&[...aw].every(x=>awks[index].nodes[+x]))builds[index][1]=new Set([...aw].map(Number))
    if(tab==='awk'){mode=1;loadStyle(index)}
  }
  render()
 }
 function hash(){
- const [base,awk]=builds[indexNow].map(set=>[...set].sort().join(''))
+ const [base,awk]=builds[indexNow].map((set,m)=>[...set].filter(i=>m||!styles[indexNow].defaults?.includes(i)).sort().join(''))
  return '#'+slugs[indexNow]+'/'+base+'/'+awk+(mode?'/awk':'')
 }
 let copyTimer
