@@ -34,17 +34,35 @@ const css=`
 `;
 function statGrid(stats){const dl=el('dl',null,'pm-stats');for(const s of stats){const x=el('div',null,'pm-stat'),dd=el('dd',String(s.value)+(s.unit?' '+s.unit.replace(/^stud$/,'studs'):''));if(s.evidence)dd.title=s.evidence;x.append(el('dt',s.label.replace(' (not necessarily full cooldown)','')),dd);dl.append(x)}return dl;}
 // Editorial copy is independent of the raw research records used by Ask BL:R.
-const isRoutineCheck=x=>/^(?:Ability (?:cooldown )?ready(?: \([CVB]\))?|[CVB] ready|Awakening active|General action eligibility|Not stunned, sliding or ragdolled; running state required|Slot ready)$/i.test(x.trim().replace(/\.$/,''));
+const isRoutineCheck=x=>/^(?:Ability (?:cooldown )?ready(?: \([CVB]\))?|[CVB] ready|Awakening active|General action eligibility|Not stunned, sliding or ragdolled; running state required|Slot ready|Possession check|Off-ball check|Target proximity check|Follow-up state|Tracked ball exists|Not pending(?: or consumed)?|Not already waiting|Peaceful Shot readiness)$/i.test(x.trim().replace(/\.$/,''));
 const isRoutineSelection=x=>/^(?:(?:regular|base|awakened) [CVB]|[CVB] slot|Ability ready|[CVB] ready)\.?$/i.test(x.trim());
 const isTechnicalStat=s=>/parameter|^client cooldown argument|^configured |^unused |^singularity cleanup|^initial recast lock|^movement target distance$|^dash target(?: distance)?$/i.test(s.label);
 const priority=s=>/^Cooldown$/.test(s.label)?0:/cooldown|window|recast/i.test(s.label)?1:/range|shot power|distance/i.test(s.label)?2:3;
+function readableCheck(text){
+ return String(text)
+  .replace(/Loose aerial ball;\s*world Y\s*≥\s*14/gi,'High loose aerial ball')
+  .replace(/Vertical velocity\s*≤\s*0/gi,'While descending / not rising')
+  .replace(/\bin 3D\b/g,'')
+  .replace(/Enemy holder within (\d+(?:\.\d+)?)(?!\s*studs)/i,'Enemy ball holder within $1 studs')
+  .replace(/\s{2,}/g,' ')
+  .trim();
+}
 function readableStat(s){
- const labels={'Follow-up timeout':'Follow-up window','Initial recast':'Recast delay','Initial recast cooldown':'Recast delay'};
+ const labels={
+  'Follow-up timeout':'Follow-up window',
+  'Initial recast':'Recast delay',
+  'Initial recast cooldown':'Recast delay',
+  'Initial recast (eligible branch)':'Recast delay',
+  'Enemy holder range (strictly less than)':'Enemy ball holder range',
+  'Enemy range (strict)':'Enemy range',
+  'Teammate range (strict)':'Teammate range',
+  'Minimum stamina (strictly greater than)':'Minimum stamina'
+ };
  return {...s,label:labels[s.label]||s.label};
 }
 function playerView(r){
  const m=r.move,copy=r.playerDescription;
- const checks=b=>[...new Set(b.checks.filter(x=>!isRoutineCheck(x)))];
+ const checks=b=>[...new Set(b.checks.filter(x=>!isRoutineCheck(x)).map(readableCheck))];
  return {description:copy||m.description,selection:copy?[]:m.selection.filter(x=>!isRoutineSelection(x)),checks,curated:!!copy};
 }
 function card(r){

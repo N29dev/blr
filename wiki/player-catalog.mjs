@@ -35,19 +35,39 @@ function patch(r){
  r.playerLabel=labelOverrides[k];
  if(suppressChecks.has(k))for(const b of m.branches)b.checks=[];
  if(k==='nagi/move-jumping-turn-awakening-10')r.name='I Am Nagi';
+ if(k==='loki/move-itsslow-awakening-4')r.name='Its Too Slow';
+ if(k==='loki/move-too-slow-awakening-6')r.name='Too Slow, Too Slow';
+ if(k==='ness/move-mirror-shield-base-2'){
+  b.stats=[cd(40)];
+  r.playerDescription='Deflects an incoming shot when off-ball; guides the pass to a teammate for up to 2.5 seconds, or fires forward if no teammate is targeted.';
+ }
+ if(k==='loki/move-velocity-dash-base-2')b.stats=[stat('Dash cooldown',0.8,'s')];
+ if(k==='don-lorenzo/move-undead-walk-base-2')b.stats=[cd(35),stat('Speed boost duration',0.75,'s')];
+ if(k==='demon-shidou/move-demonic-overhead-kick-base-4'||k==='lavinho/move-butterfly-counter-base-0'||k==='mcnagi-fryshiro/move-death-dance-awakening-7'){
+  const real=m.branches.filter(x=>!/^(?:Demon Shidou VMove|Lavinho BMove|CAwk)$/.test(x.name));
+  if(real.length)m.branches=real;
+ }
  if(k==='nagi/move-breakdance-shot-base-5')replaceStat(b,'Shot power',145);
  if(k==='nagi/move-genius-shot-base-8')replaceStat(b,'Shot power',153.45);
  if(k==='nagi/move-juggling-shot-base-9')replaceStat(b,'Shot power',162);
- if(k==='nagi/move-fake-volley-base-3')r.playerDescription='Grounded on-ball fake. Successful ankle breaks can chain up to four uses. At Mastery III, a successful fake can enable B Two Stage Volley; the precise live timing is unconfirmed.';
+ if(k==='nagi/move-fake-volley-base-3')r.playerDescription='Grounded on-ball fake. Successful ankle breaks can chain up to four uses. At Mastery III, a successful fake can enable B Two Stage Volley (configured 3 s window; live timing is server-controlled).';
  if(k==='nagi/move-jumping-turn-awakening-10')r.playerDescription='Regular awakened B shot with grounded possession.';
  if(k==='nagi/move-two-stage-volley-awakening-11')r.playerDescription='Awakened on-ball C follow-up after a successful Fake Volley; separate from the base B Two Stage Volley.';
  if(k.startsWith('yukimiya/move-gyro-shot-'))replaceStat(b,'Shot power',137.64);
  if(k.startsWith('yukimiya/move-sword-screw-'))replaceStat(b,'Shot power',132);
  if(k==='yukimiya/move-peaceful-shot-awakening-7')replaceStat(b,'Shot power',212.85);
+ if(k==='yukimiya/move-goal-in-time-awakening-9'){
+  omitStat(b,'Shot power');
+  if(!b.stats.some(s=>s.label==='Max track range'))b.stats.push(stat('Max track range',285,'studs'));
+  r.playerDescription+=' Current shot power is unconfirmed.';
+ }
  if(k==='sae/move-perfection-shot-base-6')replaceStat(b,'Shot power',106.29);
  if(k==='sae/move-off-balance-base-1'){replaceStat(b,'Target range',15.75);replaceStat(b,'Dash target',21)}
  if(k==='sae/move-shoulder-push-awakening-8')replaceStat(b,'Enemy ball holder range',35);
- if(k==='sae/move-you-ll-never-surpass-me-awakening-9'||k==='yukimiya/move-goal-in-time-awakening-9'){omitStat(b,'Shot power');r.playerDescription+=' Current shot power is unconfirmed.'}
+ if(k==='sae/move-you-ll-never-surpass-me-awakening-9'){
+  omitStat(b,'Shot power');
+  r.playerDescription='Awakened on-ball cutscene move; triggers a dedicated opponent interaction cutscene against Rin (exact Rin variant eligibility is server-enforced). Current shot power is unconfirmed.';
+ }
  if(k==='karasu/move-black-wing-curve-base-0')r.playerDescription='Grounded on-ball curve shot. Awakening replaces B with Extraordinary Strike.';
  if(k==='gagamaru/move-fast-reactions-base-2'){b.stats=[cd(45),stat('Speed boost',12,'stud/s'),stat('Duration',7,'s')];r.playerDescription='Goalkeeper inside own penalty area: gain speed for up to 7 seconds; ends if you leave the area. Awakening uses a separate handstand branch.'}
  if(k.startsWith('shidou/move-dragon-header-'))b.stats=m.variant==='Regular'?[cd(60),power(175)]:[cd(40),power(160)];
@@ -58,7 +78,7 @@ function patch(r){
  if(k==='king/move-tyrant-twisted-path-base-1')b.stats=[stat('Cooldown if follow-up expires',40,'s'),stat('Recast delay',1.6,'s')];
  if(k==='king/move-predator-eye-base-2')b.stats=[cd(60)];
  if(k==='king/move-chop-feint-base-7')r.playerDescription='Mastery II V dribble with possession. Different from regular C Chop Feint; can remain available during awakening.';
- if(k==='snuffy/move-rational-defense-base-1'){b.name='With the ball';omitStat(b,'Enemy range');m.branches[1].name='Without the ball';m.branches[1].stats=[stat('Configured cooldown',60,'s'),stat('Client cooldown argument',40,'s')];}
+ if(k==='snuffy/move-rational-defense-base-1'){b.name='With the ball';omitStat(b,'Enemy range');m.branches[1].name='Without the ball';m.branches[1].stats=[cd(60),stat('Client cooldown argument',40,'s')];}
  return r;
 }
 function add(rows,slug,id,name,kit,variant,input,description,stats,playerLabel=''){
@@ -75,8 +95,8 @@ export function playerRecords(raw){
  const rows=raw.map(r=>patch(JSON.parse(JSON.stringify(r))));
  const slug=rows[0]?.url.split('/')[2];
  if(slug==='nagi'){
-  add(rows,slug,'move-roulette-shot-base-v485','Roulette Shot','base','Mastery III','V','During the first 0.85 seconds of Genius Shot, press V with possession and V ready.',[cd(27),power(165)]);
-  add(rows,slug,'move-two-stage-volley-base-v485','Two Stage Volley','base','Mastery III','B','On-ball B after a successful Fake Volley while its point is active, outside Genius Shot windup. Exact live timing is unconfirmed.',[cd(35),power(153.45)],'Mastery III · B follow-up');
+  add(rows,slug,'move-roulette-shot-base-v485','Roulette Shot','base','Mastery III','V','During the first 0.85 seconds of Genius Shot, press V with possession and V ready.',[cd(27),stat('Singularity cooldown',22.95,'s'),power(165)]);
+  add(rows,slug,'move-two-stage-volley-base-v485','Two Stage Volley','base','Mastery III','B','On-ball B during the Fake Volley follow-up window, outside Genius Shot windup. Exact live timing is server-controlled.',[cd(35),stat('Singularity cooldown',29.75,'s'),power(153.45)],'Mastery III · B follow-up');
   inherit(rows,'move-trap-base-0','Regular','Regular C retained in awakening unless Mastery IV overrides it.');
   inherit(rows,'move-trap-shot-base-1','Regular','Regular Trap follow-up retained unless Mastery IV overrides it.');
   inherit(rows,'move-dash-base-2','Regular','Regular V retained unless Mastery IV overrides it.');
@@ -85,8 +105,8 @@ export function playerRecords(raw){
   inherit(rows,'move-breakdance-shot-base-5','Mastery IV','Awakened C after Blackhole Trap with possession.');
   inherit(rows,'move-zero-reset-turn-base-6','Mastery IV','Awakened V after Effortless Miracle has been used.');
  }
- if(slug==='karasu')add(rows,slug,'move-extraordinary-strike-awakening-v485','Extraordinary Strike','awakening','Regular','B','Grounded pass with possession and a teammate within 150 studs.',[cd(40),stat('Configured pass speed',235)]);
- if(slug==='hiori')add(rows,slug,'move-aim-for-the-head-chemical-v485','Aim for the Head','chemical','Regular','B','After receiving Karasu’s pass, use B within 10 seconds. Karasu must be within 80 studs and the two closest eligible opponents within 35 studs each.',[cd(120),power(180)]);
+ if(slug==='karasu')add(rows,slug,'move-extraordinary-strike-awakening-v485','Extraordinary Strike','awakening','Regular','B','Grounded pass with possession and a teammate within 150 studs. Arms Hiori’s Aim for the Head chemical reaction.',[cd(40),stat('Pass range',150,'studs'),stat('Pass speed',235),stat('Duration',6.9,'s')]);
+ if(slug==='hiori')add(rows,slug,'move-aim-for-the-head-chemical-v485','Aim for the Head','chemical','Regular','B','After receiving Karasu’s Extraordinary Strike pass, use B within 10 seconds while Karasu is within 80 studs and at least two eligible opponents are within 35 studs.',[cd(120),power(180),stat('Arm window',10,'s'),stat('Teammate range',80,'studs'),stat('Enemy range',35,'studs'),stat('Duration',8.5,'s')]);
  if(slug==='gagamaru')add(rows,slug,'move-fast-reactions-awakening-v485','Fast Reactions','awakening','Regular','V','Awakened goalkeeper branch inside own penalty area: handstand and shot attempt, not the normal speed boost.',[power(170)],'Handstand');
  return rows;
 }

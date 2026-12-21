@@ -14,7 +14,8 @@ const reactions=[
 ['Lavinho','Bachira','Bachira × Lavinho',120,'Players within 160 studs'],
 ['Santa Lavinho','Firework Bachira','Firework Bachira × Santa Lavinho',120,'Players within 160 studs'],
 ['Kiyora','Kaiser','Kaiser × Kiyora',0,'Server-armed; configured cooldown 0 is not proof of unlimited use'],
-['Bachira','Isagi','I AM... A STRIKER!',0,'Server-armed; configured cooldown 0 is not proof of unlimited use']
+['Bachira','Isagi','I AM... A STRIKER!',0,'Server-armed; configured cooldown 0 is not proof of unlimited use'],
+['Karasu','Hiori','Aim for the Head',120,'Server-armed (10 s window); Karasu within 80 studs and at least two eligible opponents within 35 studs']
 ];
 const flows={
 'Genius':['Epic','30% team flow upon activation.'],
@@ -23,7 +24,7 @@ const flows={
 'Target Man':['World Class','Stronger aerial volleys; described 1.5× jump, +20% speed, +25% shot and +50% header strength. Listed unobtainable.'],
 'Puzzle':['Rare','Speed increase and reduced stamina consumption.'],
 'Lightning':['Rare','Increased shot strength.'],
-'Demon Wings':['Legendary','Higher jump, stronger headers and shots.'],
+'Demon Wings':['Legendary','Higher jump, stronger headers and increased shot speed.'],
 'Easter':['Limited','Higher jump, stronger headers and shots.'],
 'Stealth':['Epic','Faster stamina recovery and shot release.'],
 "King's Authority":['Mythic','Described 25% tackle cooldown reduction, stamina benefits, ankle-break duration and flow bonuses, shot power.'],
@@ -37,7 +38,7 @@ const flows={
 "Buddha's Blessing":['Rare','Described extra 25% ankle-break chance without dribble, speed and shot power. Listed unobtainable.'],
 'Crow':['Legendary','Shot strength and faster tackles.'],
 'Ace Eater':['World Class','Described 10% base ability cooldown reduction, speed, one additional header and dribble.'],
-'Awakened Genius':['World Class','More dribbles, lightly curved stronger shots, stamina reduction, 20% flow on activation and tracking passes.'],
+'Awakened Genius':['World Class','More dribbles, lightly curved stronger shots, stamina reduction, 20% flow on activation, tracking passes and pass receivers keep their speed.'],
 'Emperor':['World Class','Shot power, speed and described 20% ability cooldown reduction.'],
 'Bee Freestyle':['Mythic','Additional dribbles, shorter dribble cooldown, movement speed and ankle-break improvements.'],
 'Godspeed':['Master','Velocity, acceleration, stamina recovery, shot power, charge speed and skill cooldown benefits.'],
@@ -47,7 +48,9 @@ const flows={
 'Demon King':['World Class','Stronger volleys, shots, speed, longer tackle and lower stamina drain.'],
 'Magician Flow':['Legendary','Slight speed increase, tracking passes, recipient speed and shot power.'],
 'Brazil':['Limited','Shot strength, possession speed, longer dribbles and ankle-break flow. Listed unobtainable.'],
-'Spain':['Limited','Random speed, strength or stamina boost, with a possible all-three outcome. Listed unobtainable.']
+'Spain':['Limited','Random speed, strength or stamina boost, with a possible all-three outcome. Listed unobtainable.'],
+'Homeless Man':['Dev','Developer-only flow. Listed unobtainable.'],
+'Spade':['Dev','Developer-only flow. Listed unobtainable.']
 };
 const css=`
 .wr-ref{margin:12px 0;min-width:0}.wr-ref .wr-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.wr-ref .wr-item{padding:10px;border:1px solid #34465a;background:#17222f;border-radius:7px;min-width:0}.wr-ref .wr-item h3{margin:0 0 5px;font-size:.95rem;overflow-wrap:anywhere}.wr-ref .wr-item p,.wr-ref p{font-size:.81rem;line-height:1.55}.wr-ref .wr-param{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin:5px 0}.wr-ref .wr-param div{min-width:0;padding:6px;background:#101923;border-radius:5px}.wr-ref dt{font-size:.72rem;color:#a9bbce}.wr-ref dd{margin:3px 0 0;color:#edf4ff;font-size:.9rem;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}.wr-ref .wr-note{color:#a9bbce;font-size:.75rem}.wr-ref input{width:100%;box-sizing:border-box;padding:8px;border:1px solid #405267;border-radius:6px;background:#101923;color:#edf4ff;margin:8px 0}.wr-ref details{margin:8px 0}.wr-ref summary{cursor:pointer;font-weight:600;color:#b8cfe7}@media(max-width:620px){.wr-ref .wr-grid{grid-template-columns:1fr}}
@@ -87,9 +90,9 @@ function renderAudit481Mechanics(root){
  d.append(el('p','This inventory includes Miro and historical or alternate entries. Presence does not establish a selectable style, release, rarity or new balance change.','wr-note'));s.append(d);
 }
 
-function reactionList(root,slugValue){const list=slugValue?reactions.filter(r=>slug(r[0])===slugValue||slug(r[1])===slugValue):reactions;if(!list.length)return;const s=section(root,'Configured chemical reactions');s.append(el('p','Configuration rechecked · 5 Dec 2026 (v481). Server-armed reactions and exact acceptance remain subject to runtime rules.','wr-note'));for(const [a,b,name,cd,note] of list){const item=el('div',null,'wr-item');item.append(el('h3',name),el('p',a+' → '+b+' · '+cd+' s configured cooldown'),el('p',note,'wr-note'));s.append(item);}}
-export function renderStyleReference(root,id){if(!root||root.querySelector('.wr-ref'))return;const profile=profiles[id];if(profile){const p=section(root,'Style configuration');p.append(el('p',profile.rarity+' · '+(profile.unobtainable?'Listed unobtainable':'Not marked unobtainable')+' in the v481 style configuration. This does not establish current shop availability.','wr-note'));parameters(p,['Shooting','Stealing','Movement','Defense','Support','Difficulty'].map((label,i)=>({label,value:profile.grades[i],unit:''})));}if(id==='easter-kaiser'){const p=section(root,'Style configuration');p.append(el('p','Easter Kaiser is listed as a limited skin of Kaiser in the style configuration. A separate moveset was not identified in the export.'));const a=el('a','Kaiser moveset reference');a.href='/styles/kaiser/';p.append(a);}reactionList(root,id);renderAudit481Style(root,id);renderAudit481Registry(root,id);}
-export function renderFlowReference(root,id){const found=Object.entries(flows).find(([name])=>slug(name)===id);if(!found||root.querySelector('.wr-ref'))return;const [name,[rarity,desc]]=found,s=section(root,'Flow configuration');s.append(el('p',name+' · '+rarity),el('p',desc),el('p','Paraphrased configuration description; actual multipliers and stacking are not guaranteed by a description. Descriptions rechecked against v481 (5 Dec 2026); actual server-side multipliers remain unverified.','wr-note'));}
+function reactionList(root,slugValue){const list=slugValue?reactions.filter(r=>slug(r[0])===slugValue||slug(r[1])===slugValue):reactions;if(!list.length)return;const s=section(root,'Configured chemical reactions');s.append(el('p','Configuration rechecked · 19 Dec 2026 (v485). Server-armed reactions and exact acceptance remain subject to runtime rules.','wr-note'));for(const [a,b,name,cd,note] of list){const item=el('div',null,'wr-item');item.append(el('h3',name),el('p',a+' → '+b+' · '+cd+' s configured cooldown'),el('p',note,'wr-note'));s.append(item);}}
+export function renderStyleReference(root,id){if(!root||root.querySelector('.wr-ref'))return;const profile=profiles[id];if(profile){const p=section(root,'Style configuration');p.append(el('p',profile.rarity+' · '+(profile.unobtainable?'Listed unobtainable':'Not marked unobtainable')+' in the v485 style configuration. This does not establish current shop availability.','wr-note'));parameters(p,['Shooting','Stealing','Movement','Defense','Support','Difficulty'].map((label,i)=>({label,value:profile.grades[i],unit:''})));}if(id==='easter-kaiser'){const p=section(root,'Style configuration');p.append(el('p','Easter Kaiser is listed as a limited skin of Kaiser in the style configuration. A separate moveset was not identified in the export.'));const a=el('a','Kaiser moveset reference');a.href='/styles/kaiser/';p.append(a);}reactionList(root,id);renderAudit481Style(root,id);renderAudit481Registry(root,id);}
+export function renderFlowReference(root,id){const found=Object.entries(flows).find(([name])=>slug(name)===id);if(!found||root.querySelector('.wr-ref'))return;const [name,[rarity,desc]]=found,s=section(root,'Flow configuration');s.append(el('p',name+' · '+rarity),el('p',desc),el('p','Paraphrased configuration description; actual multipliers and stacking are not guaranteed by a description. Descriptions rechecked against v485 (19 Dec 2026); actual server-side multipliers remain unverified.','wr-note'));}
 export function renderMechanicsReference(root,route){if(!root||root.querySelector('.wr-ref'))return;if(route==='mechanics'){const s=section(root,'Shared gameplay mathematics');const rows=[
 ['Physics snapshot','Gravity 142 stud/s²; ball mass 2.10145; friction 1; elasticity 0.5. Observed in one game instance.'],
 ['Shot vector','Legacy additive tilt: v = P(d + kŷ). Shared helper: replace the vertical component of d with max(dᵧ,k), then multiply by effective power. No renormalization.'],
