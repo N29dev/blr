@@ -1,6 +1,6 @@
 {
-  "version": 480,
-  "asOf": "2026-11-28",
+  "version": 485,
+  "asOf": "2026-12-19",
   "flows": [
     {
       "name": "Buddha's Blessing",
@@ -25,7 +25,7 @@
           "evidence": "Description"
         }
       ],
-      "evidenceVersion": 480
+      "evidenceVersion": 485
     },
     {
       "name": "Lightning",
@@ -50,7 +50,7 @@
           "evidence": "Description"
         }
       ],
-      "evidenceVersion": 480
+      "evidenceVersion": 485
     },
     {
       "name": "Puzzle",
@@ -75,7 +75,7 @@
           "evidence": "Description"
         }
       ],
-      "evidenceVersion": 480
+      "evidenceVersion": 485
     },
     {
       "name": "Genius",
@@ -95,7 +95,7 @@
           "evidence": "Description"
         }
       ],
-      "evidenceVersion": 480
+      "evidenceVersion": 485
     },
     {
       "name": "Ice",
@@ -131,16 +131,11 @@
         },
         {
           "effect": "Receiver speed",
-          "formula": "X = X₀ × 1.15 (+15%); configured multiplier, runtime application not fully recovered.",
-          "evidence": "Configuration only"
-        },
-        {
-          "effect": "Receiver speed",
-          "formula": "Receiver speed multiplier adds 0.15 while buff active; duration unknown.",
+          "formula": "Pass receiver gains +15% speed (×1.15) for 2 seconds, ending early if they lose the ball.",
           "evidence": "Client formula"
         }
       ],
-      "evidenceVersion": 480
+      "evidenceVersion": 485
     },
     {
       "name": "Monster",
@@ -174,7 +169,7 @@
           "evidence": "Client formula"
         }
       ],
-      "evidenceVersion": 480
+      "evidenceVersion": 485
     },
     {
       "name": "Stealth",
@@ -199,7 +194,7 @@
           "evidence": "Description"
         }
       ],
-      "evidenceVersion": 480
+      "evidenceVersion": 485
     },
     {
       "name": "Crow",
@@ -229,7 +224,7 @@
           "evidence": "Description"
         }
       ],
-      "evidenceVersion": 480
+      "evidenceVersion": 485
     },
     {
       "name": "Demon Wings",
@@ -259,7 +254,7 @@
           "evidence": "Client formula"
         }
       ],
-      "evidenceVersion": 480
+      "evidenceVersion": 485
     },
     {
       "name": "Dribbler",
@@ -284,7 +279,7 @@
           "evidence": "Description"
         }
       ],
-      "evidenceVersion": 480
+      "evidenceVersion": 485
     },
     {
       "name": "Magician Flow",
@@ -315,16 +310,16 @@
         },
         {
           "effect": "Receiver speed",
-          "formula": "X = X₀ × 1.15 (+15%); configured multiplier, runtime application not fully recovered.",
-          "evidence": "Configuration only"
+          "formula": "Teammate receiving a pass gains +15% speed (×1.15) while holding the ball.",
+          "evidence": "Client formula"
         },
         {
           "effect": "Receiver shot power",
-          "formula": "X = X₀ × 1.15 (+15%); configured multiplier, runtime application not fully recovered.",
-          "evidence": "Configuration only"
+          "formula": "Shooting a pass from active Magician Flow gains +15% shot power (×1.15).",
+          "evidence": "Client formula"
         }
       ],
-      "evidenceVersion": 480
+      "evidenceVersion": 485
     },
     {
       "name": "Trap",
@@ -354,7 +349,7 @@
           "evidence": "Client formula"
         }
       ],
-      "evidenceVersion": 480
+      "evidenceVersion": 485
     },
     {
       "name": "Wild Card",
@@ -379,7 +374,7 @@
           "evidence": "Description"
         }
       ],
-      "evidenceVersion": 480
+      "evidenceVersion": 485
     },
     {
       "name": "Bee Freestyle",
@@ -414,7 +409,7 @@
           "evidence": "Description"
         }
       ],
-      "evidenceVersion": 480
+      "evidenceVersion": 485
     },
     {
       "name": "Contrarian",
@@ -448,7 +443,7 @@
           "evidence": "Client formula"
         }
       ],
-      "evidenceVersion": 480
+      "evidenceVersion": 485
     },
     {
       "name": "King's Authority",
@@ -488,7 +483,7 @@
           "evidence": "Configuration only"
         }
       ],
-      "evidenceVersion": 480
+      "evidenceVersion": 485
     },
     {
       "name": "Snake",
@@ -528,7 +523,7 @@
           "evidence": "Client formula"
         }
       ],
-      "evidenceVersion": 480
+      "evidenceVersion": 485
     },
     {
       "name": "Ace Eater",
@@ -574,7 +569,7 @@
           "evidence": "Configuration only"
         }
       ],
-      "evidenceVersion": 480
+      "evidenceVersion": 485
     },
     {
       "name": "Awakened Genius",
@@ -653,7 +648,7 @@
           "evidence": "Client formula"
         }
       ],
-      "evidenceVersion": 480
+      "evidenceVersion": 485
     },
     {
       "name": "Demon King",
@@ -704,7 +699,7 @@
           "evidence": "Configuration only"
         }
       ],
-      "evidenceVersion": 480
+      "evidenceVersion": 485
     },
     {
       "name": "Destructive Impulses",
@@ -778,7 +773,7 @@
           "evidence": "Client formula"
         }
       ],
-      "evidenceVersion": 480
+      "evidenceVersion": 485
     },
     {
       "name": "Emperor",
@@ -808,7 +803,7 @@
           "evidence": "Description"
         }
       ],
-      "evidenceVersion": 480
+      "evidenceVersion": 485
     },
     {
       "name": "Master Of All Trades",
@@ -892,7 +887,7 @@
           "evidence": "Client formula"
         }
       ],
-      "evidenceVersion": 480
+      "evidenceVersion": 485
     },
     {
       "name": "Singularity",
@@ -917,7 +912,7 @@
           },
           {
             "style": "NEL Nagi",
-            "effect": "Skull Trap, Direct Heel Lift, Bunny Hop Trap and Zero Reset Turn: C = 0.85 × C₀ (−15%)."
+            "effect": "Skull Trap, Direct Heel Lift, Bunny Hop Trap, Zero Reset Turn (and Block), Blackhole Trap, Genius Shot, Two Stage Volley, Juggling Shot (main & shot cooldown), Fake Volley, Breakdance Shot, Death Flick, and Roulette Shot (27 → 22.95 s): −15% cooldown (×0.85)."
           },
           {
             "style": "NEL Isagi",
@@ -967,7 +962,7 @@
           "evidence": "Client formula"
         }
       ],
-      "evidenceVersion": 480
+      "evidenceVersion": 485
     },
     {
       "name": "Target Man",
@@ -1019,7 +1014,7 @@
           "evidence": "Client formula"
         }
       ],
-      "evidenceVersion": 480
+      "evidenceVersion": 485
     },
     {
       "name": "Butterfly Dancer",
@@ -1077,7 +1072,7 @@
           "evidence": "Client formula"
         }
       ],
-      "evidenceVersion": 480
+      "evidenceVersion": 485
     },
     {
       "name": "Crown Messenger",
@@ -1147,7 +1142,7 @@
           "evidence": "Client formula"
         }
       ],
-      "evidenceVersion": 480
+      "evidenceVersion": 485
     },
     {
       "name": "Godspeed",
@@ -1192,7 +1187,7 @@
           "evidence": "Description"
         }
       ],
-      "evidenceVersion": 480
+      "evidenceVersion": 485
     },
     {
       "name": "Brazil",
@@ -1238,7 +1233,7 @@
           "evidence": "Configuration only"
         }
       ],
-      "evidenceVersion": 480
+      "evidenceVersion": 485
     },
     {
       "name": "Easter",
@@ -1278,7 +1273,7 @@
           "evidence": "Configuration only"
         }
       ],
-      "evidenceVersion": 480
+      "evidenceVersion": 485
     },
     {
       "name": "Spain",
@@ -1317,7 +1312,7 @@
           "evidence": "Client formula"
         }
       ],
-      "evidenceVersion": 480
+      "evidenceVersion": 485
     },
     {
       "name": "Homeless Man",
@@ -1351,7 +1346,7 @@
           "evidence": "Client formula"
         }
       ],
-      "evidenceVersion": 480
+      "evidenceVersion": 485
     },
     {
       "name": "Spade",
@@ -1379,7 +1374,7 @@
           "evidence": "Configuration only"
         }
       ],
-      "evidenceVersion": 480
+      "evidenceVersion": 485
     }
   ]
 }

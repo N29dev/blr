@@ -69,7 +69,7 @@ export const PLAYER_COPY={
     "description": "Goalkeeper inside own penalty area: gain +12 studs/s for up to 7 seconds; ends if you leave the area. Awakening changes this into the handstand branch."
   },
   "/styles/gagamaru/move-diving-header-base-3": {
-    "description": "Available outside the goalkeeper-in-penalty-area context."
+    "description": "Available when not a goalkeeper inside your own penalty area."
   },
   "/styles/gagamaru/move-super-reflexes-awakening-4": {
     "description": "Awakened goalkeeper move: be grounded in your own box, without the ball, with a loose aerial ball and an eligible teammate ahead."
@@ -147,7 +147,7 @@ export const PLAYER_COPY={
     "description": "Grounded shot; aiming steeply upward reduces the launch power."
   },
   "/styles/sendou/move-decoy-striker-base-1": {
-    "description": "Multi-use move available with possession or remaining Tiki Taka charges; awakened off-ball Star Clear takes priority."
+    "description": "Multi-use move available with possession or remaining Decoy Striker charges; awakened off-ball Star Clear takes priority."
   },
   "/styles/sendou/move-line-clearance-base-2": {
     "description": "Grounded off-ball dash when Decoy Striker charges are not active."
@@ -375,7 +375,7 @@ export const PLAYER_COPY={
     "description": "On-ball shot after Chop Dribble."
   },
   "/styles/king/move-chop-dribble-base-9": {
-    "description": "On-ball three-stage zigzag dribble opening PredatorShot."
+    "description": "On-ball three-stage zigzag dribble opening Predator Shot."
   },
   "/styles/king/move-chop-feast-base-10": {
     "description": "Grounded off-ball defensive move."
@@ -618,7 +618,7 @@ export const PLAYER_COPY={
     "description": "Off-ball defensive dash."
   },
   "/styles/charles/move-dartboard-lens-base-1": {
-    "description": "On-ball speed boost with a 20-second client timer."
+    "description": "On-ball speed boost with a 20-second duration."
   },
   "/styles/charles/move-sky-arc-pass-base-2": {
     "description": "Grounded guided pass with a sideways initial launch."
@@ -633,10 +633,10 @@ export const PLAYER_COPY={
     "description": "Off-ball defensive dash."
   },
   "/styles/charles/move-dartboard-lens-awakening-6": {
-    "description": "On-ball speed boost with a 20-second client timer."
+    "description": "On-ball speed boost with a 20-second duration."
   },
   "/styles/charles/move-rabona-cross-awakening-7": {
-    "description": "Awakened C shot; target must satisfy the enemy penalty-area proximity check. Not the separate Charles–Loki chemical reaction."
+    "description": "Awakened C shot; target must be near the opposing penalty area. Not the separate Charles–Loki chemical reaction."
   },
   "/styles/charles/move-the-final-boss-awakening-8": {
     "description": "Awakened off-ball challenge targeting an opposing ball holder within 50 studs; excludes a protected goalkeeper."
@@ -777,10 +777,10 @@ export const PLAYER_COPY={
     "description": "Off-ball shot setup requiring an eligible teammate with the ball; Kiyora chemistry can override it."
   },
   "/styles/kaiser/move-emperor-s-route-base-2": {
-    "description": "Off-ball initial movement; opens Subjugation in the appropriate follow-up state."
+    "description": "Off-ball initial movement; opens Subjugation as a follow-up."
   },
   "/styles/kaiser/move-emperor-s-dribble-base-3": {
-    "description": "On-ball initial dribble; opens IMPACT. in the appropriate follow-up state."
+    "description": "On-ball initial dribble; opens IMPACT. as a follow-up."
   },
   "/styles/kaiser/move-subjugation-base-4": {
     "description": "Off-ball follow-up that forces a teammate to pass to Kaiser."
@@ -915,10 +915,10 @@ export const PLAYER_COPY={
     "description": "Off-ball shot setup requiring an eligible teammate with the ball; Kiyora chemistry can override it."
   },
   "/styles/easter-kaiser/move-emperor-s-route-base-2": {
-    "description": "Off-ball initial movement; opens Subjugation in the appropriate follow-up state."
+    "description": "Off-ball initial movement; opens Subjugation as a follow-up."
   },
   "/styles/easter-kaiser/move-emperor-s-dribble-base-3": {
-    "description": "On-ball initial dribble; opens IMPACT. in the appropriate follow-up state."
+    "description": "On-ball initial dribble; opens IMPACT. as a follow-up."
   },
   "/styles/easter-kaiser/move-subjugation-base-4": {
     "description": "Off-ball follow-up that forces a teammate to pass to Kaiser."
@@ -945,7 +945,7 @@ export const PLAYER_COPY={
     "description": "Awakened on-ball follow-up shot aimed along character facing."
   },
   "/styles/mcnagi-fryshiro/move-juggling-shot-base-0": {
-    "description": "Base B; exact live activation and follow-up behavior need confirmation."
+    "description": "Grounded on-ball juggling move that chains into Juggle Feint (within a 1.5 s recast window) before firing the finishing shot."
   },
   "/styles/mcnagi-fryshiro/move-trap-base-1": {
     "description": "C before a trapped state is active."
