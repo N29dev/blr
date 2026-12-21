@@ -85,7 +85,7 @@ video{width:100%;max-height:55vh}
 #tree.mix .cost{font-size:2.32cqw;letter-spacing:0}
 }
 </style>
-<header><svg viewBox="0 0 50 50" fill="none" stroke="currentColor" stroke-width="4"><path d="M25 3 47 19 39 45H11L3 19Z M25 13 37 22 33 36H17L13 22Z"/><path d="M25 3V13M3 19L13 22M47 19L37 22M11 45L17 36M39 45L33 36"/></svg><div><small>BL:R EXPERIMENTS</small><h1>WEAPON TREE</h1></div><div class=picker><label for=stylePick>STYLE</label><select id=stylePick><option value="0">Snuffy · Master</option><option value="1">Charles · Mythic</option><option value="2">NEL Isagi</option><option value="3">Rin · Regular / NEL</option><option value="4">Lavinho · Master</option><option value="5">Reo · Attack</option></select></div><div class=points><div><small id=unit>SKILL POINTS</small><div id=pips></div></div><b id=count aria-live=polite></b></div><button id=reset>↺ RESET</button><button title="Copy the active build, including both kits" id=share>COPY BUILD LINK</button></header>
+<header><svg viewBox="0 0 50 50" fill="none" stroke="currentColor" stroke-width="4"><path d="M25 3 47 19 39 45H11L3 19Z M25 13 37 22 33 36H17L13 22Z"/><path d="M25 3V13M3 19L13 22M47 19L37 22M11 45L17 36M39 45L33 36"/></svg><div><small>BL:R EXPERIMENTS</small><h1>WEAPON TREE</h1></div><div class=picker><label for=stylePick>STYLE</label><select id=stylePick><option value="0">Snuffy · Master</option><option value="1">Charles · Mythic</option><option value="2">Isagi · Regular / NEL</option><option value="3">Rin · Regular / NEL</option><option value="4">Lavinho · Master</option><option value="5">Reo · Regular / NEL</option></select></div><div class=points><div><small id=unit>SKILL POINTS</small><div id=pips></div></div><b id=count aria-live=polite></b></div><button id=reset>↺ RESET</button><button title="Copy the active build, including both kits" id=share>COPY BUILD LINK</button></header>
 <div class=tools><div><button id=base>BASE</button><button id=awk>AWAKENING</button></div></div>
 <dialog id=sheet><form method=dialog><button class=aux aria-label="Close">✕</button></form><h2 id=heading></h2><div id=movie hidden><p>Choose a gameplay clip from your device. It stays in this tab and won’t be included in shared links.</p><input id=file type=file accept="video/*"><video id=player controls muted playsinline hidden></video></div></dialog>
 <main><div id=tree><svg id=links></svg></div><nav aria-label="Tree view"><button aria-label="Zoom out">−</button><button aria-label="Center tree" title="Center tree">◎</button><button aria-label="Zoom in">+</button></nav></main><div id=tip hidden></div>
@@ -100,7 +100,7 @@ const isagi={name:"NEL ISAGI",color:"#baff35",budget:3,nodes:[
  {name:"OMNIVISION",key:"C +",cost:1,desc:"Read the field with the off-ball variant of Direct Shot.",parent:1,pos:[184,74],phone:[165,115]},
  {name:"META-BURST POINT",key:"V +",cost:1,desc:"Add a burst of off-ball movement to Vision Stoppage.",parent:2,pos:[716,74],phone:[735,115]}]}
 function build(name,color,rule,awakening,rows){
-return {name,color,rule,awakening,budget:3,nodes:rows.map(([title,key,cost,desc,parent],i)=>({...isagi.nodes[i],name:title,key,cost,desc,parent}))}}
+return {name,color,rule,awakening,budget:3,nodes:rows.map(([title,key,cost,desc,parent],i)=>({pos:isagi.nodes[i]?.pos,phone:isagi.nodes[i]?.phone,name:title,key,cost,desc,parent}))}}
 const snuffy=build('SNUFFY','#ffbd56','Tactical Vision + one variant  /  3 SP','Rational Perfect Defense · Phoenix Intercept',[
 ['SNUFFY','',0,'Keep both starting moves, then choose one variant and Tactical Vision.',null],
 ['RATIONAL DEFENSE','C',0,'Use Rational Defense with or without possession.',0],
@@ -118,7 +118,7 @@ const charles=build('CHARLES','#52e0ef','Choose one extra move  /  3 SP','Rabona
 charles.nodes[4].pos=[230,88];charles.nodes[4].phone=[176,144]
 charles.nodes[1].pos=[130,355];charles.nodes[1].phone=[142,620]
 charles.nodes[3].pos=[470,217];charles.nodes[3].phone=[493,406]
-isagi.rule='Side Step Dribble or two upgrades  /  3 SP'
+
 const rin=build('RIN','#45ecbe','Choose one move per key · Center of Gravity works with either shot','',[
 ['RIN','',0,'Switch between regular and NEL moves. C and V are free. Either B costs 3 SP.',null],
 ['ANNIHILATE','C',0,'NEL shot. Replaces Curve Shot and refunds Fake Shot. Keeps Center of Gravity.',0],
@@ -144,15 +144,43 @@ const lav=build('LAVINHO','#ff8a54','Butterfly Counter + one follow-up','',[
 ['BUTTERFLY COUNTER','B',2,'Counter a challenge during your scissors.',0],
 ['BUTTERFLY DRIBBLE','C +',1,'Follow Rising Dance with a dribble.',1],
 ['GINGA SHOT','V +',1,'Shoot after completing the Ginga sequence.',2]])
-const reo=build('REO','#c89bff','Attack kit · Pick one extra move','',[
-['REO','',0,'This example covers the attacking kit only.',null],
-['99% COPY','C',0,'Select a move to copy off the ball.',0],
-['CROSS ELASTICO NUTMEG','V',0,'Dribble past an opponent in possession.',0],
-['OPPRESSIVE PASS','B',3,'Choose a dedicated passing option in the attack kit.',0],
-['CAMOUFLAGE','V +',3,'Use the off-ball form of V.',2],
-['TRIVELA SHOT','V +',3,'Follow the nutmeg with an outside-foot shot.',2]])
-reo.nodes[4].pos=[456,74];reo.nodes[4].phone=[450,116];reo.nodes[3].pos=[411,290];reo.nodes[3].phone=[455,525]
-reo.nodes[1].pos=[155,211];reo.nodes[1].phone=[156,410]
+// Configure the mixed kits after build() has copied the original layout.
+function mixed(kit,defaults,groups,desktop,phone){
+ kit.defaults=defaults
+ kit.nodes.forEach((node,i)=>{
+  node.pos=desktop[i];node.phone=phone[i]
+  if(groups[i]){node.group=node.key;node.version=groups[i]}
+ })
+}
+isagi.name=isagi.nodes[0].name='ISAGI'
+isagi.rule='Pick one C and one V · Either Direct Shot unlocks Omnivision'
+isagi.nodes[0].desc='Combine regular and NEL choices. Omnivision stays equipped when you change shots.'
+isagi.nodes[1].desc='NEL Direct Shot. Switch from the regular shot for free and keep Omnivision.'
+isagi.nodes[2].desc='The NEL branch starts with Vision Stoppage in this concept. Unlock Meta-Burst Point as its upgrade.'
+isagi.nodes[4].parents=[6,1]
+isagi.nodes[4].desc='Read the field off the ball. Both versions of Direct Shot support this upgrade.'
+isagi.nodes[5].desc='Add an off-ball burst to Vision Stoppage. Equipping Fadeaway refunds this upgrade.'
+isagi.nodes.push(
+ {name:'DIRECT SHOT',key:'C',cost:0,parent:0,desc:'Regular Direct Shot. Switch from the NEL shot for free and keep Omnivision.'},
+ {name:'FADEAWAY',key:'V',cost:0,parent:0,desc:'Regular V. Replaces Vision Stoppage.'})
+mixed(isagi,[1,2],{1:'NEL',2:'NEL',6:'REG',7:'REG'},
+ [[450,510],[335,280],[565,280],[760,499],[220,80],[565,80],[110,280],[790,280]],
+ [[450,910],[337,497],[563,497],[750,865],[220,130],[563,130],[112,497],[788,497]])
+const reo=build('REO','#c89bff','Pick an attacking or defensive dribble · Equip one upgrade or one B','',[
+['REO','',0,'The game switches kits by field position. This prototype lets you choose the attacking or defensive V and select a B independently.',null],
+['99% COPY','C',0,'Both kits share this off-ball copy move.',0],
+['CROSS ELASTICO NUTMEG','V',0,'Attacking dribble. Choose Camouflage off the ball or Trivela Shot as a follow-up.',0],
+['OPPRESSIVE PASS','B',3,'Mastery I. Equip the attacking pass in your B slot.',0],
+['CAMOUFLAGE','V +',3,'Use the off-ball variant of the attacking V.',2],
+['TRIVELA SHOT','V +',3,'Mastery III. Follow Cross Elastico Nutmeg with an outside-foot shot.',2],
+['CLOSE QUARTER DRIBBLE','V',0,'Defensive dribble. Choose Chameleon Stealthy Steps off the ball or Lob Pass as a follow-up.',0],
+['LOB PASS','V +',3,'Mastery III. Follow Close Quarter Dribble with a lob.',6],
+['CHAMELEON STEALTHY STEPS','V +',3,'Use the off-ball variant of the defensive V.',6],
+['PHYSICAL PRESSURE','B',3,'Mastery I. Equip the defensive pressure move in your B slot.',0],
+['CHAMELEON DEFENSE','B',3,'Mastery II. Equip the airborne off-ball defensive move in your B slot.',0]])
+mixed(reo,[2],{2:'ATK',6:'DEF',3:'NEL',9:'NEL',10:'NEL'},
+ [[450,515],[112,295],[337,277],[145,505],[112,75],[337,75],[563,277],[563,75],[788,75],[755,505],[788,295]],
+ [[450,910],[112,505],[337,465],[152,850],[112,115],[337,115],[563,465],[563,115],[788,115],[748,850],[788,505]])
 const styles=[snuffy,charles,isagi,rin,lav,reo]
 const kits=[
 [['RATIONAL PERFECT DEFENSE','C','Use in the air or off the ball.'],['PHOENIX INTERCEPT','V','Intercept an airborne or loose ball.']],
@@ -190,7 +218,7 @@ const left=()=>style.budget-[...learned].reduce((v,j)=>v+moves[j][2],0)
 function loadStyle(index){
 indexNow=index;style=(mode?awks:styles)[index];learned=builds[index][mode];selected=-1
 for(const [id,active] of [['base',!mode],['awk',mode]])$('#'+id).setAttribute('aria-pressed',String(!!active))
-$('#tree').classList.toggle('mix',style===rin)
+$('#tree').classList.toggle('mix',!!style.defaults)
 $('#unit').textContent=mode?'EQUIPPED':'SKILL POINTS'
 $('#reset').disabled=!!style.fixed
 $('#reset').style.opacity=style.fixed?'.4':'1' 
@@ -239,6 +267,7 @@ buttons.forEach((el,j)=>{
  el.classList.toggle('pulse',flash===j);el.setAttribute('aria-expanded',String(selected===j))
  el.querySelector('.cost').textContent=j?key+'  ·  '+(!cost?'FREE':on?(mode?'EQUIPPED':'LEARNED'):mode?'1 SLOT':cost+' SP'):''
  const node=style.nodes[j]
+ if(style===reo&&node.key==='V +')el.querySelector('.cost').textContent='V+ · '+([5,7].includes(j)?'NEL':'REG')+' · '+(on?'ON':'3 SP')
  if(node.group)el.querySelector('.cost').textContent=key+' · '+node.version+' · '+(on?'ON':cost?cost+' SP':'FREE')
  if(j)for(const p of parents(j)){
  const connected=on&&ownedNode(p)
@@ -248,7 +277,7 @@ buttons.forEach((el,j)=>{
  }
 })
 flash=-1;$('#links').setAttribute('viewBox','0 0 900 '+H);$('#links').innerHTML=lines
-$('#hint').innerHTML='<b>'+style.rule+'</b><span>'+(style.fixed?'Select a move to inspect it.':'Select a move twice to '+(mode?'equip or remove it.':'learn or refund it.'))+'</span>'
+$('#hint').innerHTML='<b>'+(mode&&indexNow===5?'Reo · Attack awakening · Equip two moves':style.rule)+'</b><span>'+(style.fixed?'Select a move to inspect it.':'Select a move twice to '+(mode?'equip or remove it.':'learn or refund it.'))+'</span>'
 $('#hint').hidden=selected>=0;$('#info').hidden=selected<0
 if(selected<0)return
 const [name,key,cost,desc]=moves[selected],owned=ownedNode(selected),short=needed(selected)
@@ -262,7 +291,14 @@ if(node.group){
  a.disabled=owned?!cost:short>0
  const prior=[...learned].find(i=>i!==selected&&style.nodes[i].group===node.group)
  a.textContent=owned?(cost?'REFUND +'+cost+' SP':'EQUIPPED'):short?'NEED '+short+' MORE SP':prior?'SWITCH '+key:('LEARN · '+cost+' SP')
- if(!owned&&prior&&points(swap(selected))<points(learned))a.textContent+=' · +1 SP'
+ if(!owned&&prior){
+   const next=swap(selected),refund=points(learned)-points(next)
+   if(refund>0){
+     a.textContent+=' · +'+refund+' SP'
+     const removed=[...learned].filter(i=>i!==prior&&!next.has(i)).map(i=>moves[i][0])
+     if(removed.length)$('#desc').textContent+=' Refund: '+removed.join(', ')+' (+'+refund+' SP).'
+   }
+ }
 }
 if(mode){$('#desc').textContent=desc+(!owned&&short>0?' Remove an equipped move first.':'');a.textContent=owned?'REMOVE':short>0?'SLOTS FULL':'EQUIP'}
 }
@@ -309,13 +345,13 @@ function restore(){
  const index=Math.max(0,slugs.indexOf(slug))
  $('#stylePick').value=String(index);mode=0;builds[index]=fresh(index)
  loadStyle(index)
- if(slug===slugs[index]&&/^[3-8]{0,5}$/.test(choices)){
-   const chosen=new Set([...choices].map(Number))
+ if(slug===slugs[index]&&/^[3-9a]{0,6}$/.test(choices)){
+   const chosen=new Set([...choices].map(x=>parseInt(x,36)))
    let valid=chosen.size===choices.length
    const groups=new Set()
    for(const i of chosen){
      const n=style.nodes[i]
-     if(!n||(!n.cost&&!n.group)||groups.has(n.group)){valid=false;break}
+     if(!n||(!n.cost&&!n.group)||(n.group&&groups.has(n.group))){valid=false;break}
      if(n.group){
        groups.add(n.group)
        for(const k of learned)if(style.nodes[k].group===n.group)learned.delete(k)
@@ -329,7 +365,7 @@ function restore(){
  render()
 }
 function hash(){
- const [base,awk]=builds[indexNow].map((set,m)=>[...set].filter(i=>m||!styles[indexNow].defaults?.includes(i)).sort().join(''))
+ const [base,awk]=builds[indexNow].map((set,m)=>[...set].filter(i=>m||!styles[indexNow].defaults?.includes(i)).sort((a,b)=>a-b).map(i=>i.toString(36)).join(''))
  return '#'+slugs[indexNow]+'/'+base+'/'+awk+(mode?'/awk':'')
 }
 let copyTimer
