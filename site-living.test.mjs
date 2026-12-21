@@ -30,7 +30,7 @@ test('homepage search and directory shortcuts precede the dated patch feature',(
  assert.match(heading,/<label for="kb-search">/);
  assert.match(heading,/<input id="kb-search" name="q"/);
  const shortcuts=home.match(/<div class="kb-hero-actions">([\s\S]*?)<\/div>/)?.[1] || '';
- for(const path of ['styles','flows','servers','replays','ai','experiments']){
+ for(const path of ['styles','flows','servers','replays','search','experiments']){
   assert.ok(shortcuts.includes('href="/'+path+'/"'),path);
  }
  assert.ok(home.indexOf('kb-preview')>home.indexOf('kb-hero-actions'));

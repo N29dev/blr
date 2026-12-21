@@ -33,7 +33,6 @@ if($('kb-directory')){
   restore();render();query.addEventListener('input',()=>render(true));rarity?.addEventListener('change',()=>render(true));clear.addEventListener('click',()=>{query.value='';if(rarity)rarity.value='';render(true);query.focus();});
   window.addEventListener('pageshow',event=>{if(event.persisted){restore();render();}});
 }
-if($('kb-search-results')){const q=params.get('q')||'';$('kb-search').value=q;const results=q.trim()?searchWiki(q):[];$('kb-search-count').textContent=q.trim()?results.length+' results for “'+q+'”':'Enter a search term.';for(const item of results){const a=link('',item.url);a.className='kb-category';a.append(el('strong',item.name),el('span',item.kind));$('kb-search-results').append(a);}}
 if(location.pathname==='/'&&['#stats','#tools','#discord'].includes(location.hash)){const dest={'#stats':'https://n29.kz/blr-profile/','#tools':'https://n29.kz/creator/','#discord':'https://n29.kz/'}[location.hash];location.replace(dest);}
 
 function renderWikiIcons(){

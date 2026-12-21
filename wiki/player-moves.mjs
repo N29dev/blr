@@ -36,7 +36,7 @@ function statGrid(stats){const dl=el('dl',null,'pm-stats');for(const s of stats)
 // Editorial copy is independent of the raw research records used by Ask BL:R.
 const isRoutineCheck=x=>/^(?:Ability (?:cooldown )?ready(?: \([CVB]\))?|[CVB] ready|Awakening active|General action eligibility|Not stunned, sliding or ragdolled; running state required|Slot ready|Possession check|Off-ball check|Target proximity check|Follow-up state|Tracked ball exists|Not pending(?: or consumed)?|Not already waiting|Peaceful Shot readiness)$/i.test(x.trim().replace(/\.$/,''));
 const isRoutineSelection=x=>/^(?:(?:regular|base|awakened) [CVB]|[CVB] slot|Ability ready|[CVB] ready)\.?$/i.test(x.trim());
-const isTechnicalStat=s=>/parameter|^client cooldown argument|^configured |^unused |^singularity cleanup|^initial recast lock|^movement target distance$|^dash target(?: distance)?$/i.test(s.label);
+export const isTechnicalStat=s=>/parameter|^client cooldown argument|^configured |^unused |^singularity cleanup|^initial recast lock|^movement target distance$|^dash target(?: distance)?$/i.test(s.label);
 const priority=s=>/^Cooldown$/.test(s.label)?0:/cooldown|window|recast/i.test(s.label)?1:/range|shot power|distance/i.test(s.label)?2:3;
 function readableCheck(text){
  return String(text)
@@ -47,7 +47,7 @@ function readableCheck(text){
   .replace(/\s{2,}/g,' ')
   .trim();
 }
-function readableStat(s){
+export function readableStat(s){
  const labels={
   'Follow-up timeout':'Follow-up window',
   'Initial recast':'Recast delay',
@@ -60,7 +60,7 @@ function readableStat(s){
  };
  return {...s,label:labels[s.label]||s.label};
 }
-function playerView(r){
+export function playerView(r){
  const m=r.move,copy=r.playerDescription;
  const checks=b=>[...new Set(b.checks.filter(x=>!isRoutineCheck(x)).map(readableCheck))];
  return {description:copy||m.description,selection:copy?[]:m.selection.filter(x=>!isRoutineSelection(x)),checks,curated:!!copy};

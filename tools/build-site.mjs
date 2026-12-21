@@ -35,7 +35,7 @@ export function rewrite(source,from,files,build){
   return result;
 }
 
-function main(){
+async function main(){
   const build=process.env.GITHUB_SHA||execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim();
   if(!/^[a-f0-9]{40}$/i.test(build))throw Error('Invalid build SHA');
   const out=resolve('_site');
@@ -48,7 +48,11 @@ function main(){
     if(/\.(?:html|m?js|css)$/i.test(p))writeFileSync(dest,rewrite(readFileSync(p,'utf8'),p,files,build));
     else copyFileSync(p,dest);
   }
+  const {catalog}=await import('../search/catalog.mjs');
+  const readText=path=>readFileSync(path,'utf8');
+  const articles=await catalog(path=>JSON.parse(readText(path)),readText);
+  writeFileSync(resolve(out,'search/articles.json'),JSON.stringify(articles));
   writeFileSync(resolve(out,'site-build.json'),JSON.stringify({build})+'\n');
   console.log('Prepared '+files.size+' files for build '+build);
 }
-if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url))main();
+if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url))await main();
