@@ -78,10 +78,10 @@ function renderWikiIcons(){
 }
 renderWikiIcons();
 
-if(/^\/(?:styles\/[a-z0-9-]+|updates|codes|abilities|mechanics|progression|evolutions|cosmetics)\/$/.test(location.pathname))import('./announcement-ui.mjs?v=66').then(m=>m.hydrateAnnouncements()).catch(()=>{});
-if(/^\/flows\/[a-z0-9-]+\/$/.test(location.pathname)&&!location.pathname.startsWith('/flows/builder/')&&!location.pathname.startsWith('/flows/cc-review/'))import('./flow-interactive.mjs?v=1').then(m=>m.mountFlowEnhancements()).catch(()=>{});
-if(location.pathname==='/styles/')import('./directory-enhance.mjs?v=1').then(m=>m.enhanceStylesDirectory()).catch(()=>{});
-if(location.pathname==='/flows/')import('./directory-enhance.mjs?v=1').then(m=>m.enhanceFlowsDirectory()).catch(()=>{});
+if(/^\/(?:styles\/[a-z0-9-]+|updates|codes|abilities|mechanics|progression|evolutions|cosmetics)\/$/.test(location.pathname))import('./announcement-ui.mjs?v=67').then(m=>m.hydrateAnnouncements()).catch(err=>console.error('hydrateAnnouncements failed:',err));
+if(/^\/flows\/[a-z0-9-]+\/$/.test(location.pathname)&&!location.pathname.startsWith('/flows/builder/')&&!location.pathname.startsWith('/flows/cc-review/'))import('./flow-interactive.mjs?v=2').then(m=>m.mountFlowEnhancements()).catch(err=>console.error('mountFlowEnhancements failed:',err));
+if(location.pathname==='/styles/')import('./directory-enhance.mjs?v=2').then(m=>m.enhanceStylesDirectory()).catch(err=>console.error('enhanceStylesDirectory failed:',err));
+if(location.pathname==='/flows/')import('./directory-enhance.mjs?v=2').then(m=>m.enhanceFlowsDirectory()).catch(err=>console.error('enhanceFlowsDirectory failed:',err));
 
 
 // Only the home search offers completions. Reuse the local index and keep

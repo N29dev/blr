@@ -270,7 +270,7 @@ export async function hydrateAnnouncements(){
   return;
  }
 
- const player=style?import('./player-moves.mjs?v=5').then(async m=>await m.renderPlayerMoves(target,route.split('/')[1])?m:null).catch(()=>null):Promise.resolve(null);
+ const player=style?import('./player-moves.mjs?v=6').then(async m=>await m.renderPlayerMoves(target,route.split('/')[1])?m:null).catch(err=>{console.error('renderPlayerMoves failed:',err);return null;}):Promise.resolve(null);
  let compact=false;
  try{
   const [response,og,qol]=await Promise.all([
