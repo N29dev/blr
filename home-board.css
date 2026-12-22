@@ -317,13 +317,13 @@ body[data-living="home"] .kb-main .kb-hero-actions a {
 }
 
 body[data-living="home"] .kb-main .kb-hero-actions a:first-child {
-  background: linear-gradient(135deg, #132c54, #0f213d);
-  border-color: #3566b0;
-  color: #ffffff;
+  background: var(--hb-panel);
+  border-color: var(--hb-line);
+  color: var(--hb-ink);
 }
 
 body[data-living="home"] .kb-main .kb-hero-actions a:first-child:hover {
-  background: linear-gradient(135deg, #193b70, #132b4f);
+  background: var(--hb-panel-hi);
   border-color: var(--hb-sky);
 }
 
@@ -780,9 +780,13 @@ body[data-living="home"] .wiki-footer {
   .hb-telemetry {
     padding: 8px 14px;
     font-size: 10px;
+    flex-wrap: wrap;
+    row-gap: 4px;
   }
   .hb-telemetry-stats {
-    display: none;
+    display: flex;
+    gap: 6px;
+    font-size: 9.5px;
   }
   .hb-hero-grid {
     padding: 16px 14px 18px;

@@ -1,7 +1,16 @@
 import {SEARCH_INDEX,STYLES_WIKI} from '../wiki/content.mjs';
+import {getStyleMeta} from '../wiki/style-meta.mjs';
 import {playerRecords} from '../wiki/player-catalog.mjs';
 import {kitLabel} from '../wiki/move-reference.mjs';
 import {playerView,isTechnicalStat,readableStat} from '../wiki/player-moves.mjs';
+
+function cleanBody(text=''){
+  return String(text)
+    .replace(/NEL v48\d\s*·\s*Config only\.\s*Server calculation unverified\./gi,'')
+    .replace(/Configured grade,\s*not measured running speed\./gi,'NEL speed grade.')
+    .replace(/\s{2,}/g,' ')
+    .trim();
+}
 
 // Use the same curated names, requirements and stats as the visible move cards.
 export async function catalog(read,readText){
@@ -9,9 +18,16 @@ export async function catalog(read,readText){
   const [records,{flows},...archives]=await Promise.all([
     'ai/guide.json','wiki/flow-data.json',...sections.map(s=>'wiki/records/'+s+'.json')
   ].map(read));
-  const rows=SEARCH_INDEX.filter(x=>x.kind!=='Flow').map(x=>({...x}));
+  const styleByUrl=new Map(STYLES_WIKI.map(s=>['/styles/'+s.id+'/',s]));
+  const rows=SEARCH_INDEX.filter(x=>x.kind!=='Flow').map(x=>{
+    const st=styleByUrl.get(x.url);
+    if(!st)return {...x};
+    const meta=getStyleMeta(st.id);
+    const body=[st.groupLabel,meta.role,meta.availability,meta.summary].filter(Boolean).join(' · ');
+    return {...x,body,aliases:[x.aliases||'',st.groupLabel,meta.role].filter(Boolean).join(' ')};
+  });
   function add(name,kind,url,parts,aliases=''){
-    const body=parts.filter(Boolean).join(' · ').replace(/\s+/g,' ').trim();
+    const body=cleanBody(parts.filter(Boolean).join(' · ').replace(/\s+/g,' '));
     rows.push({name,kind,url,body,aliases});
   }
   for(const style of STYLES_WIKI){
@@ -46,8 +62,9 @@ export async function catalog(read,readText){
   });
   // These articles live in HTML rather than the structured wiki records.
   const [mechanics,guides]=await Promise.all(['mechanics','guides'].map(slug=>readText(slug+'/index.html')));
-  const plain=html=>html.replace(/<[^>]*>/g,' ').replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/\s+/g,' ').trim();
+  const plain=html=>html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,' ').replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi,' ').replace(/<[^>]*>/g,' ').replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/\s+/g,' ').trim();
   for(const block of mechanics.matchAll(/<section class="kb-block"(?: id="([\w-]+)")?>([\s\S]*?)<\/section>/g)){
+    if(block[1]==='calculator')continue;
     for(const [,name,body] of block[2].matchAll(/<h2>(.*?)<\/h2>([\s\S]*?)(?=<h2>|$)/g)){
       add(plain(name),'Mechanics','/mechanics/'+(block[1]?'#'+block[1]:''),[plain(body)],block[1]==='protection'?'iframes':'');
     }

@@ -537,12 +537,39 @@ body[data-living=home] .kb-featured-update span{font-size:12px;text-transform:up
 
 /* Mobile filter ergonomics, breadcrumb touch spacing, and action button targets */
 .kb-breadcrumb{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin:0 0 10px}
-.kb-breadcrumb a{display:inline-flex;align-items:center;min-height:32px;padding:2px 4px;border-radius:5px}
+.kb-breadcrumb a{display:inline-flex;align-items:center;min-height:40px;padding:4px 6px;border-radius:6px}
 .kb-clear-filter,.code-entry button{min-height:40px;padding:8px 14px;display:inline-flex;align-items:center;justify-content:center}
+
+/* Flow Builder banner */
+.flow-builder-banner{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:16px 20px;margin:0 0 20px;border:1px solid #2a4364;border-radius:14px;background:linear-gradient(115deg,#12223a,#0c1626);color:#eef6ff;text-decoration:none;transition:border-color .15s,transform .15s}
+.flow-builder-banner:hover{border-color:#7cc4ff;transform:translateY(-1px);text-decoration:none}
+.flow-builder-banner strong{display:block;font-size:1.08rem;font-family:"Space Grotesk","DM Sans",system-ui,sans-serif;color:#f3f8ff}
+.flow-builder-banner small{display:block;color:#a9bfd8;font-size:.86rem;margin-top:2px;line-height:1.45}
+.flow-builder-cta{flex:none;white-space:nowrap;padding:8px 13px;border-radius:9px;border:1px solid rgba(188,255,80,.42);background:rgba(188,255,80,.12);color:#dcff96;font-size:.84rem;font-weight:700}
+
+/* Codes spotlight & copy button feedback */
+.codes-spotlight{padding:16px 18px;border:1px solid #2b4464;border-radius:14px;background:linear-gradient(135deg,rgba(18,34,58,.86),rgba(10,18,31,.92));margin-bottom:20px}
+.codes-spotlight-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:10px;margin-top:12px}
+.code-entry-latest{border-color:rgba(188,255,80,.36)!important;background:rgba(11,21,36,.88)!important}
+.code-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}
+.code-head h3{margin:0;min-width:0;overflow-wrap:anywhere;font-family:ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;font-size:.96rem;letter-spacing:.02em;color:#f4f9ff}
+.code-copy-btn{flex:none;white-space:nowrap}
+.code-copy-btn[data-copied="true"]{border-color:#bcff50!important;background:rgba(188,255,80,.18)!important;color:#e3ffaa!important}
+
+/* Prevent narrow mobile tables from squishing words into single letters */
+.wiki-table-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;max-width:100%}
+.wiki-table-scroll .wiki-table{min-width:520px}
+.wiki-table-scroll .wiki-table td,.wiki-table-scroll .wiki-table th{word-break:normal;overflow-wrap:break-word}
+
+@media(max-width:670px){
+ body[data-page="wiki"]:not([data-living="home"]) .kb-heading h1{font-size:clamp(30px,8vw,44px)}
+ .flow-builder-banner{flex-direction:column;align-items:flex-start;padding:14px 16px}
+}
 @media(max-width:560px){
  body[data-page="wiki"] .wiki-filters{flex-direction:column;align-items:stretch;gap:10px}
  body[data-page="wiki"] .wiki-filters label{width:100%;min-width:0;flex:none}
  body[data-page="wiki"] .wiki-filters input,
  body[data-page="wiki"] .wiki-filters select{width:100%;box-sizing:border-box}
 }
+
 
