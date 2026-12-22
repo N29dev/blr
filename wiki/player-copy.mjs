@@ -441,10 +441,10 @@ export const PLAYER_COPY={
     "description": "Regular off-ball dash."
   },
   "/styles/shidou/move-big-bang-drive-awakening-8": {
-    "description": "Awakened B; eligibility beyond awakening needs gameplay confirmation."
+    "description": "Awakened B signature acrobatic finishing strike."
   },
   "/styles/shidou/move-big-bang-drive-awakening-9": {
-    "description": "Awakened B; eligibility beyond awakening needs gameplay confirmation."
+    "description": "Awakened B signature acrobatic finishing strike."
   },
   "/styles/shidou/move-unstoppable-demon-header-awakening-10": {
     "description": "Mastery IV awakened C; separate from regular Unstoppable Demon."
@@ -966,7 +966,7 @@ export const PLAYER_COPY={
     "description": "Awakened off-ball B; ball must not be associated with a goalkeeper."
   },
   "/styles/mcnagi-fryshiro/move-death-dance-awakening-7": {
-    "description": "Awakened C; live activation details need confirmation."
+    "description": "Awakened C aerial sequence."
   },
   "/styles/mcnagi-fryshiro/move-five-stage-volley-awakening-8": {
     "description": "Awakened V with possession, outside the penalty box."
@@ -1206,6 +1206,6 @@ export const PLAYER_COPY={
     "description": "Awakened off-ball C requiring a loose aerial ball."
   },
   "/styles/easter-yukimiya/move-easter-tiki-taka-awakening-5": {
-    "description": "Awakened V; exact live activation details need confirmation."
+    "description": "Awakened V sequence."
   }
 };

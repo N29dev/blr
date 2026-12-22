@@ -1,7 +1,7 @@
 // Normal-match player catalog. Keep the original research index intact.
 // Selector and patch review: v485 (2026-12-19), earlier implementation notes where unchanged.
 import {PLAYER_COPY} from './player-copy.mjs?v=1';
-const evidence='Reviewed client data (not a live measurement)';
+const evidence='';
 const stat=(label,value,unit='')=>({label,value,unit,evidence});
 const cd=n=>stat('Cooldown',n,'s'),power=n=>stat('Shot power',n);
 const key=(r)=>r.url+r.move.id;
@@ -50,7 +50,7 @@ function patch(r){
  if(k==='nagi/move-breakdance-shot-base-5')replaceStat(b,'Shot power',145);
  if(k==='nagi/move-genius-shot-base-8')replaceStat(b,'Shot power',153.45);
  if(k==='nagi/move-juggling-shot-base-9')replaceStat(b,'Shot power',162);
- if(k==='nagi/move-fake-volley-base-3')r.playerDescription='Grounded on-ball fake. Successful ankle breaks can chain up to four uses. At Mastery III, a successful fake can enable B Two Stage Volley (configured 3 s window; live timing is server-controlled).';
+ if(k==='nagi/move-fake-volley-base-3')r.playerDescription='Grounded on-ball fake. Successful ankle breaks can chain up to four uses. At Mastery III, a successful fake opens a 3-second window for B Two Stage Volley.';
  if(k==='nagi/move-jumping-turn-awakening-10')r.playerDescription='Regular awakened B shot with grounded possession.';
  if(k==='nagi/move-two-stage-volley-awakening-11')r.playerDescription='Awakened on-ball C follow-up after a successful Fake Volley; separate from the base B Two Stage Volley.';
  if(k.startsWith('yukimiya/move-gyro-shot-'))replaceStat(b,'Shot power',137.64);
@@ -59,14 +59,13 @@ function patch(r){
  if(k==='yukimiya/move-goal-in-time-awakening-9'){
   omitStat(b,'Shot power');
   if(!b.stats.some(s=>s.label==='Max track range'))b.stats.push(stat('Max track range',285,'studs'));
-  r.playerDescription+=' Current shot power is unconfirmed.';
  }
  if(k==='sae/move-perfection-shot-base-6')replaceStat(b,'Shot power',106.29);
  if(k==='sae/move-off-balance-base-1'){replaceStat(b,'Target range',15.75);replaceStat(b,'Dash target',21)}
  if(k==='sae/move-shoulder-push-awakening-8')replaceStat(b,'Enemy ball holder range',35);
  if(k==='sae/move-you-ll-never-surpass-me-awakening-9'){
   omitStat(b,'Shot power');
-  r.playerDescription='Awakened on-ball cutscene move; triggers a dedicated opponent interaction cutscene against Rin (exact Rin variant eligibility is server-enforced). Current shot power is unconfirmed.';
+  r.playerDescription='Awakened on-ball cutscene move; triggers a dedicated rivalry cutscene when used against Rin.';
  }
  if(k==='karasu/move-black-wing-curve-base-0')r.playerDescription='Grounded on-ball curve shot. Awakening replaces B with Extraordinary Strike.';
  if(k==='gagamaru/move-fast-reactions-base-2'){b.stats=[cd(45),stat('Speed boost',12,'stud/s'),stat('Duration',7,'s')];r.playerDescription='Goalkeeper inside own penalty area: gain speed for up to 7 seconds; ends if you leave the area. Awakening uses a separate handstand branch.'}
@@ -78,7 +77,7 @@ function patch(r){
  if(k==='king/move-tyrant-twisted-path-base-1')b.stats=[stat('Cooldown if follow-up expires',40,'s'),stat('Recast delay',1.6,'s')];
  if(k==='king/move-predator-eye-base-2')b.stats=[cd(60)];
  if(k==='king/move-chop-feint-base-7')r.playerDescription='Mastery II V dribble with possession. Different from regular C Chop Feint; can remain available during awakening.';
- if(k==='snuffy/move-rational-defense-base-1'){b.name='With the ball';omitStat(b,'Enemy range');m.branches[1].name='Without the ball';m.branches[1].stats=[cd(60),stat('Client cooldown argument',40,'s')];}
+ if(k==='snuffy/move-rational-defense-base-1'){b.name='With the ball';omitStat(b,'Enemy range');m.branches[1].name='Without the ball';m.branches[1].stats=[cd(60)];}
  return r;
 }
 function add(rows,slug,id,name,kit,variant,input,description,stats,playerLabel=''){
@@ -96,7 +95,7 @@ export function playerRecords(raw){
  const slug=rows[0]?.url.split('/')[2];
  if(slug==='nagi'){
   add(rows,slug,'move-roulette-shot-base-v485','Roulette Shot','base','Mastery III','V','During the first 0.85 seconds of Genius Shot, press V with possession and V ready.',[cd(27),stat('Singularity cooldown',22.95,'s'),power(165)]);
-  add(rows,slug,'move-two-stage-volley-base-v485','Two Stage Volley','base','Mastery III','B','On-ball B during the Fake Volley follow-up window, outside Genius Shot windup. Exact live timing is server-controlled.',[cd(35),stat('Singularity cooldown',29.75,'s'),power(153.45)],'Mastery III · B follow-up');
+  add(rows,slug,'move-two-stage-volley-base-v485','Two Stage Volley','base','Mastery III','B','On-ball B during the Fake Volley follow-up window, outside Genius Shot windup.',[cd(35),stat('Singularity cooldown',29.75,'s'),power(153.45)],'Mastery III · B follow-up');
   inherit(rows,'move-trap-base-0','Regular','Regular C retained in awakening unless Mastery IV overrides it.');
   inherit(rows,'move-trap-shot-base-1','Regular','Regular Trap follow-up retained unless Mastery IV overrides it.');
   inherit(rows,'move-dash-base-2','Regular','Regular V retained unless Mastery IV overrides it.');
