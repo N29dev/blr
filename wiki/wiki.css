@@ -561,6 +561,10 @@ body[data-living=home] .kb-featured-update span{font-size:12px;text-transform:up
 .wiki-table-scroll .wiki-table{min-width:520px}
 .wiki-table-scroll .wiki-table td,.wiki-table-scroll .wiki-table th{word-break:normal;overflow-wrap:break-word}
 
+/* Uniform directory tile row heights */
+#kb-directory .kb-tiles{align-items:stretch}
+#kb-directory .kb-tile{height:100%;justify-content:flex-start}
+
 @media(max-width:670px){
  body[data-page="wiki"]:not([data-living="home"]) .kb-heading h1{font-size:clamp(30px,8vw,44px)}
  .flow-builder-banner{flex-direction:column;align-items:flex-start;padding:14px 16px}
