@@ -1,1 +1,402 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mechanics · BL:R Hub</title><meta name="description" content="Independent Blue Lock: Rivals community wiki."><meta name="theme-color" content="#10141b"><link rel="canonical" href="https://blr.n29.kz/mechanics/"><link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/wiki/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap"><link rel="stylesheet" href="/site-theme.css?v=3"><link rel="stylesheet" href="/site-unify.css?v=3"><link rel="stylesheet" href="/site-motion.css?v=2"><link rel="stylesheet" href="/site-responsive.css?v=2"><link rel="stylesheet" href="/wiki/wiki.css?v=4"><script defer src="/site-experience.js?v=5"></script><script defer src="/site-motion.js?v=2"></script><script type="module" src="/wiki/app.mjs?v=14"></script></head><body data-page="wiki"><a class="skip-link" href="#main">Skip to content</a><nav class="n29-nav" aria-label="Primary navigation"><div class="n29-nav-inner"><a class="n29-nav-brand" href="/"><span class="n29-nav-mark">BL</span><span>BL:R Hub</span></a><div class="n29-nav-links"><a href="/">Home</a><a href="/styles/">Styles</a><a href="/flows/">Flows</a><a href="/updates/">Updates</a><a href="/servers/">Servers</a><a href="/servers/customs/">Customs</a><a href="/tech/">Tech rules</a><a href="/tech/#support" class="n29-nav-support">Support</a></div><button class="n29-nav-search" data-command-open type="button" aria-label="Open Quick Jump search">⌕ Quick jump <kbd>⌘ K</kbd></button></div></nav><div class="kb-layout"><aside class="kb-sidebar"><nav aria-label="Wiki navigation"><h2>Game information</h2><a href="/">Home</a><a href="/styles/">Styles</a><a href="/flows/">Flows</a><a href="/abilities/">Abilities</a><a href="/evolutions/">Evolutions</a><a href="/progression/">Progression</a><a href="/mechanics/" aria-current="page">Mechanics</a><a href="/updates/">Updates</a><a href="/codes/">Codes</a><a href="/cosmetics/">Cosmetics</a><h2>Competitive</h2><a href="/mastery/">Style mastery</a><a href="/guides/">Guides &amp; counterplay</a><a href="/tech/">Tech rules</a><h2>Play</h2><a href="/servers/">Server finder</a><a href="/servers/customs/">Custom matches</a><a href="/tech/#support">Support</a></nav></aside><main class="wiki-shell kb-main" id="main"><details class="kb-mobile-nav"><summary>Browse wiki sections</summary><nav aria-label="Mobile wiki navigation"><h2>Game information</h2><a href="/">Home</a><a href="/styles/">Styles</a><a href="/flows/">Flows</a><a href="/abilities/">Abilities</a><a href="/evolutions/">Evolutions</a><a href="/progression/">Progression</a><a href="/mechanics/" aria-current="page">Mechanics</a><a href="/updates/">Updates</a><a href="/codes/">Codes</a><a href="/cosmetics/">Cosmetics</a><h2>Competitive</h2><a href="/mastery/">Style mastery</a><a href="/guides/">Guides &amp; counterplay</a><a href="/tech/">Tech rules</a><h2>Play</h2><a href="/servers/">Server finder</a><a href="/servers/customs/">Custom matches</a><a href="/tech/#support">Support</a></nav></details><header class="kb-heading"><h1>Mechanics</h1><p>Core gameplay systems</p></header><section class="kb-block" id="protection"><h2>Protection &amp; i-frames</h2><p>Research notes · v480 · Client code and community private-test observations. These are separate states, not a universal invulnerability flag.</p><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:12px"><div style="border:1px solid #65758a55;border-radius:10px;padding:12px"><strong>Dribbling</strong><p><code>Character.Values.Dribbling</code></p><p>Observed during Q dribbles and certain ability movements.</p></div><div style="border:1px solid #65758a55;border-radius:10px;padding:12px"><strong>Player IFrames</strong><p><code>Character:GetAttribute("IFrames")</code></p><p>Observed during counters and some trap/interception sequences.</p></div><div style="border:1px solid #65758a55;border-radius:10px;padding:12px"><strong>Ball IFrame</strong><p><code>Football.IFrame</code></p><p>Expiry timestamp. Some ball interactions check it independently of player states.</p></div></div><p><strong>Possession:</strong> ball protection may indirectly protect its owner, but the exact server rule is unconfirmed. A missing attribute does not prove that a player is vulnerable. Goalkeeper and penalty-area flags are separate conditions.</p><details><summary>Current protection observations</summary><p><strong>Code confirmed:</strong> Lavinho — Butterfly Counter sets and clears the player attribute in its client module. Karasu — Arm Lock checks target IFrames, Dribbling and goalkeeper-in-penalty status during target selection.</p><p><strong>Community observed:</strong> Aiku — Snake Interception; Subzero Loki — Godspeed Freeze; trap sequences on Nagi and Easter Yukimiya (exact variants and durations still to be measured).</p><h3>Observed player IFrame durations</h3><p>Private-test capture, v480 · 9 complete attribute intervals. Rounded display values are estimates, not official balancing constants. Protection may end on an animation, cleanup, or another interaction.</p><div style="overflow-x:auto"><table style="border-collapse:collapse;width:100%;text-align:left"><thead><tr><th style="padding:8px">Style</th><th style="padding:8px">Ability / phase</th><th style="padding:8px">Approx. duration</th><th style="padding:8px">Measured</th><th style="padding:8px">Samples</th></tr></thead><tbody><tr><td style="padding:8px;border-top:1px solid #65758a44">Aiku</td><td style="padding:8px;border-top:1px solid #65758a44">Snake Interception</td><td style="padding:8px;border-top:1px solid #65758a44">≈0.67 s</td><td style="padding:8px;border-top:1px solid #65758a44">0.667–0.676 s</td><td style="padding:8px;border-top:1px solid #65758a44">2</td></tr><tr><td style="padding:8px;border-top:1px solid #65758a44">Easter Yukimiya</td><td style="padding:8px;border-top:1px solid #65758a44">Bunny Hop Trap sequence</td><td style="padding:8px;border-top:1px solid #65758a44">≈2 s</td><td style="padding:8px;border-top:1px solid #65758a44">1.982 s</td><td style="padding:8px;border-top:1px solid #65758a44">1</td></tr><tr><td style="padding:8px;border-top:1px solid #65758a44">Lavinho</td><td style="padding:8px;border-top:1px solid #65758a44">Butterfly Counter</td><td style="padding:8px;border-top:1px solid #65758a44">≈1.5 s</td><td style="padding:8px;border-top:1px solid #65758a44">1.510 s</td><td style="padding:8px;border-top:1px solid #65758a44">1</td></tr><tr><td style="padding:8px;border-top:1px solid #65758a44">McNagi Fryshiro</td><td style="padding:8px;border-top:1px solid #65758a44">Trap sequence</td><td style="padding:8px;border-top:1px solid #65758a44">≈2 s</td><td style="padding:8px;border-top:1px solid #65758a44">2.024 s</td><td style="padding:8px;border-top:1px solid #65758a44">1</td></tr><tr><td style="padding:8px;border-top:1px solid #65758a44">Nagi</td><td style="padding:8px;border-top:1px solid #65758a44">Trap (before Trap Shot)</td><td style="padding:8px;border-top:1px solid #65758a44">≈1 s</td><td style="padding:8px;border-top:1px solid #65758a44">1.020 s</td><td style="padding:8px;border-top:1px solid #65758a44">1</td></tr><tr><td style="padding:8px;border-top:1px solid #65758a44">Skeleton Nagi</td><td style="padding:8px;border-top:1px solid #65758a44">Skeleton Trap sequence</td><td style="padding:8px;border-top:1px solid #65758a44">≈2 s</td><td style="padding:8px;border-top:1px solid #65758a44">2.016 s</td><td style="padding:8px;border-top:1px solid #65758a44">1</td></tr><tr><td style="padding:8px;border-top:1px solid #65758a44">Subzero Loki</td><td style="padding:8px;border-top:1px solid #65758a44">Godspeed Freeze</td><td style="padding:8px;border-top:1px solid #65758a44">≈1.2 s · variable</td><td style="padding:8px;border-top:1px solid #65758a44">1.118–1.234 s</td><td style="padding:8px;border-top:1px solid #65758a44">2</td></tr></tbody></table></div><p>Butterfly Counter also has a 1.5 s client cleanup fallback; it can end earlier via other cleanup paths. Trap sequences are not necessarily protection for the subsequent shot. The capture records animation starts, not their lengths, so animation-dependent timing remains a hypothesis.</p><p><strong>Not established:</strong> which protections normal tackles respect, fixed durations for most abilities, failed versus successful traps, and whether possession changes reset the ball timer.</p></details></section><section class="kb-block" id="hitboxes"><h2>Hitboxes &amp; deflection</h2><p>Hit detection can use geometry or mathematical tests. A client-visible part is not proof of the authoritative server detection volume.</p><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:12px"><div style="border:1px solid #65758a55;border-radius:10px;padding:12px"><strong>Physical parts</strong><p>Existing body or named hitbox parts have observable position, orientation and dimensions. A part may be decorative or only used by a particular ability.</p></div><div style="border:1px solid #65758a55;border-radius:10px;padding:12px"><strong>Calculated regions</strong><p>Distance, directional checks and spatial overlap queries need not create persistent parts. A teammate selection radius is not necessarily the interception radius.</p></div><div style="border:1px solid #65758a55;border-radius:10px;padding:12px"><strong>Server-only detection</strong><p>The client may receive the result without receiving the actual shape, dimensions or detection algorithm. Treat those details as unknown.</p></div></div><p>The longer v480 runtime capture resolved the previously missing deflection parts: Swift Intercept, Crow Deflect, Vision Stoppage and Absolute Zero Defense all produced <code>SWHitbox</code> instances. The earlier overlay missed these names. Server acceptance rules remain unknown.</p><div id="hitbox-lab"><p>Measured box dimensions and representative placement relative to the root. Orbit in 3D and compare jump, side dive, front dive and style-specific geometry. Standard GK uses the same DiveHitbox part dimensions with different root-relative centres and a 90° turn for the front dive. The left-side preview is a mirrored illustration, not independently measured.</p></div><script type="module">import {mountHitboxLab} from '/wiki/hitbox-showcase.mjs?v=3';mountHitboxLab(document.getElementById('hitbox-lab'));</script><p><strong>How to read evidence:</strong> Code confirmed = directly present in reviewed client code; community observed = measured or reported in a controlled session; unknown = not verified. Do not treat inferred ranges as measured hitboxes.</p></section><section class="kb-block"><h2>Possession and trapping</h2><p>Record ball ownership, protection state transitions, success or failure, and release separately.</p><h2>Goalkeeping</h2><p>Distinguish the displayed landing indicator, predicted trajectory, observed dive geometry and actual server-confirmed save.</p><p><a href="/replays/">Review recorded matches ↗</a></p></section><section class="kb-block" id="wiki-announcement-list"><p>Loading announcement archive…</p></section><footer class="wiki-footer">Unofficial community wiki. Not affiliated with the game developers. <a href="https://n29.kz/">Maintained by N29</a> · <a href="https://github.com/N29dev/blr">Source</a> · <a href="https://discord.gg/bluelockrivals">Game community</a></footer></main></div></body></html>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Mechanics · BL:R Hub</title>
+  <meta name="description" content="Complete Blue Lock: Rivals gameplay mechanics reference: movement speeds, shooting, volleys, passing, dribbling, tackling, goalkeeping, awakening rules, passives, and 3D hitboxes.">
+  <meta name="theme-color" content="#080d16">
+  <link rel="canonical" href="https://blr.n29.kz/mechanics/">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/wiki/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="/site-theme.css?v=3">
+  <link rel="stylesheet" href="/site-unify.css?v=3">
+  <link rel="stylesheet" href="/site-motion.css?v=3">
+  <link rel="stylesheet" href="/site-responsive.css?v=3">
+  <link rel="stylesheet" href="/wiki/wiki.css?v=10">
+  <script defer src="/site-experience.js?v=7"></script>
+  <script defer src="/site-motion.js?v=2"></script>
+  <script type="module" src="/wiki/app.mjs?v=20"></script>
+  <style>
+    .mech-nav{display:flex;flex-wrap:wrap;gap:7px;margin:0 0 18px}
+    .mech-nav a{display:inline-flex;align-items:center;min-height:36px;padding:6px 12px;border-radius:999px;border:1px solid #263951;background:rgba(13,22,36,.82);color:#b9d1ea;font-size:.83rem;font-weight:600;text-decoration:none}
+    .mech-nav a:hover{border-color:#7cc4ff;color:#fff}
+    .mech-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px;margin:12px 0}
+    .mech-card{padding:13px 14px;border:1px solid #243750;border-radius:11px;background:rgba(11,19,32,.78);min-width:0}
+    .mech-card small{display:block;color:#8fa8c5;font-size:.74rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px}
+    .mech-card strong{display:block;font-size:1.22rem;color:#f1f7ff;font-family:"Space Grotesk",system-ui,sans-serif;font-variant-numeric:tabular-nums;margin-bottom:4px}
+    .mech-card p{margin:0;color:#b4c7dd;font-size:.86rem;line-height:1.5}
+    .mech-list{margin:10px 0 0;padding-left:18px;display:grid;gap:7px;color:#c7d8ec;font-size:.91rem;line-height:1.55}
+    .mech-list li::marker{color:#bcff50}
+    .mech-list strong{color:#f2f7ff}
+    .mech-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+    .mech-chip{display:inline-flex;align-items:center;padding:4px 10px;border-radius:8px;border:1px solid #2c4360;background:#112036;color:#9ed5ff;font-size:.82rem;font-weight:600;text-decoration:none}
+    .mech-chip:hover{border-color:#7cc4ff;color:#fff}
+    .mech-calc-bar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0 14px}
+    .mech-calc-field{display:grid;gap:5px}
+    .mech-calc-field label{font-size:.75rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:#93b4d6}
+    .mech-calc-field select{min-height:42px;padding:8px 10px;border-radius:9px;border:1px solid #2e435f;background:#0c1524;color:#edf5ff;font:inherit;font-size:15px;width:100%}
+    .mech-calc-field input[type="range"]{width:100%}
+    .mech-calc-num{font-size:.84rem;color:#bcff50;font-weight:700;font-variant-numeric:tabular-nums}
+    .mech-table-wrap{overflow-x:auto;margin:12px 0;border:1px solid #23354d;border-radius:10px}
+    .mech-table{width:100%;border-collapse:collapse;text-align:left;font-size:.87rem}
+    .mech-table th{padding:9px 12px;background:#101c2e;color:#98b5d4;font-size:.76rem;text-transform:uppercase;letter-spacing:.04em}
+    .mech-table td{padding:9px 12px;border-top:1px solid #1e2f46;color:#d6e4f4}
+    @media(max-width:700px){.mech-calc-bar{grid-template-columns:1fr}}
+  </style>
+</head>
+<body data-page="wiki">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <nav class="n29-nav" aria-label="Primary navigation">
+    <div class="n29-nav-inner">
+      <a class="n29-nav-brand" href="/"><span class="n29-nav-mark">BL</span><span>BL:R Hub</span></a>
+      <div class="n29-nav-links">
+        <a href="/">Home</a>
+        <a href="/styles/">Styles</a>
+        <a href="/flows/">Flows</a>
+        <a href="/updates/">Updates</a>
+        <a href="/servers/">Servers</a>
+        <a href="/servers/customs/">Customs</a>
+        <a href="/tech/">Tech rules</a>
+        <a href="/tech/#support" class="n29-nav-support">Support</a>
+      </div>
+      <button class="n29-nav-search" data-command-open type="button" aria-label="Open Quick Jump search">⌕ Quick jump <kbd>⌘ K</kbd></button>
+    </div>
+  </nav>
+
+  <div class="kb-layout">
+    <aside class="kb-sidebar">
+      <nav aria-label="Wiki navigation">
+        <h2>Game information</h2>
+        <a href="/">Home</a>
+        <a href="/styles/">Styles</a>
+        <a href="/flows/">Flows</a>
+        <a href="/abilities/">Abilities</a>
+        <a href="/evolutions/">Evolutions</a>
+        <a href="/progression/">Progression</a>
+        <a href="/nel/">Neo Egoist League</a>
+        <a href="/mechanics/" aria-current="page">Mechanics</a>
+        <a href="/updates/">Updates</a>
+        <a href="/codes/">Codes</a>
+        <a href="/cosmetics/">Cosmetics</a>
+        <h2>Competitive</h2>
+        <a href="/mastery/">Style mastery</a>
+        <a href="/guides/">Guides &amp; counterplay</a>
+        <a href="/tech/">Tech rules</a>
+        <h2>Play</h2>
+        <a href="/servers/">Server finder</a>
+        <a href="/servers/customs/">Custom matches</a>
+        <a href="/tech/#support">Support</a>
+      </nav>
+    </aside>
+
+    <main class="wiki-shell kb-main" id="main">
+      <details class="kb-mobile-nav">
+        <summary>Browse wiki sections</summary>
+        <nav aria-label="Mobile wiki navigation">
+          <h2>Game information</h2>
+          <a href="/">Home</a>
+          <a href="/styles/">Styles</a>
+          <a href="/flows/">Flows</a>
+          <a href="/abilities/">Abilities</a>
+          <a href="/evolutions/">Evolutions</a>
+          <a href="/progression/">Progression</a>
+          <a href="/nel/">Neo Egoist League</a>
+          <a href="/mechanics/" aria-current="page">Mechanics</a>
+          <a href="/updates/">Updates</a>
+          <a href="/codes/">Codes</a>
+          <a href="/cosmetics/">Cosmetics</a>
+          <h2>Competitive</h2>
+          <a href="/mastery/">Style mastery</a>
+          <a href="/guides/">Guides &amp; counterplay</a>
+          <a href="/tech/">Tech rules</a>
+          <h2>Play</h2>
+          <a href="/servers/">Server finder</a>
+          <a href="/servers/customs/">Custom matches</a>
+          <a href="/tech/#support">Support</a>
+        </nav>
+      </details>
+
+      <header class="kb-heading">
+        <h1>Mechanics</h1>
+        <p>How movement, shooting, passing, dribbling, tackling, goalkeeping, awakenings, and hitboxes actually work in Blue Lock: Rivals.</p>
+      </header>
+
+      <nav class="mech-nav" aria-label="Mechanics sections">
+        <a href="#calculator">Speed &amp; Pass Calculator</a>
+        <a href="#movement">Movement</a>
+        <a href="#shooting">Shooting &amp; Volleys</a>
+        <a href="#passing">Passing &amp; Homing</a>
+        <a href="#dribble-tackle">Dribble &amp; Tackle</a>
+        <a href="#goalkeeping">Goalkeeping</a>
+        <a href="#awakening">Awakening Rules</a>
+        <a href="#passives">Style Passives</a>
+        <a href="#protection">Protection &amp; I-Frames</a>
+        <a href="#hitboxes">3D Hitbox Lab</a>
+      </nav>
+
+      <section class="kb-block" id="calculator">
+        <h2>Interactive Pitch &amp; Flow Calculator</h2>
+        <p class="wiki-muted">Test how pitch distance and active Flows affect sprint speed, pass travel time, dribble cooldowns, and tackle launch speed.</p>
+        <div class="mech-calc-bar">
+          <div class="mech-calc-field">
+            <label for="mc-dist">Pitch Distance</label>
+            <input id="mc-dist" type="range" min="20" max="220" step="5" value="80">
+            <span class="mech-calc-num" id="mc-dist-val">80 studs</span>
+          </div>
+          <div class="mech-calc-field">
+            <label for="mc-flow">Active Flow</label>
+            <select id="mc-flow">
+              <option value="none">No Flow (Base)</option>
+              <option value="puzzle">Puzzle (+3 speed)</option>
+              <option value="monster">Monster (no ball penalty, faster dribble)</option>
+              <option value="dribbler">Dribbler (+4 on-ball speed)</option>
+              <option value="crow">Crow (75 st/s tackle)</option>
+              <option value="bee-freestyle">Bee Freestyle (+3 dribbles, faster dribble)</option>
+              <option value="destructive-impulses">Destructive Impulses (1.5 s slide CD)</option>
+              <option value="master-of-all-trades">Master Of All Trades (−25% CD, auto-track pass)</option>
+              <option value="singularity">Singularity (+2 dribbles, 1.15× charge)</option>
+              <option value="butterfly-dancer">Butterfly Dancer (+3 dribbles, 1.25× charge)</option>
+              <option value="crown-messenger">Crown Messenger (+7% speed, auto-track pass)</option>
+              <option value="godspeed">Godspeed (+4 speed, +7 tackle speed)</option>
+            </select>
+          </div>
+          <div class="mech-calc-field">
+            <label for="mc-style">Style Stance</label>
+            <select id="mc-style">
+              <option value="base">Standard Style</option>
+              <option value="bachira">Awakened Bachira (2 s dribble base)</option>
+              <option value="reo-off">Reo · Offensive Mode (138/s charge, ÷1.15 dribble)</option>
+              <option value="reo-def">Reo · Defensive Mode (72 st/s tackle, 10 jump)</option>
+              <option value="loki">Running Loki (72.5 st/s tackle, Velocity tiers)</option>
+            </select>
+          </div>
+        </div>
+        <div class="mech-grid" id="mc-output"></div>
+      </section>
+
+      <section class="kb-block" id="movement">
+        <h2>Movement, Jump &amp; Recovery</h2>
+        <div class="mech-grid">
+          <div class="mech-card"><small>Sprint Speed</small><strong>33 / 30 studs/s</strong><p>33 studs/s off-ball, 30 studs/s while dribbling. Monster Flow removes the on-ball penalty.</p></div>
+          <div class="mech-card"><small>Walk Speed</small><strong>23 / 20 studs/s</strong><p>23 studs/s off-ball, 20 studs/s with possession.</p></div>
+          <div class="mech-card"><small>Jump Height</small><strong>8.15 studs</strong><p>Standard jump height. Non-Strike Reo jumps to 10 studs; Demon Wings Flow overrides to 11.3 studs.</p></div>
+          <div class="mech-card"><small>Ragdoll Recovery</small><strong>0.65 s lock</strong><p>After being tackled or knocked down, standing back up briefly locks movement and jumping for 0.65 s.</p></div>
+        </div>
+      </section>
+
+      <section class="kb-block" id="shooting">
+        <h2>Shooting, Volleys, Headers &amp; Flicks</h2>
+        <div class="mech-grid">
+          <div class="mech-card"><small>Charged Shot (M1)</small><strong>50 → 110 power</strong><p>Starts at 50 power and charges at 125/s up to 110 (~0.48 s to full charge). Auto-releases after ~1.11 s with a 0.4 s post-shot lock.</p></div>
+          <div class="mech-card"><small>Pre-Held Volley</small><strong>110 power · −80% gravity</strong><p>Holding M1 off-ball auto-volleys on contact at 110 power (0.3 s release) and cuts airborne gravity by 80% when high above the pitch.</p></div>
+          <div class="mech-card"><small>Aerial Headers</small><strong>1.0× / 1.2× / 1.4×</strong><p>Shooting while airborne triggers a header: 1.0× base (1.2× with Demon Wings), rising to 1.2× (1.4× with Demon Wings) during abilities.</p></div>
+          <div class="mech-card"><small>Flick Kick</small><strong>&gt;25 stamina · 0.35 s</strong><p>Requires over 25 stamina. Launches an initial lift followed 0.35 s later by a follow-up kick with +0.5 upward arc.</p></div>
+        </div>
+        <ul class="mech-list">
+          <li><strong>Faster shot charge:</strong> Reo Offensive Mode charges at <strong>138/s</strong>; Stealth &amp; Godspeed multiply charge rate by <strong>×1.1</strong>, Singularity by <strong>×1.15</strong>, and Butterfly Dancer by <strong>×1.25</strong>.</li>
+          <li><strong>Pass-receiver shot boosts:</strong> Receiving a pass from <strong>Awakened Hiori</strong> gives <strong>×1.2</strong> shot power; receiving from a <strong>Magician Flow</strong> passer gives <strong>×1.15</strong> shot power.</li>
+        </ul>
+      </section>
+
+      <section class="kb-block" id="passing">
+        <h2>Passing &amp; Homing</h2>
+        <div class="mech-grid">
+          <div class="mech-card"><small>Pass Cooldown</small><strong>1.0 s (0.2 s windup)</strong><p>Automatically targets the teammate closest to the center of your camera view.</p></div>
+          <div class="mech-card"><small>Pass Speed Scaling</small><strong>30 – 200 studs/s</strong><p>Scales at 1.85 × distance to teammate, clamped between 30 and 200 studs/s. Non-Strike Reo gets ×1.2 pass speed.</p></div>
+          <div class="mech-card"><small>Homing Window</small><strong>0.15 s / 0.45 s</strong><p>Standard passes at ≥40 studs track for 0.15 s. Ice, Magician Flow, and Awakened Genius extend homing to 0.45 s.</p></div>
+          <div class="mech-card"><small>Auto-Track Flows</small><strong>0.75 s lock-on</strong><p>Butterfly Dancer, Crown Messenger, Master Of All Trades, and Singularity lock passes onto receivers up to 140 studs/s for 0.75 s.</p></div>
+        </div>
+        <ul class="mech-list">
+          <li><strong>High-arc passes:</strong> Default upward arc is <strong>+0.1</strong>; <strong>Contrarian</strong> and <strong>Master Of All Trades</strong> raise it to <strong>+0.35</strong> to clear defenders.</li>
+        </ul>
+      </section>
+
+      <section class="kb-block" id="dribble-tackle">
+        <h2>Dribbling &amp; Slide Tackling</h2>
+        <div class="mech-grid">
+          <div class="mech-card"><small>Multi-Dribble Charges</small><strong>1 base (+1 to +3)</strong><p>Costs 10 stamina (&gt;10 required). Chain delay between charges is 1.0 s; spending your final charge triggers the full 3.0 s reset.</p></div>
+          <div class="mech-card"><small>Dribble Cooldown Modifiers</small><strong>Down to 1.6 s</strong><p>Awakened Bachira lowers base dribble CD to 2.0 s. Monster, Bee Freestyle, and Master Of All Trades divide it by 1.25; Reo Offensive divides by 1.15.</p></div>
+          <div class="mech-card"><small>Slide Tackle Launch</small><strong>65 – 79.5 studs/s</strong><p>Costs 10 stamina. Base launch is 65 studs/s (72 Defensive Reo, 72.5 running Loki, 75 Crow, +6 Demon King, +7 Godspeed) with 80° camera steering.</p></div>
+          <div class="mech-card"><small>Slide Cooldown Overrides</small><strong>1.5 s – 3.0 s</strong><p>Base 3.0 s cooldown is shortened by Destructive Impulses (1.5 s), Master Of All Trades (2.1 s), Crown Messenger &amp; King’s Authority (2.25 s), and Snake (2.5 s).</p></div>
+        </div>
+        <ul class="mech-list">
+          <li><strong>Extra dribble charges:</strong> Reo Strike Mode (<strong>+1</strong>), Ace Eater / Master Of All Trades / Awakened Genius (<strong>+1</strong>), Crown Messenger / Singularity (<strong>+2</strong>), Butterfly Dancer / Bee Freestyle (<strong>+3</strong>).</li>
+        </ul>
+      </section>
+
+      <section class="kb-block" id="goalkeeping">
+        <h2>Goalkeeping</h2>
+        <div class="mech-grid">
+          <div class="mech-card"><small>Penalty-Box Dive</small><strong>75 st/s · 3.0 s CD</strong><p>Costs 10 stamina. Vertical leap is 40 (walking) or 55 (sprinting). Gagamaru’s super state cuts dive cooldown to 1.0 s.</p></div>
+          <div class="mech-card"><small>5-Second Auto-Clear</small><strong>160 studs/s</strong><p>Holding the ball in your penalty box for over 5 s automatically clears it at 160 studs/s toward a teammate (or midfield if none).</p></div>
+          <div class="mech-card"><small>Box Throw (M1)</small><strong>0.2 s release</strong><p>Quick release from inside the box. Goal nets fade to 85% transparency while inside the box so you can track incoming angles.</p></div>
+          <div class="mech-card"><small>Landing Metavision</small><strong>Always active for GK</strong><p>All Goalkeepers automatically see the predicted ball landing trajectory indicator.</p></div>
+        </div>
+      </section>
+
+      <section class="kb-block" id="awakening">
+        <h2>Awakening Rules &amp; Lockouts</h2>
+        <ul class="mech-list">
+          <li><strong>Activation requirements:</strong> Awakening bar must be at least <strong>99%</strong>, your character must be <strong>grounded</strong> (not jumping or falling), and you cannot be mid-ability, in a cutscene, or charging a shot.</li>
+          <li><strong>Cooldown reset:</strong> Activating Awakening immediately resets all three ability slots (`C`, `V`, `B`) down to <strong>1 second</strong>.</li>
+          <li><strong>Final-5-seconds lockout:</strong> You cannot awaken when <strong>5 seconds or less remain</strong> on the match clock <em>unless the score is tied</em>.</li>
+          <li><strong>Penalty-box lockout:</strong> Awakening inside the penalty area is blocked for most styles — exceptions are <a href="/styles/gagamaru/">Gagamaru</a> and <a href="/styles/don-lorenzo/">Don Lorenzo</a> (inside his own box with an airborne ball).</li>
+          <li><strong>Off-ball awakening whitelist:</strong> Only these styles can awaken without holding the ball:</li>
+        </ul>
+        <div class="mech-chips">
+          <a class="mech-chip" href="/styles/gagamaru/">Gagamaru</a>
+          <a class="mech-chip" href="/styles/aiku/">Aiku</a>
+          <a class="mech-chip" href="/styles/karasu/">Karasu</a>
+          <a class="mech-chip" href="/styles/reo/">Reo (non-Strike)</a>
+          <a class="mech-chip" href="/styles/don-lorenzo/">Don Lorenzo</a>
+          <a class="mech-chip" href="/styles/sae/">Sae (air ball overhead)</a>
+          <a class="mech-chip" href="/styles/snuffy/">Snuffy (air ball ≤75 studs)</a>
+        </div>
+      </section>
+
+      <section class="kb-block" id="passives">
+        <h2>Built-In Style Passives</h2>
+        <div class="mech-grid">
+          <div class="mech-card">
+            <small>Velocity Meter</small>
+            <strong>Loki &amp; Subzero Loki</strong>
+            <p>Builds after 1.4 s of sprinting (+9.5/s up to 95), granting <strong>+4</strong> (&gt;25), <strong>+9</strong> (&gt;60), and <strong>+12</strong> (&gt;90) speed. Rapidly decays off-sprint (−47.5/s after 1 s); dribbling removes 47.5 and sliding resets it to 0.</p>
+          </div>
+          <div class="mech-card">
+            <small>Landing Metavision</small>
+            <strong>Trajectory Predictor</strong>
+            <p>Displays the ball’s predicted flight and landing zone for <strong>all Goalkeepers</strong>, <a href="/styles/loki/">Loki</a>, <a href="/styles/subzero-loki/">Subzero Loki</a>, <a href="/styles/nagi/">Nagi</a>, and <a href="/styles/aiku/">Aiku</a>.</p>
+          </div>
+          <div class="mech-card">
+            <small>Cooldown Metavision</small>
+            <strong>Enemy Cooldown UI</strong>
+            <p>Shows nearby opponents’ active ability cooldowns overhead for <a href="/styles/aiku/">Aiku</a>, <a href="/styles/reo/">Reo</a>, and <a href="/styles/krampus-barou/">Krampus Barou</a>.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="kb-block" id="protection">
+        <h2>Protection &amp; I-Frames</h2>
+        <p class="wiki-muted">Blue Lock: Rivals separates dribbling protection, player invulnerability (i-frames), and brief ball protection after kicks and passes.</p>
+        <div class="mech-grid">
+          <div class="mech-card"><small>Dribble State</small><strong>Steal Protection</strong><p>Active during Q dribbles and specific dribble moves, protecting possession against normal slide tackles.</p></div>
+          <div class="mech-card"><small>Player I-Frames</small><strong>Counter &amp; Trap Windows</strong><p>Brief invulnerability windows during counters, blocks, and trap animations that stop opposing tackles and locks.</p></div>
+          <div class="mech-card"><small>Ball Protection</small><strong>1 – 2 s Post-Kick</strong><p>Standard shots and passes apply ~2 s of ball protection (1 s on cutscene shots) before opponents can reclaim the ball cleanly.</p></div>
+        </div>
+        <div class="mech-table-wrap">
+          <table class="mech-table">
+            <thead><tr><th>Style</th><th>Ability / Sequence</th><th>Approx. I-Frame Window</th></tr></thead>
+            <tbody>
+              <tr><td><a href="/styles/aiku/">Aiku</a></td><td>Snake Interception</td><td>≈ 0.67 s</td></tr>
+              <tr><td><a href="/styles/nagi/">Nagi</a></td><td>Trap (before Trap Shot)</td><td>≈ 1.0 s</td></tr>
+              <tr><td><a href="/styles/subzero-loki/">Subzero Loki</a></td><td>Godspeed Freeze</td><td>≈ 1.1 – 1.2 s</td></tr>
+              <tr><td><a href="/styles/lavinho/">Lavinho</a></td><td>Butterfly Counter</td><td>≈ 1.5 s</td></tr>
+              <tr><td><a href="/styles/mcnagi-fryshiro/">McNagi Fryshiro</a></td><td>Trap sequence</td><td>≈ 2.0 s</td></tr>
+              <tr><td><a href="/styles/skeleton-nagi/">Skeleton Nagi</a></td><td>Skeleton Trap sequence</td><td>≈ 2.0 s</td></tr>
+              <tr><td><a href="/styles/easter-yukimiya/">Easter Yukimiya</a></td><td>Bunny Hop Trap sequence</td><td>≈ 2.0 s</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="kb-block" id="hitboxes">
+        <h2>3D Hitbox Comparison Lab</h2>
+        <p class="wiki-muted">Compare goalkeeper dives, standard player body size, and defensive/interception ability hitboxes in interactive 3D. Drag to rotate or pick two hitboxes side-by-side.</p>
+        <div id="hitbox-lab"></div>
+        <script type="module">
+          import {mountHitboxLab} from '/wiki/hitbox-showcase.mjs?v=4';
+          mountHitboxLab(document.getElementById('hitbox-lab'));
+        </script>
+      </section>
+
+      <section class="kb-block" id="wiki-announcement-list"></section>
+
+      <footer class="wiki-footer">
+        Unofficial community hub. Not affiliated with the game developers.
+        <a href="https://n29.kz/">Maintained by N29</a> ·
+        <a href="https://github.com/N29dev/blr">Source</a> ·
+        <a href="https://discord.gg/bluelockrivals">Game community</a>
+      </footer>
+    </main>
+  </div>
+
+  <script type="module">
+    const distEl = document.getElementById('mc-dist');
+    const distVal = document.getElementById('mc-dist-val');
+    const flowEl = document.getElementById('mc-flow');
+    const styleEl = document.getElementById('mc-style');
+    const out = document.getElementById('mc-output');
+
+    const flows = {
+      none: {},
+      puzzle: { sprint: 3, onBall: 3 },
+      monster: { noPenalty: true, dribbleDiv: 1.25 },
+      dribbler: { onBall: 4 },
+      crow: { tackleOverride: 75 },
+      'bee-freestyle': { sprint: 2, onBall: 2, dribbleDiv: 1.25, extraDribbles: 3 },
+      'destructive-impulses': { sprint: 2.5, onBall: 2.5, slideCd: 1.5 },
+      'master-of-all-trades': { sprintMult: 1.04, onBallMult: 1.04, dribbleDiv: 1.25, extraDribbles: 1, slideCd: 2.1, autoTrack: true },
+      singularity: { sprint: 2, onBall: 2, extraDribbles: 2, chargeMult: 1.15, autoTrack: true },
+      'butterfly-dancer': { sprint: 3, onBall: 3, extraDribbles: 3, chargeMult: 1.25, autoTrack: true },
+      'crown-messenger': { sprintMult: 1.07, onBallMult: 1.07, extraDribbles: 2, slideCd: 2.25, autoTrack: true },
+      godspeed: { sprint: 4, onBall: 4, tackleAdd: 7, chargeMult: 1.1 }
+    };
+
+    function card(kicker, value, desc) {
+      const d = document.createElement('div');
+      d.className = 'mech-card';
+      const s = document.createElement('small'); s.textContent = kicker;
+      const b = document.createElement('strong'); b.textContent = value;
+      const p = document.createElement('p'); p.textContent = desc;
+      d.append(s, b, p);
+      return d;
+    }
+
+    function update() {
+      const dist = Number(distEl.value);
+      distVal.textContent = dist + ' studs';
+      const f = flows[flowEl.value] || {};
+      const st = styleEl.value;
+
+      let sprint = 33, onBall = 30, dribbleCd = 3, dribbles = 1, slideCd = 3, tackle = 65, charge = 125, passMult = 1;
+      if (st === 'bachira') dribbleCd = 2;
+      if (st === 'reo-off') { charge = 138; dribbleCd = 3 / 1.15; }
+      if (st === 'reo-def') { tackle = 72; passMult = 1.2; }
+      if (st === 'loki') { tackle = 72.5; }
+
+      if (f.sprint) sprint += f.sprint;
+      if (f.sprintMult) sprint *= f.sprintMult;
+      if (f.noPenalty) onBall = sprint;
+      else {
+        if (f.onBall) onBall += f.onBall;
+        if (f.onBallMult) onBall *= f.onBallMult;
+      }
+      if (f.dribbleDiv) dribbleCd /= f.dribbleDiv;
+      if (f.extraDribbles) dribbles += f.extraDribbles;
+      if (f.slideCd) slideCd = f.slideCd;
+      if (f.tackleOverride) tackle = f.tackleOverride;
+      else if (f.tackleAdd) tackle += f.tackleAdd;
+      if (f.chargeMult) charge *= f.chargeMult;
+
+      const passSpeed = Math.min(200, Math.max(30, dist * 1.85)) * passMult;
+      const passTime = dist / passSpeed;
+      const sprintTime = dist / sprint;
+      const chargeTime = 60 / charge;
+
+      out.replaceChildren(
+        card('Sprint / On-Ball', sprint.toFixed(1) + ' / ' + onBall.toFixed(1) + ' st/s', 'Covers ' + dist + ' studs off-ball in ' + sprintTime.toFixed(2) + ' s.'),
+        card('Standard Pass', Math.round(passSpeed) + ' st/s · ' + passTime.toFixed(2) + ' s', f.autoTrack ? 'Auto-tracks receiver for 0.75 s (up to 140 st/s).' : (dist >= 40 ? 'Tracks receiver for 0.15 s at ≥40 studs.' : 'Short pass (<40 studs); direct trajectory.')),
+        card('Dribble System', dribbles + (dribbles === 1 ? ' charge' : ' charges') + ' · ' + dribbleCd.toFixed(2) + ' s CD', dribbles > 1 ? '1.0 s between chained charges; full reset on final charge.' : 'Full cooldown after single dribble.'),
+        card('Slide Tackle & Shot Charge', tackle.toFixed(1) + ' st/s · ' + slideCd.toFixed(2) + ' s CD', 'Full M1 charge (50 → 110) takes ' + chargeTime.toFixed(2) + ' s.')
+      );
+    }
+
+    distEl.addEventListener('input', update);
+    flowEl.addEventListener('change', update);
+    styleEl.addEventListener('change', update);
+    update();
+  </script>
+</body>
+</html>
