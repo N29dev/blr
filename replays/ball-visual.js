@@ -106,5 +106,45 @@ function rollingBasis(frames,i,t,basis){
  const entry=cache.get(i),step=rollStep(f,frames[i+1]),fraction=step&&Number.isFinite(t)?Math.max(0,Math.min(1,(t-f.t)/step.dt)):0,q=advance(entry.q,step,fraction);
  return {right:rotate(entry.base.right,q),up:rotate(entry.base.up,q),forward:rotate(entry.base.forward,q)};
 }
-root.BLRBallVisual=Object.freeze({at,transform,orbitTarget,carrier,radius,RADIUS,rollingBasis});
+// Older recorders only stored visualCF when it differed from the physics part.
+// A single render offset in a long possession is not evidence of sustained spin.
+const animatedRuns=new WeakMap();
+function hasAnimation(frames,i){
+ const b=frames[i]?.ball;
+ if(b?.visualSource)return b.visualSource==='animated';
+ let cache=animatedRuns.get(frames);
+ if(!cache){cache=new Map();animatedRuns.set(frames,cache)}
+ if(cache.has(i))return cache.get(i);
+ let start=i,end=i,count=0;
+ const linked=j=>compatible(frames[j]?.ball,frames[j+1]?.ball,frames[j+1]?.t-frames[j]?.t);
+ while(start>0&&linked(start-1))start--;
+ while(end+1<frames.length&&linked(end))end++;
+ for(let j=start;j<=end;j++){
+  const x=frames[j].ball;
+  if(x.visualCF?.length>=6)count++;
+ }
+ const animated=count*2>=end-start+1;
+ for(let j=start;j<=end;j++)cache.set(j,animated);
+ return animated;
+}
+function displayBasis(frames,i,t,basis){
+ const f=frames[i],n=frames[i+1],a=transform(f?.ball,true),b=transform(n?.ball,true);
+ if(heldOwner(f)&&!hasAnimation(frames,i))return rollingBasis(frames,i,t,basis);
+ const valid=v=>v?.length>=6&&v.slice(0,6).every(Number.isFinite);
+ if(!valid(a))return null;
+ const dt=n?.t-f.t;
+ if(!valid(b)||!compatible(f.ball,n.ball,dt,true)||!Number.isFinite(t))return basis(a);
+ const u=Math.max(0,Math.min(1,(t-f.t)/dt));
+ // Interpolate on the shortest arc, including across Euler wrap boundaries.
+ const q=v=>{
+  const [x,y,z]=v.slice(3,6).map(r=>r/2),s=Math.sin,c=Math.cos;
+  return multiply(multiply([0,s(y),0,c(y)],[s(x),0,0,c(x)]),[0,0,s(z),c(z)]);
+ };
+ const p=q(a),r=q(b),dot=p.reduce((sum,v,k)=>sum+v*r[k],0);
+ const angle=Math.acos(Math.min(1,Math.abs(dot))),den=Math.sin(angle);
+ if(den<1e-7)return basis(a);
+ const rot=p.map((v,k)=>(v*Math.sin((1-u)*angle)+(dot<0?-1:1)*r[k]*Math.sin(u*angle))/den);
+ return Object.fromEntries(Object.entries(defaultBasis).map(([k,v])=>[k,rotate(v,rot)]));
+}
+root.BLRBallVisual=Object.freeze({displayBasis,hasAnimation,at,transform,orbitTarget,carrier,radius,RADIUS,rollingBasis});
 })(globalThis);

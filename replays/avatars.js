@@ -60,11 +60,11 @@ const ReplayAvatars=(()=>{
   const [x,y,z]=actor.cf,angle=Number.isFinite(actor.cf[4])?actor.cf[4]:0,c=Math.cos(angle),s=Math.sin(angle);
   const point=(a,b,d)=>[x+a*c+d*s,y+b,z-a*s+d*c],surfaces=[];
   const animated=pose&&globalThis.ReplayMotion?ReplayMotion.transforms(pose):null;
-  const detailed=pixelsPerStud>=8,visibleOnly=top||Array.isArray(camera?.pos);
+  const visibleOnly=top||Array.isArray(camera?.pos);
   for(const [part,px,py,pz,w,h,d] of parts){
    const color=npc||part==='torso'?fallback(part,team,npc):/^#[0-9a-f]{6}$/i.test(colors?.[part]||'')?colors[part]:fallback(part,team,npc);
    const tr=animated?.[nameMap[part]],local=(a,b,e)=>tr?point(...ReplayMotion.point(tr,a*w/2,b*h/2,e*d/2)):point(px+a*w/2,py+b*h/2,pz+e*d/2);
-   const rounded=part==='head'&&detailed,verts=rounded?headVertices:boxVertices,faces=rounded?headFaces:boxFaces;
+   const rounded=part==='head',verts=rounded?headVertices:boxVertices,faces=rounded?headFaces:boxFaces;
    const vs=verts.map(v=>local(...v)),center=local(0,0,0),depths=vs.map(v=>view(v)[2]);
    for(const f of faces){
     const ps=f.indices.map(j=>vs[j]),mid=ps.reduce((a,p)=>[a[0]+p[0]/ps.length,a[1]+p[1]/ps.length,a[2]+p[2]/ps.length],[0,0,0]);

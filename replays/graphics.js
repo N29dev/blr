@@ -182,12 +182,11 @@ function ball(ctx,x,y,r,s,orientation=null,view=null){
   const o=orientation||worldBasis,v=view||{right:[1,0,0],up:[0,1,0],toward:[0,0,1]};
   ctx.lineJoin='round';ctx.lineWidth=Math.min(.8,Math.max(.25,R*.025));ctx.strokeStyle='#78848e';
   for(const f of footballFaces){
-   if(R<6&&!f.dark)continue;
-   const surface=R<6?f.points.filter((_,i)=>i%5===0):f.points;
+   const surface=f.points;
    const pts=visiblePanel(surface.map(p=>surfacePoint(p,o,v)));
    if(pts.length<3)continue;
    ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(p[0]*R,-p[1]*R):ctx.moveTo(p[0]*R,-p[1]*R));ctx.closePath();
-   if(f.dark){ctx.fillStyle='#25303a';ctx.fill();}if(R>=6)ctx.stroke();
+   if(f.dark){ctx.fillStyle='#25303a';ctx.fill();}ctx.stroke();
   }
  }
  const shade=ctx.createRadialGradient(-R*.33,-R*.38,R*.03,0,0,R*1.05);
