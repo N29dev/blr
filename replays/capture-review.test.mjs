@@ -1,0 +1,51 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+import {createRequire} from 'node:module';
+import './capture-review.js';
+import './ball-visual.js';
+const {at,build,corners,jumpTo}=CaptureReview;
+const src=n=>fs.readFileSync(new URL(n,import.meta.url),'utf8');
+const html=src('index.html');
+new vm.Script([...html.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/gi)].find(m=>m[1].includes('function draw(){syncVideoChrome'))[1]);
+const e={t:3,state:'start',id:1,cf:[2,3,4,0,0,0],size:[2,4,6]};
+const data=build([{hitboxEvents:[e,{...e,t:3.5,state:'update',cf:[4,3,4,0,0,0]},{t:4,id:1,state:'end'}],protectionEvents:[{kind:'ball',state:'expiry',t:3,expiry:9,serverAt:8},{kind:'ball',state:'unknown',t:4.2}]}]);
+assert.equal(at(data,3.5).bounds[0].cf[0],4);
+assert.equal(at(data,4).bounds.length,0);
+assert.equal(at(data,3).bounds[0].cf[0],2);
+assert.equal(at(data,3.5).remaining,.5);
+assert.equal(at(data,4.1).remaining,0);
+assert.equal(at(data,4.2).remaining,null);
+assert.equal(at(data,2).remaining,null);
+const basis=vm.runInNewContext('('+html.match(/function basis\(cf\).*?;\}/)[0]+')');
+assert.deepEqual(corners(e,basis)[0],[1,1,1]);
+assert.equal(jumpTo(data.jump.box,2,1),3);
+assert.equal(jumpTo(data.jump.box,3,-1),null);
+console.log('Timing, bounds and backward seeking passed');
+if(process.argv[2]){
+ const require=createRequire(import.meta.url);
+ const ctx=vm.createContext({fzstd:require('./vendor/fzstd.js'),TextDecoder,TextEncoder,Blob,Response,CompressionStream,DecompressionStream,console});
+ vm.runInContext(src('binary.js')+'\n'+src('import.js')+'\nglobalThis.reader=BLR1;',ctx);
+ const file=await ctx.reader.read(new Blob([fs.readFileSync(process.argv[2])]));
+ const frames=file.files.filter(f=>f.name.startsWith('chunk_')).flatMap(f=>[...ctx.decodeCompactChunk(f.data)]);
+ assert.equal(frames.length,file.frames);
+ const d=build(frames),stats={};
+ for(const [k,a] of Object.entries(d.jump))stats[k]=a.length;
+ for(let i=0;i<frames.length;i++){
+  const f=frames[i],o=BLRBallVisual.displayBasis(frames,i,f.t+.005,basis);
+  if(o)assert(o.up.every(Number.isFinite));
+ }
+ for(const event of d.jump.player)assert(at(d,event.t).active.has(String(event.playerId)));
+ console.log(file.finalized,frames.length,stats);
+}
+const dom={},el=id=>dom[id]??={};
+el('capturePick').options=['ball','elapsed','player','box'].map(value=>({value,dataset:{label:value}}));
+el('captureReview').open=true;
+let seekTime,lines=0;
+const draw=CaptureReview.connect(el,()=>{},x=>seekTime=x);
+const opts={frames:[{hitboxEvents:[e]}],t:0,offline:true,ctx:{save(){},restore(){}},line:()=>lines++,basis};
+draw(opts);el('captureNext').onclick();
+assert.equal(seekTime,3);assert(el('captureBox').checked);
+draw({...opts,t:seekTime});assert.equal(lines,12);
+draw({...opts,offline:false});assert(el('captureReview').hidden);
+console.log('Review panel controls and all 12 bounding edges passed');
