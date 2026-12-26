@@ -127,7 +127,7 @@ async function replayFileGroups(selected,{maxTotal=MAX_REPLAY_BYTES,maxEntry=MAX
 }
 function* decodeCompactChunk(d){
  if(!Array.isArray(d.frames)||d.frames.length>1000)throw Error('Invalid compact replay chunk.');
- const prev=new Map(),isObject=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
+ const down=new Set(),prev=new Map(),isObject=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
  for(const row of d.frames){
   if(!Array.isArray(row)||row.length!==3||!Array.isArray(row[1])||row[1].length>64||!isObject(row[2]))throw Error('Invalid compact frame.');
   const [t,actors,rest]=row,players=[],seen=new Set();
@@ -142,8 +142,14 @@ function* decodeCompactChunk(d){
    for(let j=0;j<6;j++)if(mask&(1<<j))cf[j]=encoded[k++];
    if(k!==encoded.length||!validCF(cf,6))throw Error('Invalid compact transform values.');
    prev.set(key,cf);
-   players.push({...extra,id,team:team===1?'Home':'Away',kind:kind===1?'npc':'player',hasBall,cf});
+   // Expand sparse edges before splitting rounds or exporting a selection.
+   if(extra?.ragdoll===true)down.add(key);
+   else if(extra?.ragdoll===false)down.delete(key);
+   const player={...extra,id,team:team===1?'Home':'Away',kind:kind===1?'npc':'player',hasBall,cf};
+   if(down.has(key))player.ragdoll=true;
+   players.push(player);
   }
+  for(const key of down)if(!seen.has(key))down.delete(key);
   yield validateFrame({...rest,t,players});
  }
 }
