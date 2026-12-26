@@ -213,19 +213,19 @@ for(const width of [1440,820,390,360]){
   });
 }
 
-for(const route of ['/styles/','/flows/','/styles/nagi/','/flows/trap/','/search/?q=nagi']){test('Wiki article/directory fits '+route,async()=>{const {context,page}=await open(route,390,850);try{await assertNoOverflow(page,route);assert.ok(await page.locator('h1').isVisible());if(route==='/styles/'){assert.equal(await page.locator('.kb-tile').count(),45);await page.locator('#kb-filter').fill('nagi');assert.equal(await page.locator('.kb-tile:visible').count(),3);}if(route==='/flows/')assert.equal(await page.locator('.kb-tile').count(),33);if(route==='/styles/nagi/')assert.ok(await page.locator('.wiki-progress').isVisible());if(route.startsWith('/search'))assert.ok(await page.locator('#kb-search-results a').count()>0);}finally{await context.close();}});}
+for(const route of ['/styles/','/flows/','/styles/nagi/','/flows/trap/','/search/?q=nagi']){test('Wiki article/directory fits '+route,async()=>{const {context,page}=await open(route,390,850);try{await assertNoOverflow(page,route);assert.ok(await page.locator('h1').isVisible());if(route==='/styles/'){assert.equal(await page.locator('.kb-tile').count(),46);await page.locator('#kb-filter').fill('nagi');assert.equal(await page.locator('.kb-tile:visible').count(),3);}if(route==='/flows/')assert.equal(await page.locator('.kb-tile').count(),34);if(route==='/styles/nagi/')assert.ok(await page.locator('.wiki-progress').isVisible());if(route.startsWith('/search'))assert.ok(await page.locator('#kb-search-results a').count()>0);}finally{await context.close();}});}
 
 test('procedural wiki tiles require no screenshot downloads and support reduced motion',async()=>{
   const {context,page}=await open('/styles/',390,850);
   try{
     await page.locator('.kb-icon-label').first().waitFor();
-    assert.equal(await page.locator('.kb-icon-label').count(),45);
+    assert.equal(await page.locator('.kb-icon-label').count(),46);
     assert.equal(await page.locator('.kb-icon[data-master="true"]').count(),3);
     assert.equal(await page.locator('.kb-icon[data-master="true"]').first().evaluate(e=>getComputedStyle(e,'::before').animationName),'none');
     assert.equal(await page.evaluate(()=>performance.getEntriesByType('resource').filter(r=>/assets\/wiki\/.*\.webp/.test(r.name)).length),0);
     assert.ok(await page.locator('a[href="/styles/easter-kaiser/"] .kb-icon-label').innerText());
     await page.goto(base+'/flows/',{waitUntil:'load'});
-    assert.equal(await page.locator('.kb-icon-label').count(),33);
+    assert.equal(await page.locator('.kb-icon-label').count(),34);
     assert.equal(await page.locator('a[href="/flows/trap/"] .kb-icon').getAttribute('data-palette'),'gold');
     assert.equal(await page.evaluate(()=>performance.getEntriesByType('resource').filter(r=>/assets\/wiki\/.*\.webp/.test(r.name)).length),0);
   }finally{await context.close();}
@@ -330,13 +330,13 @@ test('mobile wiki section navigation, filter history and full search are usable'
   await page.locator('#kb-filter').fill('nel nagi');assert.equal(await page.locator('.kb-tile:visible').count(),1);assert.ok(page.url().includes('q='));
   await page.locator('.kb-tile:visible').click();await page.waitForURL('**/styles/nagi/');await page.goBack();
   assert.equal(await page.locator('#kb-filter').inputValue(),'nel nagi');assert.equal(await page.locator('.kb-tile:visible').count(),1);
-  await page.locator('#kb-filter').fill('does not exist');assert.ok(await page.locator('.kb-filter-empty').isVisible());await page.locator('.kb-clear-filter').click();assert.equal(await page.locator('.kb-tile:visible').count(),45);
+  await page.locator('#kb-filter').fill('does not exist');assert.ok(await page.locator('.kb-filter-empty').isVisible());await page.locator('.kb-clear-filter').click();assert.equal(await page.locator('.kb-tile:visible').count(),46);
   await page.locator('[data-command-open]').click();const query=page.locator('.site-command-search');await query.fill('progression');await page.waitForFunction(()=>!!document.querySelector('.site-command-item[href="/progression/"]'));await query.press('Enter');await page.waitForURL('**/progression/');
  }finally{await context.close();}
 });
 test('wiki icons have a static first paint without JavaScript or sprite downloads',async()=>{
  const context=await browser.newContext({javaScriptEnabled:false,viewport:{width:390,height:850}});
- try{const page=await context.newPage();await page.route('**/*',r=>r.request().url().startsWith(base)?r.continue():r.abort());await page.goto(base+'/styles/');assert.equal(await page.locator('.kb-icon-label').count(),45);assert.ok(await page.locator('a[href="/styles/gagamaru/"] .kb-icon-label').innerText());}finally{await context.close();}
+ try{const page=await context.newPage();await page.route('**/*',r=>r.request().url().startsWith(base)?r.continue():r.abort());await page.goto(base+'/styles/');assert.equal(await page.locator('.kb-icon-label').count(),46);assert.ok(await page.locator('a[href="/styles/gagamaru/"] .kb-icon-label').innerText());}finally{await context.close();}
 });
 
 test('announcement archive filters, codes stay unverified and style records load on demand',async()=>{
@@ -344,9 +344,10 @@ test('announcement archive filters, codes stay unverified and style records load
  try{
   await page.locator('.announcement-card').first().waitFor();
   assert.equal(await page.locator('.announcement-card').count(),20);
-  assert.match(await page.locator('.announcement-card').nth(0).innerText(),/Quality of Life & BL:R Experiments/);
-  assert.match(await page.locator('.announcement-card').nth(1).innerText(),/Yukimiya revamp/);
-  await page.locator('input[placeholder="Search announcements…"]').fill('Otoya');
+  assert.match(await page.locator('.announcement-card').nth(0).innerText(),/Chris Prince is here/);
+  assert.match(await page.locator('.announcement-card').nth(1).innerText(),/Quality of Life & BL:R Experiments/);
+  assert.match(await page.locator('.announcement-card').nth(2).innerText(),/Yukimiya revamp/);
+  await page.locator('input[placeholder="Search patches, styles, or moves…"]').fill('Otoya');
   assert.ok(await page.locator('.announcement-card').count()>0);
   assert.match(await page.locator('.announcement-card').first().innerText(),/Otoya/);
   assert.ok(await page.locator('.announcement-card').filter({hasText:'Otoya rework'}).count()>0);
@@ -605,7 +606,7 @@ for(const width of [390,1366])test('Community patch filter and history at '+widt
  try{
   const rows=page.locator('.finding-body');
   await rows.first().waitFor({timeout:8000});
-  assert.match(await page.locator('.finding-group-meta').first().innerText(),/v484 → v485/);
+  assert.match(await page.locator('.finding-group-meta').first().innerText(),/2026-12-26.*Christmas update/);
   await page.getByLabel('Patch date').selectOption('2026-12-19');
   assert.equal(await rows.count(),25);
   await assertNoOverflow(page,'Community findings');
@@ -652,3 +653,16 @@ test('mobile 390px updates filters stack full-width and experiments uses shared 
  }finally{await context.close();}
 });
 
+
+test('Christmas update pages on a phone',async()=>{
+ const {context,page}=await open('/styles/chris-prince/',390,850);
+ try{
+   await page.locator('#player-moves').waitFor({timeout:8000});
+   await page.getByRole('button',{name:/Awakening 3/}).click({timeout:4000});
+   await page.getByRole('button',{name:'Irrational Shot',exact:true}).waitFor({timeout:4000});
+   await assertNoOverflow(page,'Chris Prince');
+   await page.goto(base+'/flows/master-striker/');
+   await page.locator('.fl-calc').waitFor({timeout:8000});
+   await assertNoOverflow(page,'Master Striker');
+ }finally{await context.close();}
+});

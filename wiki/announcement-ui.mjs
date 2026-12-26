@@ -198,6 +198,7 @@ function makeCodeCard(r,highlight=false){
  });
  head.append(heading,copy);
  a.append(head,node('p',r.reward),meta(r));
+ if(r.status==='Unverified')a.append(node('small','Unverified · Check in game','wiki-muted'));
  return a;
 }
 
