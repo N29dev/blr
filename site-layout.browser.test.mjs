@@ -220,7 +220,7 @@ test('procedural wiki tiles require no screenshot downloads and support reduced 
   try{
     await page.locator('.kb-icon-label').first().waitFor();
     assert.equal(await page.locator('.kb-icon-label').count(),46);
-    assert.equal(await page.locator('.kb-icon[data-master="true"]').count(),3);
+    assert.equal(await page.locator('.kb-icon[data-master="true"]').count(),4);
     assert.equal(await page.locator('.kb-icon[data-master="true"]').first().evaluate(e=>getComputedStyle(e,'::before').animationName),'none');
     assert.equal(await page.evaluate(()=>performance.getEntriesByType('resource').filter(r=>/assets\/wiki\/.*\.webp/.test(r.name)).length),0);
     assert.ok(await page.locator('a[href="/styles/easter-kaiser/"] .kb-icon-label').innerText());
