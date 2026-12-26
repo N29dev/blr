@@ -28,45 +28,24 @@ const ReplayAvatars=(()=>{
   if(!images.has(url)){const im=new Image();im.referrerPolicy='no-referrer';im.onload=onChange;im.src=url;images.set(url,im)}
   const im=images.get(url);return im.complete&&im.naturalWidth?im:null;
  }
- // Keep the original R6 joint offsets for recorded poses and idle rigs.
+ // R6 rest offsets measured from BLR v483 Assets/UI/Rig. Head mesh profile
+ // follows the standard rounded Roblox head, approximated with shared low-poly rings.
  const parts=[['head',0,1.5,0,1.5,1.503,1.5],['torso',0,0,0,2,2,1],['leftArm',-1.5,0,0,1,2,1],['rightArm',1.5,0,0,1,2,1],['leftLeg',-.5,-2,0,1,2,1],['rightLeg',.5,-2,0,1,2,1]];
  const nameMap={head:'Head',torso:'Torso',leftArm:'Left Arm',rightArm:'Right Arm',leftLeg:'Left Leg',rightLeg:'Right Leg'};
  const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],unit=a=>{const n=Math.hypot(...a)||1;return a.map(x=>x/n)};
  const light=unit([-0.4,0.85,-0.45]);
- // Profiles in joint-local studs. Each band owns its color, so sleeves,
- // socks and boots never need a second coplanar layer.
- const profiles={
-  head:[[-.55,.29,.34],[-.50,.49,.50],[-.26,.56,.57],[.21,.57,.58],[.48,.51,.51],[.59,.34,.34],[.63,.15,.15]],
-  torso:[[-1,.77,.40],[-.87,.85,.46],[-.46,.84,.43],[.53,1.04,.51],[.82,1.01,.46],[.98,.66,.37],[1.04,.36,.32]],
-  arm:[[-.98,.19,.19],[-.87,.29,.28],[-.64,.26,.26],[-.12,.34,.34],[.24,.38,.38,'team'],[.34,.41,.42,'trim'],[.72,.43,.43,'team'],[.92,.35,.35,'team'],[1,.17,.18,'team']],
-  leg:[[-1,.31,.49,'boot',-.14],[-.88,.37,.57,'boot',-.14],[-.71,.32,.36,'boot'],[-.55,.29,.30,'sock'],[-.21,.35,.36,'sock'],[-.12,.35,.36,'team'],[.26,.38,.39],[.36,.43,.43,'team'],[.88,.47,.46,'short'],[1.07,.40,.40,'short']]
- };
- function mesh(kind,sides,lod){
-  const rings=profiles[kind],vertices=[],faces=[];
-  const keep=lod===0?{head:[0,2,3,5],torso:[0,3,5],arm:[0,4,7],leg:[0,2,5,9]}[kind]:
-   lod===1?{head:[0,1,2,3,4,5],torso:[0,2,3,5],arm:[0,1,4,6,7],leg:[0,2,5,6,8,9]}[kind]:rings.map((_,i)=>i);
-  const curve=t=>kind==='torso'?Math.sign(t)*Math.pow(Math.abs(t),.64):t;
-  function face(ids,mat){
-   const [a,b,c]=ids.map(i=>vertices[i]);
-   let normal=unit(cross(sub(b,a),sub(c,a)));
-   if(normal[0]*a[0]+normal[2]*a[2]<-1e-6||ids.length>4&&normal[1]*a[1]<0)normal=normal.map(x=>-x);
-   faces.push({ids,mat,normal});
-  }
-  keep.forEach((id,i)=>{
-   const [y,w,d,mat,z=0]=rings[id],base=i*sides;
-   for(let j=0;j<sides;j++){
-    const t=(j+.5)*Math.PI*2/sides;
-    vertices.push([curve(Math.sin(t))*w,y,curve(-Math.cos(t))*d+z]);
-   }
-   if(i===0||i===keep.length-1)face(Array.from({length:sides},(_,j)=>base+j),mat);
-   if(i)for(let j=0;j<sides;j++){
-    const a=base+j,b=base+(j+1)%sides;
-    face([a-sides,b-sides,b,a],kind==='leg'&&lod===0&&id===9?'short':mat);
-   }
-  });
-  return {vertices,faces};
+ const boxVertices=[[-1,-1,-1],[1,-1,-1],[1,1,-1],[-1,1,-1],[-1,-1,1],[1,-1,1],[1,1,1],[-1,1,1]];
+ const boxFaces=[[3,2,1,0],[5,6,7,4],[1,5,4,0],[7,6,2,3],[2,6,5,1],[4,7,3,0]].map(indices=>({indices}));
+ // 12-sided radial approximation of the reference head mesh profile.
+ // Face plane centered on local -Z; front chord spans +/- sin(pi/12).
+ const headSides=12,headOutline=Array.from({length:headSides},(_,i)=>{const a=(i-.5)*2*Math.PI/headSides;return [Math.sin(a),-Math.cos(a)]});
+ const headProfile=[[-1,.50],[-.85,.85],[-.50,1],[.50,1],[.85,.85],[1,.50]];
+ const headVertices=headProfile.flatMap(([y,r])=>headOutline.map(([x,z])=>[x*r,y,z*r]));
+ const headFaces=[{indices:Array.from({length:headSides},(_,i)=>headSides-1-i)},{indices:Array.from({length:headSides},(_,i)=>(headProfile.length-1)*headSides+i)}];
+ for(let ring=0;ring<headProfile.length-1;ring++)for(let k=0;k<headSides;k++){
+  const j=(k+1)%headSides;
+  headFaces.push({indices:[ring*headSides+k,ring*headSides+j,(ring+1)*headSides+j,(ring+1)*headSides+k]});
  }
- const rigs=[6,8,12].map((sides,lod)=>Object.fromEntries(Object.keys(profiles).map(k=>[k,mesh(k,sides,lod)])));
  const shadeCache=new Map();
  function shade(hex,f){
   const level=Math.round(f*32),key=hex+':'+level;
@@ -77,67 +56,30 @@ const ReplayAvatars=(()=>{
  }
  // Gray BLR dummy, team-colored jersey and distinct cyan AI keeper skin.
  const fallback=(part,team,npc)=>part==='torso'&&/^#[0-9a-f]{6}$/i.test(team||'')?team:npc?(part.endsWith('Leg')?'#34465b':'#04afec'):'#7f7f7f';
- // The replay draws on Canvas2D. Partition intersecting parts by visible
- // face planes, painting the far side first. Keep the original rigPoly
- // callback so ball occlusion and near-plane clipping still work.
- function paint(list,poly,budget){
-  if(!list.length)return;
-  const pivot=list[0];
-  if(budget.left<=0||!list.some(f=>f.part!==pivot.part)){
-   list.sort((a,b)=>b.depth-a.depth);
-   for(const f of list)poly(f.ps,f.color,f.color,.65);
-   return;
-  }
-  budget.left--;
-  const far=[],near=[],n=pivot.n,k=dot(n,pivot.ps[0]);
-  for(let i=1;i<list.length;i++){
-   const f=list[i],ps=f.ps;
-   let lo=Infinity,hi=-Infinity;
-   for(const p of ps){const d=dot(n,p)-k;lo=Math.min(lo,d);hi=Math.max(hi,d)}
-   if(hi<.00001){far.push(f);continue}
-   if(lo>-.00001){near.push(f);continue}
-   const a=[],b=[];
-   for(let j=0;j<ps.length;j++){
-    const p=ps[j],q=ps[(j+1)%ps.length],u=dot(n,p)-k,v=dot(n,q)-k;
-    if(u<=0)a.push(p);
-    if(u>=0)b.push(p);
-    if(u*v<0){
-     const t=u/(u-v),cut=[p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t,p[2]+(q[2]-p[2])*t];
-     a.push(cut);b.push(cut);
-    }
-   }
-   far.push({...f,ps:a});near.push({...f,ps:b});
-  }
-  paint(far,poly,budget);
-  poly(pivot.ps,pivot.color,pivot.color,.65);
-  paint(near,poly,budget);
- }
  function drawRig({actor,colors,team,poly,view,pose=null,camera=null,top=false,pixelsPerStud=0,npc=actor.kind==='npc'}){
-  const [x,y,z]=actor.cf,angle=actor.cf[4]||0,c=Math.cos(angle),s=Math.sin(angle);
+  const [x,y,z]=actor.cf,angle=Number.isFinite(actor.cf[4])?actor.cf[4]:0,c=Math.cos(angle),s=Math.sin(angle);
+  const point=(a,b,d)=>[x+a*c+d*s,y+b,z-a*s+d*c],surfaces=[];
   const animated=pose&&globalThis.ReplayMotion?ReplayMotion.transforms(pose):null;
-  const lod=pixelsPerStud<5?0:pixelsPerStud<17?1:2,faces=[];
-  const kit={team:fallback('torso',team,npc),trim:'#f3f7ff',short:'#27344b',sock:'#e7edf7',boot:'#192536'};
-  for(const [part,px,py,pz] of parts){
-   const kind=part.endsWith('Leg')?'leg':part.endsWith('Arm')?'arm':part;
-   const skin=npc||!/^#[0-9a-f]{6}$/i.test(colors?.[part]||'')?fallback(part,team,npc):colors[part];
-   const tr=animated?.[nameMap[part]],shape=rigs[lod][kind];
-   const rotate=(a,b,d)=>[a*c+d*s,b,-a*s+d*c];
-   const vs=shape.vertices.map(([a,b,d])=>{
-    // Blend sleeves into the shoulders without shifting the hand path.
-    if(kind==='arm')a+=(part==='leftArm'?1:-1)*(.10+.18*Math.max(0,b));
-    const [u,v,w]=tr?ReplayMotion.point(tr,a,b,d):[px+a,py+b,pz+d];
-    return [x+u*c+w*s,y+v,z-u*s+w*c];
-   });
-   const depths=vs.map(p=>top?-p[1]:view(p)[2]);
-   for(const {ids,mat,normal} of shape.faces){
-    const [a,b,d]=normal,n=tr?rotate(tr[3]*a+tr[4]*b+tr[5]*d,tr[6]*a+tr[7]*b+tr[8]*d,tr[9]*a+tr[10]*b+tr[11]*d):rotate(a,b,d);
-    if(top?n[1]<=0:camera?.pos&&dot(n,sub(camera.pos,vs[ids[0]]))<=0)continue;
-    const color=shade(kind==='torso'?kit.team:kit[mat]||skin,.76+.26*Math.max(0,dot(n,light))+.06*Math.max(0,n[1]));
-    const depth=ids.reduce((v,i)=>v+depths[i],0)/ids.length;
-    faces.push({ps:ids.map(i=>vs[i]),color,depth,n,part});
+  const detailed=pixelsPerStud>=8,visibleOnly=top||Array.isArray(camera?.pos);
+  for(const [part,px,py,pz,w,h,d] of parts){
+   const color=npc||part==='torso'?fallback(part,team,npc):/^#[0-9a-f]{6}$/i.test(colors?.[part]||'')?colors[part]:fallback(part,team,npc);
+   const tr=animated?.[nameMap[part]],local=(a,b,e)=>tr?point(...ReplayMotion.point(tr,a*w/2,b*h/2,e*d/2)):point(px+a*w/2,py+b*h/2,pz+e*d/2);
+   const rounded=part==='head'&&detailed,verts=rounded?headVertices:boxVertices,faces=rounded?headFaces:boxFaces;
+   const vs=verts.map(v=>local(...v)),center=local(0,0,0),depths=vs.map(v=>view(v)[2]);
+   for(const f of faces){
+    const ps=f.indices.map(j=>vs[j]),mid=ps.reduce((a,p)=>[a[0]+p[0]/ps.length,a[1]+p[1]/ps.length,a[2]+p[2]/ps.length],[0,0,0]);
+    let n=unit(cross(sub(ps[1],ps[0]),sub(ps[2],ps[0])));if(dot(n,sub(mid,center))<0)n=n.map(x=>-x);
+    const toward=top?[0,1,0]:camera?.pos?sub(camera.pos,mid):null;
+    if(visibleOnly&&toward&&dot(n,toward)<=0)continue;
+    const factor=.75+.26*Math.max(0,dot(n,light))+.06*Math.max(0,n[1]);
+    const fill=shade(color,factor),depth=f.indices.reduce((v,j)=>v+depths[j],0)/ps.length;
+    surfaces.push({ps,depth,color:fill});
    }
   }
-  paint(faces,poly,{left:[4,14,32][lod]});
+  // No dark wireframe strokes; shaded faces and tiny same-color seams avoid the
+  // old black grid at distant zoom levels. Only visible faces need to be painted.
+  surfaces.sort((a,b)=>b.depth-a.depth);
+  for(const f of surfaces)poly(f.ps,f.color,f.color,.35);
  }
  return {get,imageFor,drawRig,recordedId};
 })();
