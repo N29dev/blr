@@ -1,7 +1,7 @@
-import {STYLES_WIKI,RARITIES,ARTICLES,PATCHES,PRACTICE,ROSTER_AS_OF,filterStyles,byId,searchWiki,matchesQuery} from './content.mjs?v=5';
+import {STYLES_WIKI,RARITIES,ARTICLES,PATCHES,PRACTICE,ROSTER_AS_OF,filterStyles,byId,searchWiki,matchesQuery} from './content.mjs?v=490';
 // One lightweight icon renderer for existing static wiki cards and article infoboxes.
 // The accessible name remains in the surrounding link or heading.
-import {iconSpec,ICON_FONT_FAMILY} from './icons.mjs?v=5';
+import {iconSpec,ICON_FONT_FAMILY} from './icons.mjs?v=490';
 const $=id=>document.getElementById(id);
 function el(tag,text,cls){const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n;}
 function link(label,url){const a=el('a',label);a.href=url;return a;}
@@ -78,10 +78,10 @@ function renderWikiIcons(){
 }
 renderWikiIcons();
 
-if(/^\/(?:styles\/[a-z0-9-]+|updates|codes|abilities|mechanics|progression|evolutions|cosmetics)\/$/.test(location.pathname))import('./announcement-ui.mjs?v=67').then(m=>m.hydrateAnnouncements()).catch(err=>console.error('hydrateAnnouncements failed:',err));
-if(/^\/flows\/[a-z0-9-]+\/$/.test(location.pathname)&&!location.pathname.startsWith('/flows/builder/')&&!location.pathname.startsWith('/flows/cc-review/'))import('./flow-interactive.mjs?v=2').then(m=>m.mountFlowEnhancements()).catch(err=>console.error('mountFlowEnhancements failed:',err));
-if(location.pathname==='/styles/')import('./directory-enhance.mjs?v=2').then(m=>m.enhanceStylesDirectory()).catch(err=>console.error('enhanceStylesDirectory failed:',err));
-if(location.pathname==='/flows/')import('./directory-enhance.mjs?v=2').then(m=>m.enhanceFlowsDirectory()).catch(err=>console.error('enhanceFlowsDirectory failed:',err));
+if(/^\/(?:styles\/[a-z0-9-]+|updates|codes|abilities|mechanics|progression|evolutions|cosmetics)\/$/.test(location.pathname))import('./announcement-ui.mjs?v=490').then(m=>m.hydrateAnnouncements()).catch(err=>console.error('hydrateAnnouncements failed:',err));
+if(/^\/flows\/[a-z0-9-]+\/$/.test(location.pathname)&&!location.pathname.startsWith('/flows/builder/')&&!location.pathname.startsWith('/flows/cc-review/'))import('./flow-interactive.mjs?v=490').then(m=>m.mountFlowEnhancements()).catch(err=>console.error('mountFlowEnhancements failed:',err));
+if(location.pathname==='/styles/')import('./directory-enhance.mjs?v=490').then(m=>m.enhanceStylesDirectory()).catch(err=>console.error('enhanceStylesDirectory failed:',err));
+if(location.pathname==='/flows/')import('./directory-enhance.mjs?v=490').then(m=>m.enhanceFlowsDirectory()).catch(err=>console.error('enhanceFlowsDirectory failed:',err));
 
 
 // Only the home search offers completions. Reuse the local index and keep
@@ -99,3 +99,5 @@ if(hubSuggestions){
     hubSuggestions.replaceChildren(...options);
   });
 }
+
+if(Date.now()<Date.parse('2027-01-02T18:00Z'))import('./winter.mjs?v=1');

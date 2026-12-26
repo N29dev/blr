@@ -1,6 +1,7 @@
 /* Reviewed, paraphrased extracts from user-provided official-channel export. Dates UTC. Not live verification. */
 export default {
  "rows": [
+  ["2026-12-26","1586462441200689183","Chris Prince is here!","Christmas","chris-prince reo","master-striker","Chris Prince joins the Master lineup with nine moves and a NEL Reo combination. Santa’s Black Market brings back items from past events.",[["Base moves",["C · Robot Press — Off the ball, press a ball carrier within 45 studs while grounded. A goalkeeper in their own box is protected.","C · Prince Charge — Press C again after Robot Press to chase the loose ball. You have up to 3 seconds. The window closes if someone takes possession.","V · Superstar Pass — Pass to a teammate within 200 studs while grounded. Aim at NEL Reo near the penalty box to set up Show me your future!","V · Lucky Prince — After Superstar Pass, press V again when the follow-up appears. You need to be grounded and off the ball.","B · Knuckleball — Shoot from the ground with possession. Once the ball is in flight, B switches to Course Change.","B · Course Change — Press B up to three times while the shot is loose. Each use randomly shifts the ball up, down, left or right. Wait 0.3 seconds between changes."]],["Awakening",["C · Prince Defense — Clear an opposing shot or qualifying incoming ball within 170 studs. Stand at least 5 studs into the opposing half, off the ball. Passes do not qualify.","V · Superstar Spin Tackle — Target the opponent in possession within 25 studs. Avoid dribbling opponents and goalkeepers inside their box.","B · Irrational Shot — Use B in possession during awakening to launch a powerful shot in the direction you aim."]],["Chemical reaction",["Chris Prince uses Superstar Pass on NEL Reo near the box. Reo presses V just before the ball reaches him to trigger Show me your future!"]],["Master Striker · The Perfect Hero",["Master Striker boosts shot power and movement, reduces stamina use and ability cooldowns, and gives you three extra dribbles."]],["Santa’s Black Market",["Find Santa next to the lobby MVP. Every 15 minutes, three goal effects, three cosmetics, three emotes and three player cards rotate in. Pay with Yen or Robux.","Trade 1 Lucky Spin for ¥2,000. The exchange only converts spins to Yen."]],["Emperor Kaiser MVP",["Emperor Kaiser joins the MVP lineup. Sound effects were announced for a later update."]],["Limited shop",["The announcement lists the Chris Prince emote and cosmetic, Chris Hand player card and S+ Goal! goal effect. Check the lobby before buying because the displayed selection can differ."]],["Christmas bundles",["Elf Kaiser includes the We’re Both Strikers card and 15 Lucky Style Spins. Santa Lavinho includes the Christmas Lavinho Celebration emote, 35 Lucky Style Spins and 35 Lucky Flow Spins. Buying both adds 25 Lucky Style Spins."]],["Codes",["CHRISPRINCE","NEWMASTERCLASS","CHRISTMASUPDATE"]]]],
   [
    "2026-12-19",
    "1583912617196658689",
@@ -1495,6 +1496,7 @@ export default {
   ]
  ],
  "kits": {
+  "chris-prince": ["1586462441200689183","2026-12-26","Base","Robot Press|C|Off the ball, press a ball carrier within 45 studs while grounded. A goalkeeper in their own box is protected.;Prince Charge|C|Press C again after Robot Press to chase the loose ball. You have up to 3 seconds. The window closes if someone takes possession.;Superstar Pass|V|Pass to a teammate within 200 studs while grounded. Aim at NEL Reo near the penalty box to set up Show me your future!;Lucky Prince|V|After Superstar Pass, press V again when the follow-up appears. You need to be grounded and off the ball.;Knuckleball|B|Shoot from the ground with possession. Once the ball is in flight, B switches to Course Change.;Course Change|B|Press B up to three times while the shot is loose. Each use randomly shifts the ball up, down, left or right. Wait 0.3 seconds between changes.","Awakening","Prince Defense|C|Clear an opposing shot or qualifying incoming ball within 170 studs. Stand at least 5 studs into the opposing half, off the ball. Passes do not qualify.;Superstar Spin Tackle|V|Target the opponent in possession within 25 studs. Avoid dribbling opponents and goalkeepers inside their box.;Irrational Shot|B|Use B in possession during awakening to launch a powerful shot in the direction you aim."],
   "otoya": [
    "1571232004383449111",
    "2026-11-14",
@@ -1917,6 +1919,7 @@ export default {
   ]
  },
  "codeRows": [
+  ["1586462441200689183","2026-12-26","CHRISPRINCE|Reward not announced;NEWMASTERCLASS|Reward not announced;CHRISTMASUPDATE|Reward not announced"],
   [
    "1583912617196658689",
    "2026-12-19",
@@ -2364,6 +2367,7 @@ export default {
   ]
  ],
  "facts": [
+  ["1586462441200689183","2026-12-26","cosmetics","","Christmas shop","The announcement lists the Chris Prince emote and cosmetic, Chris Hand player card and S+ Goal! goal effect. Check the lobby before buying because the displayed selection can differ. Elf Kaiser includes the We’re Both Strikers card and 15 Lucky Style Spins. Santa Lavinho includes the Christmas Lavinho Celebration emote, 35 Lucky Style Spins and 35 Lucky Flow Spins. Buying both adds 25 Lucky Style Spins."],
   [
    "1583912617196658689",
    "2026-12-19",

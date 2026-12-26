@@ -1,7 +1,77 @@
 {
-  "version": 485,
-  "asOf": "2026-12-19",
+  "version": 490,
+  "asOf": "2026-12-26",
   "flows": [
+    {
+      "name": "Master Striker",
+      "id": "master-striker",
+      "rarity": "Master",
+      "unobtainable": false,
+      "description": "Master Striker boosts shot power and movement, reduces stamina use and ability cooldowns, and gives you three extra dribbles.",
+      "stats": {
+        "ShotPowerMultiplier": 1.06,
+        "SpeedAddition": 3.3,
+        "StaminaDrainMultiplier": 0.85,
+        "SlideCooldown": 2.25,
+        "RagdollRecoveryMultiplier": 0.75,
+        "AnkleBreakRagdollTime": 2,
+        "ExtraDribbles": 3,
+        "TeamMateFlowGain": 15,
+        "AbilityCooldown": 0.8
+      },
+      "compatibility": {
+        "type": "universal",
+        "styleInteractions": []
+      },
+      "effects": [
+        {
+          "effect": "Shot power",
+          "formula": "+6% configured shot power",
+          "evidence": "Configuration"
+        },
+        {
+          "effect": "Sprint speed",
+          "formula": "+3.3 studs/s",
+          "evidence": "Configuration"
+        },
+        {
+          "effect": "Stamina drain",
+          "formula": "15% less stamina used",
+          "evidence": "Configuration"
+        },
+        {
+          "effect": "Slide cooldown",
+          "formula": "2.25 seconds",
+          "evidence": "Configuration"
+        },
+        {
+          "effect": "Ragdoll recovery",
+          "formula": "25% shorter recovery",
+          "evidence": "Configuration"
+        },
+        {
+          "effect": "Ankle breaks",
+          "formula": "2 seconds",
+          "evidence": "Configuration"
+        },
+        {
+          "effect": "Extra dribbles",
+          "formula": "3 extra dribbles",
+          "evidence": "Configuration"
+        },
+        {
+          "effect": "Teammate flow",
+          "formula": "+15 flow for teammates",
+          "evidence": "Configuration"
+        },
+        {
+          "effect": "Ability cooldown",
+          "formula": "20% shorter cooldowns",
+          "evidence": "Configuration"
+        }
+      ],
+      "evidenceVersion": 490
+    },
     {
       "name": "Buddha's Blessing",
       "id": "buddha-s-blessing",

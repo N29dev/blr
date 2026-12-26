@@ -90,9 +90,21 @@ function inherit(rows,id,variant,description,playerLabel=''){
  r.move.kit='awakening';r.move.variant=variant;r.playerDescription=description||r.playerDescription;r.playerLabel=playerLabel||undefined;
  rows.push(r);
 }
-export function playerRecords(raw){
+export function playerRecords(raw,requestedSlug){
  const rows=raw.map(r=>patch(JSON.parse(JSON.stringify(r))));
- const slug=rows[0]?.url.split('/')[2];
+ const slug=rows[0]?.url.split('/')[2]||requestedSlug;
+ if(slug==='chris-prince'&&!rows.length){
+  add(rows,slug,"move-robot-press-v490","Robot Press","base","Regular","C","Off the ball, press a ball carrier within 45 studs while grounded. A goalkeeper in their own box is protected.",[cd(40)]);
+  add(rows,slug,"move-prince-charge-v490","Prince Charge","base","Regular","C","Press C again after Robot Press to chase the loose ball. You have up to 3 seconds. The window closes if someone takes possession.",[]);
+  add(rows,slug,"move-superstar-pass-v490","Superstar Pass","base","Regular","V","Pass to a teammate within 200 studs while grounded. Aim at NEL Reo near the penalty box to set up Show me your future!",[cd(35)]);
+  add(rows,slug,"move-lucky-prince-v490","Lucky Prince","base","Regular","V","After Superstar Pass, press V again when the follow-up appears. You need to be grounded and off the ball.",[]);
+  add(rows,slug,"move-knuckleball-v490","Knuckleball","base","Regular","B","Shoot from the ground with possession. Once the ball is in flight, B switches to Course Change.",[cd(40),power(145)]);
+  add(rows,slug,"move-course-change-v490","Course Change","base","Regular","B","Press B up to three times while the shot is loose. Each use randomly shifts the ball up, down, left or right. Wait 0.3 seconds between changes.",[]);
+  add(rows,slug,"move-prince-defense-v490","Prince Defense","awakening","Regular","C","Clear an opposing shot or qualifying incoming ball within 170 studs. Stand at least 5 studs into the opposing half, off the ball. Passes do not qualify.",[cd(60)]);
+  add(rows,slug,"move-superstar-spin-tackle-v490","Superstar Spin Tackle","awakening","Regular","V","Target the opponent in possession within 25 studs. Avoid dribbling opponents and goalkeepers inside their box.",[cd(60)]);
+  add(rows,slug,"move-irrational-shot-v490","Irrational Shot","awakening","Regular","B","Use B in possession during awakening to launch a powerful shot in the direction you aim.",[cd(70),power(161.5)]);
+ }
+ if(slug==='reo'&&!rows.some(r=>r.move.id==='move-prince-reo-v490'))add(rows,slug,'move-prince-reo-v490','Show me your future!','chemical','NEL','V',"Chris Prince uses Superstar Pass on NEL Reo near the box. Reo presses V just before the ball reaches him to trigger Show me your future!",[power(200)]);
  if(slug==='nagi'){
   add(rows,slug,'move-roulette-shot-base-v485','Roulette Shot','base','Mastery III','V','During the first 0.85 seconds of Genius Shot, press V with possession and V ready.',[cd(27),stat('Singularity cooldown',22.95,'s'),power(165)]);
   add(rows,slug,'move-two-stage-volley-base-v485','Two Stage Volley','base','Mastery III','B','On-ball B during the Fake Volley follow-up window, outside Genius Shot windup.',[cd(35),stat('Singularity cooldown',29.75,'s'),power(153.45)],'Mastery III · B follow-up');

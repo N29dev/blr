@@ -1,8 +1,8 @@
 // Player-first style overview, interactive moveset, synergies, and inline previews.
-import {STYLES_WIKI} from './content.mjs?v=5';
+import {STYLES_WIKI} from './content.mjs?v=490';
 import {kitLabel} from './move-reference.mjs?v=1';
-import {playerRecords} from './player-catalog.mjs?v=2';
-import {getStyleMeta,getStyleReactions,getStyleFlows} from './style-meta.mjs?v=1';
+import {playerRecords} from './player-catalog.mjs?v=490';
+import {getStyleMeta,getStyleReactions,getStyleFlows} from './style-meta.mjs?v=490';
 import {hasHitboxFor,renderHitboxShowcase} from './hitbox-showcase.mjs?v=2';
 
 const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n;};
@@ -336,7 +336,7 @@ export async function renderPlayerMoves(root,slug){
   const res=await fetch('/ai/guide.json?v=5');if(!res.ok)return false;
   const all=await res.json();
   let sourceSlug=slug;
-  let records=playerRecords(all.filter(r=>r.type==='move'&&r.move&&r.url==='/styles/'+slug+'/'));
+  let records=playerRecords(all.filter(r=>r.type==='move'&&r.move&&r.url==='/styles/'+slug+'/'),slug);
   if(!records.length&&meta.parent){
     sourceSlug=meta.parent;
     records=playerRecords(all.filter(r=>r.type==='move'&&r.move&&r.url==='/styles/'+meta.parent+'/'));

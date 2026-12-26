@@ -1,5 +1,5 @@
 // Interactive Flow Impact Calculator & Style Compatibility auto-linker for /flows/<slug>/ pages.
-import {STYLES_WIKI} from './content.mjs?v=5';
+import {STYLES_WIKI} from './content.mjs?v=490';
 
 const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n;};
 
@@ -60,6 +60,7 @@ const FLOW_MODS={
   'target-man':{sprintMult:1.2,onBallMult:1.2,shotMult:1.25},
   'butterfly-dancer':{sprintAdd:3,onBallAdd:3,chargeMult:1.25,extraDribbles:3,autoTrack:0.75,abilityCdMult:0.88},
   'crown-messenger':{sprintMult:1.07,onBallMult:1.07,extraDribbles:2,slideCd:2.25,abilityCdMult:0.85,autoTrack:0.75,teamFlow:30},
+  'master-striker':{sprintAdd:3.3,onBallAdd:3.3,shotMult:1.06,slideCd:2.25,abilityCdMult:0.8,extraDribbles:3,teamFlow:15},
   'godspeed':{sprintAdd:4,onBallAdd:4,chargeMult:1.1,tackleSpeedAdd:7,abilityCdMult:0.9},
   'brazil':{onBallAdd:4,shotMult:1.125},
   'easter':{shotMult:1.1},
@@ -141,7 +142,7 @@ export async function mountFlowEnhancements(){
 
   let flows=[];
   try{
-    const res=await fetch('/wiki/flow-data.json?v=2');
+    const res=await fetch('/wiki/flow-data.json?v=490');
     if(res.ok)flows=(await res.json()).flows||[];
   }catch{}
   const currentFlow=flows.find(f=>f.id===slug);

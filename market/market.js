@@ -35,6 +35,8 @@ ${repeat(12,i=>`<circle cx="${31+i*15.6}" cy="${90+12*Math.sin(Math.PI*((i%6)+.5
 <g class="snow">${repeat(106,i=>`<circle cx="${(i*229)%640}" cy="${(i*i*7+i*73)%287-65}" r="${.8+i%4*.5}" fill="#fff" opacity=".63"/>`)}</g></svg>`
 let current=slotAt(),view='now',offset=1,limit=36,saved=new Set()
 try{saved=new Set(JSON.parse(localStorage.getItem('market-stars')||'[]'))}catch{}
+const eventEnd=slotAt(Date.parse('2027-01-02T18:00Z'))
+const spins=price=>Math.ceil(price/2000)+' spins'
 const key=item=>item.g+'|'+item.name, money=n=>'¥'+n.toLocaleString('en-US')
 const time=s=>new Date(s*quarter).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})
 const stamp=s=>new Date(s*quarter).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})+' · '+time(s)
@@ -44,17 +46,24 @@ let schedule
 function catalog(){
  if(!schedule){
    const first=new Map()
-   for(let i=0;i<192;i++)for(const item of offers(current+i))if(!first.has(key(item)))first.set(key(item),item)
+   for(let i=0;i<192&&current+i<eventEnd;i++)for(const item of offers(current+i))if(!first.has(key(item)))first.set(key(item),item)
    schedule=entries.map(e=>first.get(key(e))||e).sort((a,b)=>(a.slot??Infinity)-(b.slot??Infinity)||a.name.localeCompare(b.name))
  }
  return schedule
 }
 function render(){
+ if(current>=eventEnd&&view!=='saved')view='all'
  const q=$('search').value.trim().toLowerCase(),g=+$('category').value
  const mode=q&&view!=='saved'?'search':view
  const list=['all','saved','search'].includes(mode)
+ offset=Math.max(1,Math.min(offset,eventEnd-current-1))
  const slot=current+(mode==='future'?offset:0)
- const items=(list?catalog():offers(slot)).filter(i=>(g===-1||i.g===g)&&(mode!=='saved'||saved.has(key(i)))&&i.name.toLowerCase().includes(q))
+ const items=(list?catalog():slot<eventEnd?offers(slot):[]).filter(i=>(g===-1||i.g===g)&&(mode!=='saved'||saved.has(key(i)))&&i.name.toLowerCase().includes(q))
+ if(current>=eventEnd){
+   $('notice').textContent='The winter event has ended. The item catalog is still available.'
+   $('pager').hidden=true
+   document.querySelectorAll('[data-view=now],[data-view=future]').forEach(b=>b.disabled=true)
+ }
  $('count').textContent=saved.size
  $('saved').classList.toggle('active',mode==='saved')
  $('saved').setAttribute('aria-pressed',mode==='saved')
@@ -64,13 +73,13 @@ function render(){
  })
  $('pager').hidden=mode!=='future'
  $('prev').disabled=offset<=1
- $('next').disabled=offset>=191
+ $('next').disabled=offset>=191||slot+1>=eventEnd
  $('when').textContent=stamp(slot)+' – '+time(slot+1)
  const title={now:'Current rotation',future:'Upcoming rotation',saved:'Saved items',all:'All items',search:'Search results'}[mode]
  $('heading').innerHTML=title+' <small>'+(list?items.length+' · Next appearance':mode==='now'?time(slot)+' – '+time(slot+1):'Forecast')+'</small>'
  $('results').innerHTML=items.slice(0,limit).map(i=>{
  const id=entries.findIndex(e=>key(e)===key(i)),marked=saved.has(key(i)),group=groups[i.g]
- return `<article class="g${i.g}"><span class="icon">${icon('g'+i.g)}</span><div><div class="type">${group.label}</div><h3><button class="openTimes" data-index="${id}" aria-haspopup="dialog">${i.name}</button></h3><div class="info">${i.price?money(i.price):'¥'+group.low+'k–'+(group.low+100)+'k'} ${list?'<small>'+(i.slot===current?'In rotation':i.slot?stamp(i.slot):'Outside 48h')+'</small>':''}</div></div><button class="star" data-id="${id}" aria-pressed="${marked}" aria-label="Save ${i.name}">${icon('star')}</button></article>`
+ return `<article class="g${i.g}"><span class="icon">${icon('g'+i.g)}</span><div><div class="type">${group.label}</div><h3><button class="openTimes" data-index="${id}" aria-haspopup="dialog">${i.name}</button></h3><div class="info">${i.price?money(i.price):'¥'+group.low+'k–'+(group.low+100)+'k'} ${i.price?'<small>· '+spins(i.price)+'</small>':''} ${list?'<small>'+(i.slot===current?'In rotation':i.slot?stamp(i.slot):'Outside 48h')+'</small>':''}</div></div><button class="star" data-id="${id}" aria-pressed="${marked}" aria-label="Save ${i.name}">${icon('star')}</button></article>`
  }).join('')||'<div class="empty">'+(mode==='saved'&&!saved.size?'Star an item to track its next appearance.':'No matches. Try a different name or category.')+'</div>'
  $('more').hidden=items.length<=limit
 }
@@ -107,7 +116,7 @@ function offsetLabel(s){
 }
 function appearanceList(item,start){
  const rows=[]
- for(let s=start;s<start+192;s++){
+ for(let s=start;s<start+192&&s<eventEnd;s++){
    const offer=offers(s).find(o=>key(o)===key(item))
    if(offer)rows.push(offer)
  }
@@ -126,7 +135,7 @@ function showTimes(){
    const best=price===lowest&&rows.length>1
    return `<div class="window ${best?'best':''}"><div><small>${startDay}${s===current?' · Available now':''}</small>
    <strong>${time(s)}${changes?' '+offsetLabel(s):''} – ${end}${changes?' '+offsetLabel(s+1):''}</strong></div>
-   <div>${best?'<small>Lowest price</small>':''}<b>${money(price)}</b></div></div>`
+   <div>${best?'<small>Lowest price</small>':''}<b>${money(price)}</b><small>${spins(price)}</small></div></div>`
  }).join('')||'<p>No appearances in the next 48 hours.</p>'
 }
 $('dismiss').onclick=()=>$('times').close()
@@ -138,6 +147,7 @@ $('times').onclick=e=>{
 function tick(){
  const now=Date.now(),s=slotAt(now)
  if(s!==current){current=s;schedule=null;decks.clear();render();if($('times').open)showTimes()}
+ if(s>=eventEnd){$('timer').textContent='Ended';$('progress').style.width='0%';return}
  const secs=Math.ceil((quarter-now%quarter)/1000)
  $('timer').textContent=[Math.floor(secs/60),secs%60].map(n=>String(n).padStart(2,'0')).join(':')
  $('progress').style.width=secs/9+'%'

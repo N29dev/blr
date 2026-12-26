@@ -6,6 +6,7 @@ export const MASTERY_TRACK_STYLES = Object.freeze([
 ]);
 
 export const CHEMICAL_REACTIONS = Object.freeze([
+  {"name":"Show me your future!","partners":["chris-prince","reo"],"trigger":"Chris Prince uses Superstar Pass on NEL Reo near the box. Reo presses V just before the ball reaches him to trigger Show me your future!","cooldown":""},
   {
     name: 'Aim for the Head',
     partners: ['karasu', 'hiori'],
@@ -351,6 +352,11 @@ export const STYLE_META = Object.freeze({
       'Running slide tackles launch faster (72.5 studs/s base; 79.5 with Godspeed).',
       'Landing Metavision: displays the ball’s predicted landing trajectory.'
     ]
+  },
+  'chris-prince': {
+    role: 'All-Rounder', availability: 'Obtainable', difficulty: 'Medium',
+    summary: 'The Perfect Hero can press a ball carrier, set up a teammate or bend a shot in flight. Press the same key again when a follow-up appears.',
+    grades: { Shooting: 'A', Stealing: 'B', Movement: 'S+' }, passives: []
   },
   snuffy: {
     role: 'All-Rounder', availability: 'Obtainable', difficulty: 'Medium',

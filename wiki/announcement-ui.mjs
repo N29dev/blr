@@ -1,4 +1,4 @@
-import {matchesQuery,STYLES_WIKI,FLOWS} from './content.mjs?v=5';
+import {matchesQuery,STYLES_WIKI,FLOWS} from './content.mjs?v=490';
 const $=s=>document.querySelector(s);
 const node=(tag,text,cls)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n;};
 const link=(text,href)=>{const n=node('a',text);n.href=href;return n;};
@@ -35,6 +35,7 @@ function card(r,showTargets=false){
   const group=node('section',null,'og-balance-group'),list=node('ul',null,'og-balance-list');
   for(const item of items)list.append(node('li',item));
   group.append(node('h4',heading),list);
+  if(heading==='Santa’s Black Market')group.append(link('Open the market tracker →','/market/'));
   if(heading==='Codes')group.append(link('Copy codes →','/codes/'));
   section.append(group);
  }
@@ -266,15 +267,15 @@ export async function hydrateAnnouncements(){
  if(!style&&!known.includes(route))return;
 
  if(route==='abilities'){
-  import('./abilities-db.mjs?v=1').then(m=>m.mountAbilitiesDatabase(target)).catch(()=>{});
+  import('./abilities-db.mjs?v=490').then(m=>m.mountAbilitiesDatabase(target)).catch(()=>{});
   return;
  }
 
- const player=style?import('./player-moves.mjs?v=6').then(async m=>await m.renderPlayerMoves(target,route.split('/')[1])?m:null).catch(err=>{console.error('renderPlayerMoves failed:',err);return null;}):Promise.resolve(null);
+ const player=style?import('./player-moves.mjs?v=490').then(async m=>await m.renderPlayerMoves(target,route.split('/')[1])?m:null).catch(err=>{console.error('renderPlayerMoves failed:',err);return null;}):Promise.resolve(null);
  let compact=false;
  try{
   const [response,og,qol]=await Promise.all([
-   fetch('/wiki/records/'+route+'.json?v=4'),
+   fetch('/wiki/records/'+route+'.json?v=490'),
    fetch('/wiki/og-update.json?v=1').then(r=>r.ok?r.json():null).catch(()=>null),
    fetch('/wiki/qol-2026-11-28.json?v=1').then(r=>r.ok?r.json():null).catch(()=>null)
   ]);
@@ -292,7 +293,7 @@ export async function hydrateAnnouncements(){
    if(ui){ui.groupResearch(target,slug,history);compact=true;}
    else{import('./technical-abilities.mjs?v=60').then(m=>m.renderTechnicalAbilities(target,slug)).catch(()=>{});}
   }else if(route==='updates'){
-   const observations=await fetch('/wiki/community-findings.json?v=6').then(r=>r.ok?r.json():[]).catch(()=>[]);
+   const observations=await fetch('/wiki/community-findings.json?v=490').then(r=>r.ok?r.json():[]).catch(()=>[]);
    renderUpdateViews(target,[...(qol?[qol.official]:[]),...(og?[ogPatch(og)]:[]),...data].sort((a,b)=>b.date.localeCompare(a.date)),qol?.audit,Array.isArray(observations)?observations:[]);
   }else if(route==='codes'){
    const fresh=og?og.codes.map(c=>({...c,id:og.id,date:og.date,source:og.source,sourceLabel:og.sourceLabel})):[];

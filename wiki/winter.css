@@ -1,0 +1,30 @@
+.winter-on body[data-page="wiki"]{background:radial-gradient(ellipse at 75% -22%,#164a4a85,transparent 55%),radial-gradient(ellipse at 0 30%,#263f684a,transparent 44%),#0a1521!important;background-attachment:fixed!important}
+.winter-controls,.winter-feature,.winter-links{display:flex;align-items:center;gap:14px}
+.winter-controls{margin:10px 0 16px;justify-content:flex-end;flex-wrap:wrap}
+.winter-feature{flex:1;flex-wrap:wrap;justify-content:space-between;min-width:0}
+.winter-controls:has(.winter-feature){padding:14px 18px;border:1px solid #344a62;background:#101f2f;border-radius:17px}
+.winter-on .winter-controls:has(.winter-feature){border-color:#386564;background:linear-gradient(110deg,#1b3a43,#152735 65%,#242534);box-shadow:inset 0 1px #d0ffef22}
+.winter-feature a{color:#fff7ec!important;font-weight:750;text-decoration:none!important;font-size:19px;letter-spacing:-.025em}
+.winter-feature small{display:block;color:#9de9cf;font-size:10px;font-weight:750;letter-spacing:1.6px}
+.winter-feature a span{color:#ff9696}
+.winter-links a{font-size:14px;color:#c4d4eb!important}
+.winter-feature a:hover{color:#9df7db!important}
+.winter-feature .winter-clock{font-size:15px;line-height:1.45}
+.winter-clock small{font-size:12px;letter-spacing:0;color:#cad7e1;font-weight:500}
+.winter-clock b{font-variant-numeric:tabular-nums;color:#ffe2a0}
+button.winter-switch{flex:none;cursor:pointer;border:1px solid #466273;background:#122535;color:#dbeef9;font:600 13px system-ui;padding:9px 12px;border-radius:20px}
+button.winter-switch[aria-pressed=true]{background:#183836;color:#a4efda;border-color:#36655d}
+.winter-on .n29-nav-mark{position:relative;overflow:visible!important}
+.winter-on .n29-nav-mark:after{content:"";position:absolute;pointer-events:none;width:34px;height:24px;top:-13px;left:-7px;transform:rotate(-17deg);background:center / contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 25'%3E%3Cpath d='M3 14Q11 -11 30 17L8 19L11 10Z' fill='%23ef5164'/%3E%3Crect x='6' y='15' width='28' height='8' rx='4' fill='%23fff9e6'/%3E%3Ccircle cx='4' cy='14' r='4' fill='%23fff9e6'/%3E%3C/svg%3E")}
+.winter-on .kb-main>.kb-heading{position:relative;border-radius:16px;isolation:isolate;box-shadow:inset 0 1px 0 #d1fcff3b}
+.winter-on .kb-main>.kb-heading:after{content:"";position:absolute;pointer-events:none;inset:0 12px auto;height:12px;background:radial-gradient(circle at 12px 3px,#f39190 2px,transparent 3px),radial-gradient(circle at 46px 4px,#95e1bf 2px,transparent 3px),radial-gradient(circle at 80px 3px,#ffda8f 2px,transparent 3px);background-size:102px 12px;filter:drop-shadow(0 1px 4px #ffeebb66)}
+.winter-on .kb-tile .kb-icon{outline:1px solid #d1f3ff33;outline-offset:1px}
+.winter-on .kb-tile:is([data-name="elf emperor"],[data-name="gingerbread charles"],[data-name="santa lavinho"],[data-name="subzero loki"],[data-name="krampus barou"]){background:linear-gradient(145deg,#1e4547,#142638 66%,#3d242f)!important;border-color:#42766e!important;box-shadow:inset 0 2px #c8fbf57a}
+.winter-on .kb-main :is(button,.kb-tile):hover{border-color:#99dfeb!important;box-shadow:0 0 14px #94eeff1c}
+.winter-sky{display:none}
+.winter-on .winter-sky{display:block;position:fixed;inset:0;pointer-events:none;z-index:1;mask-image:linear-gradient(to right,#000,transparent 10%,transparent 90%,#000);overflow:hidden}
+.winter-sky:before,.winter-sky:after{content:"";position:absolute;inset:-180px 0 0;background:radial-gradient(circle at 30px 70px,#e9ffffaa 1px,transparent 2px),radial-gradient(circle at 79px 13px,#c7efff77 1px,transparent 2px);background-size:113px 180px;animation:winter-fall 16s linear infinite}
+.winter-sky:after{background-position:40px -64px;animation-duration:24s;opacity:.55}
+@keyframes winter-fall{to{transform:translateY(180px)}}
+@media(max-width:860px){.winter-controls:has(.winter-feature){display:grid;grid-template-columns:1fr auto;gap:10px;padding:14px}.winter-feature{display:contents}.winter-links{grid-column:1/-1;grid-row:2}.winter-clock{grid-column:1/-1;display:flex;align-items:center;flex-wrap:wrap;gap:2px 14px;justify-content:space-between;border-top:1px solid #ffffff1f;padding-top:9px}.winter-switch{grid-column:2;grid-row:1}.winter-on .winter-sky{display:none}}
+@media(prefers-reduced-motion:reduce){.winter-sky:before,.winter-sky:after{animation:none}}

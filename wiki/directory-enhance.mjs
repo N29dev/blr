@@ -1,7 +1,7 @@
 // Directory filters & interactive side-by-side comparators for /styles/ and /flows/.
-import {STYLES_WIKI} from './content.mjs?v=5';
-import {getStyleMeta,getStyleReactions} from './style-meta.mjs?v=1';
-import {playerRecords} from './player-catalog.mjs?v=2';
+import {STYLES_WIKI} from './content.mjs?v=490';
+import {getStyleMeta,getStyleReactions} from './style-meta.mjs?v=490';
+import {playerRecords} from './player-catalog.mjs?v=490';
 
 const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n;};
 const link=(text,href,cls)=>{const a=el('a',text,cls);a.href=href;return a;};
@@ -188,7 +188,7 @@ export function enhanceStylesDirectory(){
       const meta=getStyleMeta(slug);
       const reactions=getStyleReactions(slug);
       const sourceSlug=meta.parent&&slug==='easter-kaiser'?meta.parent:slug;
-      const moves=playerRecords(guideCache.filter(r=>r.type==='move'&&r.move&&r.url==='/styles/'+sourceSlug+'/'));
+      const moves=playerRecords(guideCache.filter(r=>r.type==='move'&&r.move&&r.url==='/styles/'+sourceSlug+'/'),sourceSlug);
       const col=el('div',null,'dir-cmp-col');
       const h3=el('h3');h3.append(link(st?.name||slug,'/styles/'+slug+'/'));
       col.append(h3,el('p',(st?.groupLabel||'')+' · '+meta.role+' · '+meta.availability+(meta.difficulty?' · '+meta.difficulty:''),'dir-cmp-sub'));
@@ -259,7 +259,7 @@ export async function enhanceFlowsDirectory(){
 
   let flowData=[];
   try{
-    const res=await fetch('/wiki/flow-data.json?v=2');
+    const res=await fetch('/wiki/flow-data.json?v=490');
     if(res.ok)flowData=(await res.json()).flows||[];
   }catch{}
   const byId=new Map(flowData.map(f=>[f.id,f]));

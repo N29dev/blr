@@ -1,8 +1,8 @@
 // Global searchable & filterable Move Database for /abilities/.
-import {STYLES_WIKI} from './content.mjs?v=5';
-import {playerRecords} from './player-catalog.mjs?v=2';
+import {STYLES_WIKI} from './content.mjs?v=490';
+import {playerRecords} from './player-catalog.mjs?v=490';
 import {kitLabel} from './move-reference.mjs?v=1';
-import {playerView,isTechnicalStat,readableStat} from './player-moves.mjs?v=5';
+import {playerView,isTechnicalStat,readableStat} from './player-moves.mjs?v=490';
 
 const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n;};
 const styleMap=new Map(STYLES_WIKI.map(s=>[s.id,s]));
@@ -65,7 +65,7 @@ export async function mountAbilitiesDatabase(root){
   const allMoves=[];
   for(const style of STYLES_WIKI){
     const url='/styles/'+style.id+'/';
-    const moves=playerRecords(raw.filter(r=>r.type==='move'&&r.move&&r.url===url));
+    const moves=playerRecords(raw.filter(r=>r.type==='move'&&r.move&&r.url===url),style.id);
     for(const r of moves){
       const view=playerView(r);
       const stats=(r.move.branches[0]?.stats||[]).filter(s=>!isTechnicalStat(s)).map(readableStat);
