@@ -2367,7 +2367,7 @@ export default {
   ]
  ],
  "facts": [
-  ["1586462441200689183","2026-12-26","cosmetics","","Christmas shop","The announcement lists the Chris Prince emote and cosmetic, Chris Hand player card and S+ Goal! goal effect. Check the lobby before buying because the displayed selection can differ. Elf Kaiser includes the We’re Both Strikers card and 15 Lucky Style Spins. Santa Lavinho includes the Christmas Lavinho Celebration emote, 35 Lucky Style Spins and 35 Lucky Flow Spins. Buying both adds 25 Lucky Style Spins."],
+  ["1586462441200689183","2026-12-26","cosmetics","","Santa’s Black Market","Find Santa next to the lobby MVP. Every 15 minutes, three goal effects, three cosmetics, three emotes and three player cards rotate in. Pay with Yen or Robux. Trade 1 Lucky Spin for ¥2,000. The exchange only converts spins to Yen."],["1586462441200689183","2026-12-26","cosmetics","","Emperor Kaiser MVP","Emperor Kaiser joins the MVP lineup. Sound effects were announced for a later update."],["1586462441200689183","2026-12-26","cosmetics","","Limited shop","The announcement lists the Chris Prince emote and cosmetic, Chris Hand player card and S+ Goal! goal effect. Check the lobby before buying because the displayed selection can differ."],["1586462441200689183","2026-12-26","cosmetics","","Christmas bundles","Elf Kaiser includes the We’re Both Strikers card and 15 Lucky Style Spins. Santa Lavinho includes the Christmas Lavinho Celebration emote, 35 Lucky Style Spins and 35 Lucky Flow Spins. Buying both adds 25 Lucky Style Spins."],
   [
    "1583912617196658689",
    "2026-12-19",

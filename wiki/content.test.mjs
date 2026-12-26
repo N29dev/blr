@@ -5,7 +5,7 @@ test('practice goals are stable and unique',()=>assert.equal(new Set(PRACTICE.ma
 test('published content references existing styles and has sources',()=>{for(const [id,article] of Object.entries(ARTICLES)){assert.ok(byId(id));for(const records of Object.values(article))for(const r of records){assert.equal(new URL(r.source).protocol,'https:');assert.match(r.verified,/^\d{4}-\d{2}-\d{2}$/);}}for(const p of PATCHES){assert.equal(new URL(p.source).protocol,'https:');assert.match(p.verified,/^\d{4}-\d{2}-\d{2}$/);}});
 
 import {FLOWS,searchWiki} from './content.mjs';
-test('flow names and both article types are searchable',()=>{assert.equal(FLOWS.length,33);assert.equal(new Set(FLOWS.map(f=>f.id)).size,33);assert.ok(searchWiki('nel nagi').some(x=>x.url==='/styles/nagi/'));assert.ok(searchWiki('buddha').some(x=>x.url==='/flows/buddha-s-blessing/'));});
+test('flow names and both article types are searchable',()=>{assert.equal(FLOWS.length,34);assert.equal(new Set(FLOWS.map(f=>f.id)).size,34);assert.ok(searchWiki('nel nagi').some(x=>x.url==='/styles/nagi/'));assert.ok(searchWiki('buddha').some(x=>x.url==='/flows/buddha-s-blessing/'));});
 
 import {iconSpec} from './icons.mjs';
 test('procedural icons preserve observed appearance rather than guessing flow rarity',()=>{
@@ -55,7 +55,7 @@ import reviewed from './announcement-data.mjs';
 test('reviewed archive and route records remain source-linked and generated from one dataset',()=>{
  const records=projectAnnouncements(reviewed,STYLES_WIKI.map(x=>x.id),FLOWS.map(x=>x.id));
  assert.ok(records.updates.length>=120);
- assert.equal(records.updates[0].date,'2026-12-19');
+ assert.equal(records.updates[0].date,'2026-12-26');
  assert.ok(records.codes.every(x=>x.status==='Unverified'&&x.reward));
  assert.ok(!records['styles/karasu'].abilities.some(a=>a.name==='Extraordinary Striker Pass'));
  assert.ok(records['styles/otoya'].abilities.some(a=>a.name==='Ninjaristic Presence'));
@@ -66,8 +66,12 @@ import './tested-data.test.mjs';
 
 test('expanded historical coverage and source dates',()=>{
  const records=projectAnnouncements(reviewed,STYLES_WIKI.map(x=>x.id),FLOWS.map(x=>x.id));
- assert.equal(Object.keys(reviewed.kits).length,43);
- assert.ok(records.updates.length>=159);
+ assert.equal(Object.keys(reviewed.kits).length,44);
+ assert.ok(records.updates.length>=160);
+ assert.equal(records['styles/chris-prince'].abilities.length,9);
+ assert.equal(records['flows/master-striker'].history[0].id,'1586462441200689183');
+ assert.ok(searchWiki('Knuckleball').some(r=>r.url==='/styles/chris-prince/'));
+ assert.ok(searchWiki('Master Striker').some(r=>r.url==='/flows/master-striker/'));
  assert.ok(records.codes.length>=233);
  assert.ok(records['styles/charles'].abilities.some(r=>r.name==='Contrarian Pass'));
  assert.ok(records['styles/loki'].abilities.some(r=>r.name==='Velocity Shot'));

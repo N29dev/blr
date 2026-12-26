@@ -7,7 +7,7 @@ function startWinter(){
  if(!host||!heading||Date.now()>=until)return
  const style=document.createElement('link')
  style.rel='stylesheet'
- style.href='/wiki/winter.css?v=1'
+ style.href='/wiki/winter.css?v=2'
  document.head.append(style)
  const toggle=document.createElement('button')
  toggle.type='button'
