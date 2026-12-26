@@ -49,7 +49,7 @@ globalThis.ReplayMotion=(()=>{
  const cf=(p,r)=>[...p,...r],rootRot=[-1,0,0,0,0,1,0,1,0],rightRot=[0,0,1,0,1,0,-1,0,0],leftRot=[0,0,-1,0,1,0,1,0,0];
  // Standard R6 Motor6D rest offsets, not measured custom rig offsets.
  const joints=[['Torso','root',cf([0,0,0],rootRot),cf([0,0,0],rootRot)],['Head','Torso',cf([0,1,0],rootRot),cf([0,-.5,0],rootRot)],['Right Arm','Torso',cf([1,.5,0],rightRot),cf([-.5,.5,0],rightRot)],['Left Arm','Torso',cf([-1,.5,0],leftRot),cf([.5,.5,0],leftRot)],['Right Leg','Torso',cf([1,-1,0],rightRot),cf([.5,1,0],rightRot)],['Left Leg','Torso',cf([-1,-1,0],leftRot),cf([-.5,1,0],leftRot)]];
- function transforms(pose={}){const world={root:identity};for(const [name,parent,c0,c1] of joints)world[name]=mul(mul(mul(world[parent],c0),pose[name]||identity),inv(c1));return world;}
+ function transforms(pose={}){const world={root:pose[rootTilt]||identity};for(const [name,parent,c0,c1] of joints)world[name]=mul(mul(mul(world[parent],c0),pose[name]||identity),inv(c1));return world;}
  function point(a,x,y,z){return [a[0]+a[3]*x+a[4]*y+a[5]*z,a[1]+a[6]*x+a[7]*y+a[8]*z,a[2]+a[9]*x+a[10]*y+a[11]*z];}
  // Older lite recordings contain root positions, not Humanoid.WalkSpeed or
  // the sprint input. Infer gait using the midpoint of BLR's base walk/run
@@ -103,7 +103,15 @@ globalThis.ReplayMotion=(()=>{
     const changed=contiguous&&old.id!==g.id;
     const fade=changed?(g.mode==='slide'?.055:.16):old?.fade??.16;
     const from=changed?{id:old.id,phase:old.phase+dt*old.rate,rate:old.rate,t:f.t}:contiguous&&old.from&&f.t-old.from.t<fade?old.from:null;
-    next.set(key,{...g,phase,t:f.t,from,fade});
+    const state={...g,phase,t:f.t,from,fade};
+    const prior=contiguous&&prevActors.get(key)?.team===actor.team?old.fall:null;
+    if(actor.ragdoll===true){
+     state.fall={start:prior&&prior.end==null?prior.start:f.t,pitch:actor.cf[3]||0,roll:actor.cf[5]||0};
+    }else if(prior){
+     const end=prior.end??f.t;
+     if(f.t-end<.9)state.fall=prior.end==null?{...prior,end}:prior;
+    }
+    next.set(key,state);
    }
    cursor=i;current=next;
    if(i%120===0){checkpoints.set(i,next);if(checkpoints.size>256)checkpoints.delete(checkpoints.keys().next().value);}
@@ -173,7 +181,94 @@ globalThis.ReplayMotion=(()=>{
   }return out;
  }
 
- function poseAt(states,actor,time){return recordedPose(inferredPoseAt(states,actor,time),actor,time);}
+ // Only the root is measured. Approximate joint swing with a damped response
+ // evaluated at replay time so scrubbing never advances a second physics clock.
+ const rootTilt=Symbol('R6 root tilt');
+ const smooth=x=>{x=clamp(x,0,1);return x*x*(3-2*x)};
+ function tilt(x,z){
+  const a=Math.sin(x),b=Math.cos(x),c=Math.sin(z),d=Math.cos(z);
+  return [0,0,0,d,-c,0,b*c,b*d,-a,a*c,a*d,b];
+ }
+ function mixPose(a,b,w){
+  if(w<=0)return {...a};
+  if(w>=1)return {...b};
+  const out={};
+  for(const name of names){
+   const u=a?.[name]||identity,v=b?.[name]||identity;
+   out[name]=interpolate({p:u.slice(0,3),q:quaternion(u)},{p:v.slice(0,3),q:quaternion(v)},w);
+  }
+  return out;
+ }
+ function loosePose(age,pitch,roll){
+  const out={},gravity=tilt(pitch,roll);
+  // Transform local angular offsets into each R6 joint's own coordinate basis.
+  for(const [name,,c0] of joints){
+   if(name==='Torso')continue;
+   const side=name.startsWith('Left')?-1:1,arm=name.endsWith('Arm'),neck=name==='Head';
+   const freq=neck?13:arm?10:8,decay=Math.exp(-(neck?6:4)*age);
+   const swing=decay*Math.sin(freq*age),settle=1-decay*Math.cos(freq*age);
+   const pitchOffset=(neck?-.14:arm?.29:.14)*gravity[8]*settle+side*(neck?.1:arm?.65:.36)*swing;
+   const spread=side*(neck?0:arm?.57:.16)*settle+side*(arm?.48:.12)*swing-gravity[6]*(arm?.26:.1);
+   const basis=c0.slice();basis[0]=basis[1]=basis[2]=0;
+   out[name]=mul(inv(basis),mul(tilt(pitchOffset,spread),basis));
+  }
+  return out;
+ }
+ // R6 joints can bend on impact even while the measured root is still
+ // inclined. Flatten the simulated torso near the pitch, then resolve any
+ // remaining contact in joint space. Never move the recorded root itself.
+ function contact(pose,actor,weight){
+  const height=actor.cf[1]-timelineGround;
+  if(!Number.isFinite(height)||height>4||height< -1||weight<=0)return;
+  const root=pose[rootTilt],basis=joints[0][2];
+  const rotate=delta=>{
+   const offset=mul(inv(basis),mul(delta,basis));
+   pose.Torso=mul(offset,pose.Torso||identity);
+  };
+  const pitch=actor.cf[3]||0;
+  const flatten=weight*smooth((2.8-height)/1.85)*smooth(Math.abs(pitch)/.65);
+  if(flatten>0){
+   const correction=mul(inv(root),tilt(Math.sign(pitch)*Math.PI/2,0));
+   rotate(matrix([0,0,0],slerp([0,0,0,1],quaternion(correction),flatten)));
+  }
+  const world=transforms(pose);
+  let lowest=0;
+  for(const name of names){
+   const p=world[name];
+   const extent=name==='Head'?.75:Math.abs(p[6])*(name==='Torso'?1:.5)+Math.abs(p[7])+Math.abs(p[8])*.5;
+   lowest=Math.min(lowest,height+p[1]-extent);
+  }
+  if(lowest<0){
+   const lift=Math.min(2,-lowest)*weight;
+   const delta=identity.slice();
+   for(let i=0;i<3;i++)delta[i]=root[6+i]*lift;
+   rotate(delta);
+  }
+ }
+ function poseAt(states,actor,time){
+  const base=recordedPose(inferredPoseAt(states,actor,time),actor,time);
+  const fall=states.get(String(actor.id))?.fall;
+  if(!fall)return base;
+  const pitch=actor.cf[3]||0,roll=actor.cf[5]||0;
+  const age=Math.max(0,(fall.end??time)-fall.start);
+  let pose=loosePose(age,fall.end==null?pitch:fall.pitch,fall.end==null?roll:fall.roll);
+  if(fall.end==null)pose=mixPose(base,pose,smooth(age/.075));
+  else{
+   const elapsed=Math.max(0,time-fall.end);
+   const duration=clamp(clips.get(ID.stand)?.duration??.65,.25,.9);
+   if(elapsed>=duration)return base;
+   const stand=sample(ID.stand,elapsed,false);
+   // When no stand clip is loaded, release the limbs as the recorded root rises.
+   if(stand)pose=mixPose(pose,stand,smooth(elapsed/.10));
+   pose=mixPose(pose,base,smooth((elapsed-(stand?duration*.68:0))/(stand?duration*.32:duration)));
+  }
+  // Basic rigs apply yaw externally. Outfits already apply all three axes
+  // and consume only the six joint channels.
+  pose[rootTilt]=tilt(pitch,roll);
+  contact(pose,actor,fall.end==null?1:1-smooth((time-fall.end)/.15));
+  return pose;
+ }
+
  function visualActor(actor,next,alpha,dt){
   if(!next||!Array.isArray(actor?.cf)||!Array.isArray(next.cf)||actor.cf.length<6||next.cf.length<6||!(dt>0&&dt<=.25)||actor.team!==next.team||!actor.cf.slice(0,6).every(Number.isFinite)||!next.cf.slice(0,6).every(Number.isFinite))return actor;
   const a=actor.cf,b=next.cf;if(Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2])>Math.max(5,85*dt))return actor;
