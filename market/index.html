@@ -7,7 +7,7 @@
 <meta name="description" content="Find all 574 Blue Lock Rivals market items, forecast upcoming rotations and save your favorites.">
 <meta name="theme-color" content="#08141e">
 <link rel="icon" href="/wiki/favicon.svg">
-<link rel="stylesheet" href="./winter.css">
+<link rel="stylesheet" href="./winter.css?v=2">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -32,11 +32,19 @@
 </div>
 <div class="sub"><h2 id="heading" aria-live="polite"></h2><select id="category" aria-label="Category"><option value="-1">All categories</option><option value="0">Goal Effects</option><option value="1">Cosmetics</option><option value="2">Emotes</option><option value="3">Player Cards</option></select></div>
 <div id="pager" hidden><button id="prev" aria-label="Previous rotation">←</button><span id="when"></span><button id="next" aria-label="Next rotation">→</button></div>
+<div class="hint">Select an item for its 48-hour schedule · <span id="localZone"></span></div>
+<dialog id="times" aria-labelledby="itemTitle">
+<button id="dismiss" autofocus aria-label="Close schedule">×</button>
+<div id="itemType" class="type"></div><h2 id="itemTitle"></h2>
+<div id="localTime"></div>
+<div id="windows"></div>
+<small>48-hour forecast · Estimated Yen prices</small>
+</dialog>
 <div id="results"></div>
 <button id="more" hidden>Show more</button>
 <p id="notice" role="status"></p>
 <footer>v490 forecast · Times in <span id="zone"></span> · Estimated Yen prices · 1 Lucky Spin = ¥2,000
 <details><summary>How the tracker works</summary>Each 15-minute rotation offers three items per category. This unofficial forecast uses the winter event schedule and your device clock. Prices and availability can change in-game. Search covers the next 48 hours while the event runs. Stars are saved on this device.</details></footer>
 </main>
-<script src="./pool.js"></script><script src="./forecast.js"></script><script src="./market.js"></script>
+<script src="./pool.js"></script><script src="./forecast.js"></script><script src="./market.js?v=2"></script>
 </body></html>

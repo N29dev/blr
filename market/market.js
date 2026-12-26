@@ -70,7 +70,7 @@ function render(){
  $('heading').innerHTML=title+' <small>'+(list?items.length+' · Next appearance':mode==='now'?time(slot)+' – '+time(slot+1):'Forecast')+'</small>'
  $('results').innerHTML=items.slice(0,limit).map(i=>{
  const id=entries.findIndex(e=>key(e)===key(i)),marked=saved.has(key(i)),group=groups[i.g]
- return `<article class="g${i.g}"><span class="icon">${icon('g'+i.g)}</span><div><div class="type">${group.label}</div><h3>${i.name}</h3><div class="info">${i.price?money(i.price):'¥'+group.low+'k–'+(group.low+100)+'k'} ${list?'<small>'+(i.slot===current?'In rotation':i.slot?stamp(i.slot):'Outside 48h')+'</small>':''}</div></div><button class="star" data-id="${id}" aria-pressed="${marked}" aria-label="Save ${i.name}">${icon('star')}</button></article>`
+ return `<article class="g${i.g}"><span class="icon">${icon('g'+i.g)}</span><div><div class="type">${group.label}</div><h3><button class="openTimes" data-index="${id}" aria-haspopup="dialog">${i.name}</button></h3><div class="info">${i.price?money(i.price):'¥'+group.low+'k–'+(group.low+100)+'k'} ${list?'<small>'+(i.slot===current?'In rotation':i.slot?stamp(i.slot):'Outside 48h')+'</small>':''}</div></div><button class="star" data-id="${id}" aria-pressed="${marked}" aria-label="Save ${i.name}">${icon('star')}</button></article>`
  }).join('')||'<div class="empty">'+(mode==='saved'&&!saved.size?'Star an item to track its next appearance.':'No matches. Try a different name or category.')+'</div>'
  $('more').hidden=items.length<=limit
 }
@@ -82,6 +82,13 @@ $('more').onclick=()=>{limit+=36;render()}
 $('prev').onclick=()=>{offset--;render()}
 $('next').onclick=()=>{offset++;render()}
 $('results').onclick=e=>{
+ const trigger=e.target.closest('.openTimes')
+ if(trigger){
+   selected=entries[trigger.dataset.index]
+   showTimes()
+   $('times').showModal()
+   return
+ }
  const b=e.target.closest('.star')
  if(!b)return
  const id=key(entries[b.dataset.id])
@@ -90,10 +97,47 @@ $('results').onclick=e=>{
  if(view==='saved')render()
  else{b.setAttribute('aria-pressed',saved.has(id));$('count').textContent=saved.size}
 }
-$('zone').textContent=Intl.DateTimeFormat().resolvedOptions().timeZone
+let selected
+const zone=Intl.DateTimeFormat().resolvedOptions().timeZone||'Local time'
+$('zone').textContent=$('localZone').textContent=zone
+const localDay=s=>new Date(s*quarter).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})
+function offsetLabel(s){
+ const mins=-new Date(s*quarter).getTimezoneOffset()
+ return 'UTC'+(mins<0?'−':'+')+Math.floor(Math.abs(mins)/60)+(mins%60?':'+String(Math.abs(mins)%60).padStart(2,'0'):'')
+}
+function appearanceList(item,start){
+ const rows=[]
+ for(let s=start;s<start+192;s++){
+   const offer=offers(s).find(o=>key(o)===key(item))
+   if(offer)rows.push(offer)
+ }
+ return rows
+}
+function showTimes(){
+ const rows=appearanceList(selected,current)
+ const lowest=Math.min(...rows.map(r=>r.price))
+ const changes=offsetLabel(current)!==offsetLabel(current+192)
+ $('itemTitle').textContent=selected.name
+ $('itemType').textContent=groups[selected.g].label
+ $('localTime').textContent=zone+' · '+offsetLabel(current)+' · 24-hour clock'
+ $('windows').innerHTML=rows.map(({slot:s,price})=>{
+   const startDay=localDay(s),endDay=localDay(s+1)
+   const end=(endDay===startDay?'':endDay+' ')+time(s+1)
+   const best=price===lowest&&rows.length>1
+   return `<div class="window ${best?'best':''}"><div><small>${startDay}${s===current?' · Available now':''}</small>
+   <strong>${time(s)}${changes?' '+offsetLabel(s):''} – ${end}${changes?' '+offsetLabel(s+1):''}</strong></div>
+   <div>${best?'<small>Lowest price</small>':''}<b>${money(price)}</b></div></div>`
+ }).join('')||'<p>No appearances in the next 48 hours.</p>'
+}
+$('dismiss').onclick=()=>$('times').close()
+$('times').onclick=e=>{
+ if(e.target!==$('times'))return
+ const r=e.target.getBoundingClientRect()
+ if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)$('times').close()
+}
 function tick(){
  const now=Date.now(),s=slotAt(now)
- if(s!==current){current=s;schedule=null;decks.clear();render()}
+ if(s!==current){current=s;schedule=null;decks.clear();render();if($('times').open)showTimes()}
  const secs=Math.ceil((quarter-now%quarter)/1000)
  $('timer').textContent=[Math.floor(secs/60),secs%60].map(n=>String(n).padStart(2,'0')).join(':')
  $('progress').style.width=secs/9+'%'
